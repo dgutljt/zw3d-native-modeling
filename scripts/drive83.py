@@ -236,9 +236,9 @@ def execute(args, data, start, brief, make_header, readback, prior):
     pattern = "plate_%Y%m%d_%H%M%S" if plate else "disk_%Y%m%d_%H%M%S"
     run = (args.out or Path(time.strftime(pattern))).absolute()
     require(not run.exists() and run.resolve() == run and not run.is_symlink(), "请使用未占用的新目录")
-    require(len(str(run/"trial"/"Trial_cboreDepth.Z3PRT").encode("mbcs")) < 152, "请缩短作业路径")
+    require(len(native.local_bytes(str(run/"trial"/"Trial_cboreDepth.Z3PRT"))) < 152, "请缩短作业路径")
     if plate:
-        require(len(str(run/"pack"/leaf).encode("mbcs")) < 152, "请缩短作业路径或板件名称")
+        require(len(native.local_bytes(str(run/"pack"/leaf))) < 152, "请缩短作业路径或板件名称")
     h = make_header(data, native.literal)
     run.mkdir(parents=True)
     write_json(run/"plan.json", data)

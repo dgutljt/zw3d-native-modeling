@@ -20,6 +20,7 @@ class PlateWordsTests(unittest.TestCase):
         stack = ExitStack()
         self.addCleanup(stack.close)
         self.base = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+        stack.enter_context(patch("native._LOCAL_CODEC", "cp936"))
         self.build = stack.enter_context(patch("native.build", return_value=()))
         stack.enter_context(patch("native.execute", side_effect=fake_sdk))
 

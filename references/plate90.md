@@ -33,7 +33,7 @@ $resize = '板长改为136，板宽改为92，板厚改为16，孔位不变'
 
 ## 直接指定变量
 
-也可用 `--plate`。每个 `--hole` 依次给出中心 X、中心 Y 和直径。名称默认 Plate90，`--title` 可指定 1～40 个中英文、数字、下划线或短横线。材料默认“待定”。加 `--step` 额外导出名义件 STEP。
+也可用 `--plate`。每个 `--hole` 依次给出中心 X、中心 Y 和直径。名称默认 Plate90，`--title` 可指定 1～40 个中英文、数字、下划线或短横线。材料默认“待定”。若本机系统编码无法表示中文，实际执行请使用可表示的目录名并显式给出如 `--title PlateA --material Q235` 的名称与材料。请按实际需要选材。加 `--step` 额外导出名义件 STEP。
 
 ~~~powershell
 & $Py -I -B -X utf8 $entry -- --plate --size 120 80 12 --hole -28 0 12 --hole 28 14 10 --title 定位板 --material Q235 --out plate1 --execute

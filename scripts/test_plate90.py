@@ -108,6 +108,24 @@ class PlateTests(unittest.TestCase):
             with self.subTest(marker=marker), self.assertRaises(ValueError):
                 plate.verify(rows, p)
 
+    def test_local_code_page_before_build(self):
+        import native
+        with patch("native._LOCAL_CODEC", "cp1252"), patch("native.build") as build:
+            self.assertEqual(native.local_bytes("Plate-A"), b"Plate-A")
+            with self.assertRaisesRegex(RuntimeError, "ASCII"):
+                native.literal("定位板")
+            with tempfile.TemporaryDirectory() as folder:
+                out = Path(folder)/"plate"
+                with self.assertRaisesRegex(RuntimeError, "本机编码"):
+                    plate.main([*PAIR, "--title", "定位板", "--material", "Q235", "--execute", "--out", str(out)])
+                self.assertFalse(out.exists())
+                build.assert_not_called()
+        with patch("native._LOCAL_CODEC", "cp936"):
+            self.assertEqual(native.local_bytes("定位板").decode("cp936"), "定位板")
+            with self.assertRaisesRegex(RuntimeError, "本机编码"):
+                native.local_bytes("NUL\x00end")
+
+    @patch("native._LOCAL_CODEC", "cp936")
     def test_transfer_and_direct_edits(self):
         with tempfile.TemporaryDirectory() as folder, redirect_stdout(StringIO()), \
                 patch("native.build", return_value=()), patch("native.execute", side_effect=fake_sdk):

@@ -47,9 +47,23 @@ def digest(path):
         return hashlib.file_digest(f,"sha256").hexdigest()
 
 
+_LOCAL_CODEC = "mbcs"
+
+
+def local_bytes(s):
+    """The Windows SDK consumes narrow strings. Reject lossy conversions before use."""
+    message = ("中望本机编码不能保留该文本，请使用可表示的路径、零件名和材料名"
+               " (try an ASCII path, part name and material)")
+    try:
+        raw = s.encode(_LOCAL_CODEC, errors="strict")
+        check(raw.decode(_LOCAL_CODEC, errors="strict") == s and b"\0" not in raw, message)
+    except UnicodeError as exc:
+        raise RuntimeError(message) from exc
+    return raw
+
+
 def literal(s):
-    raw = s.encode("mbcs",errors="strict")
-    check(raw.decode("mbcs") == s and b"\0" not in raw, "Not representable in ZW3D local code page")
+    raw = local_bytes(s)
     return '"' + ''.join(f'\\x{v:02x}' for v in raw) + '"'
 
 
@@ -69,7 +83,7 @@ def build(run, mode, header):
     source=Path(__file__).resolve().parent.parent/"assets"
     name="ZT"+secrets.token_hex(6)
     token=secrets.token_hex(20)
-    check(len(str(run).encode("mbcs"))<152, "Use a shorter work path")
+    check(len(local_bytes(str(run)))<152, "Use a shorter work path")
     (run/'config.h').write_text(
         f'#define SESSION "{name}"\n#define BEGIN_JOB {name}Init\n#define END_JOB {name}Exit\n'
         f'#define TOKEN "{token}"\n#define JOB_INCLUDE "{mode}.inc"\n'
@@ -115,7 +129,7 @@ def build_host(run):
     z,zig=resolve_tools()
     name="ZT"+secrets.token_hex(6)
     token=secrets.token_hex(20)
-    check(len(str(run).encode("mbcs"))<152, "Use a shorter host path")
+    check(len(local_bytes(str(run)))<152, "Use a shorter host path")
     (run/"config.h").write_text(
         f'#define SESSION "{name}"\n#define BEGIN_JOB {name}Init\n#define END_JOB {name}Exit\n'
         f'#define TOKEN "{token}"\nstatic const char* work={literal(str(run))};\n',encoding="ascii")
