@@ -199,7 +199,7 @@ GUIDE = """接 client.py --，默认预览
 续改 --next 上轮 --do "定位孔孔径改为5.5"
 连改 --do "新建原生止口盘" --then "中心孔改为34" --final-only
 混合 --hybrid --say "入口160×100，出口直径90，长180，壁厚3"
-轮廓 --do "零件板;轮廓厚8(0,0)(60,0)(0,24)" --sketch 图.svg
+板件 --do "原生参数板80×60×8，通孔(0,0)D10" --sketch 图.html
 读图 --dxf 板.dxf --layers
 原位 --import 整机.stp
 试装 --fit 整机.stp
@@ -212,6 +212,9 @@ def main(argv=None):
     if argv and argv[0]=="--brief":
         import brief85
         return brief85.once(argv[1:])
+    if argv and argv[0]=="--plate":
+        import plate90
+        return plate90.main(argv[1:])
     if argv and argv[0]=="--dxf":
         import dxf88
         return dxf88.main(argv[1:])
@@ -245,6 +248,19 @@ def main(argv=None):
     if argv and argv[0]=="--append":
         import append85
         return append85.main(argv[1:])
+    if len(argv)>=2 and argv[0] in ("--index","--next"):
+        root=Path(argv[1])
+        if root.name.casefold()=="pack":root=root.parent
+        import plate_words90
+        if plate_words90.is_job(root):
+            if argv[0]=="--index":
+                require(len(argv)==2 or len(argv)==4 and argv[2]=="--focus","查板用 --index 上轮 [--focus 孔1]")
+                print(plate_words90.summary(root,argv[3] if len(argv)==4 else ""))
+                return 0
+            if argv[2:3]==["--say"] and len(argv)>=4:
+                return main(["--next",str(root),"--do",*argv[3:]])
+            import plate90
+            return plate90.main(["--next",str(root),*argv[2:]])
     if len(argv)==2 and argv[0]=="--index":
         previous=Path(argv[1])
         require(previous.is_dir(),"--index 查结构需给上轮完整作业目录。只看用法请省略目录")

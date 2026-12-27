@@ -6,7 +6,13 @@ Build parts from dimensional requests in Chinese, edit a group of holes on a STE
 
 ![Actual STEP geometry of a bracket, a lofted transition and a pilot flange](docs/examples.png)
 
-[Download the interactive examples](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v8.9/ZW3D-examples_v8.9.html). Open the file locally to orbit eight STEP-derived parts, switch between 25 design states and copy their preview commands. No installation or network connection is needed to explore the examples.
+[Download the interactive examples](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.0/ZW3D-examples_v9.0.html). Open the file locally to orbit 12 STEP-derived parts, switch between 40 design states and copy their preview commands. No installation or network connection is needed to explore the examples.
+
+## Edit a driven plate
+
+The [two-hole plate](https://dgutljt.github.io/zw3d-native-modeling/#11) uses nine native ZW3D variables for the length, width, thickness and each hole's centre and diameter. Pass `--do "原生参数板120×80×12，通孔(-28,0)D12，通孔(28,14)D10，材料Q235，命名双孔底板" --sketch board.html` after `client.py --`. Open the local file to select features and copy the proposed edits. The drawing stays at its original dimensions until you run another preview. To create the same geometry with switches, use `--plate --size 120 80 12 --hole -28 0 12 --hole 28 14 10 --material Q235`. The [four-state example](examples/native-plate.md) includes timings and limitations.
+
+For a more complex outline, try the [layered DXF example](https://dgutljt.github.io/zw3d-native-modeling/#9) and its [dimension picker](https://dgutljt.github.io/zw3d-native-modeling/panel.html). Give through-windows and blind pockets separate layers. Use `--pocket-depth` to set the initial depth from the top face. Individual pocket depths can then change independently. Keep the job folder for further edits to these profiles.
 
 ## Start with dimensions
 
@@ -37,6 +43,8 @@ This asks for a flange with a 34 mm bore, a plate 2 mm thicker than the original
 ## Native run
 
 Use Windows x64, licensed ZW3D 2026, its matching C++ SDK and a trusted Zig 0.13.0 installation. Use [the setup guide](references/clients.md) to check paths and create a local configuration. `--setup` lists possible locations without launching a compiler. Supply explicit verified locations and add `--apply` only after reviewing the preview. Use `--check` to confirm file discovery. Licensing and actual CAD execution require a local test.
+
+To reuse the Zig runtime cache across jobs, create a private local directory outside the skill and job folders. Pass `--zig-cache <trusted-absolute-path>` before `--` on each native run. All three clients can use the same directory. The option only affects this invocation and rejects a conflicting `ZIG_GLOBAL_CACHE_DIR`. Use `--check` to confirm the path.
 
 Read the [execution conditions](references/runtime.md#每次原生执行) before running. You need permission to compile and load a temporary plugin. Close ZW3D yourself, leave TCP port 8000 free and work on trusted copies. Use a short, writable directory outside the skill on the same drive as APPDATA. Native paths and part names must round-trip through the system ANSI code page. The Chinese examples require a compatible locale. Even with an ASCII job path, the default flange uses a Chinese part name and material. A preview with an ASCII part name and material is available via `--do "零件Flange;材料Q355B;圆盘D120厚18;中心孔D40;孔圈PCD84均布6孔D8"`. Native execution on a non-Chinese Windows installation has not been tested.
 

@@ -46,6 +46,10 @@ def _leaf(name):
 
 def compatible(source, current, kind, tracked=False):
     """Explicit compatibility for known, validated v1 handoff kinds."""
+    if kind == "plate90":
+        return source == current
+    if current == "V9.0" and source != "V9.0":
+        current = "V8.9"
     if current == "V8.9" and source != "V8.9":
         current = "V8.8"
     if current == "V8.8" and source != "V8.8":
@@ -141,6 +145,13 @@ class Bundle:
         self.files["pack/" + _leaf(path.name)] = key
         return (f"中心孔{v['centerD']:g} 外径{v['outerD']:g} 厚{v['plateT']:g}，"
                 f"{v['holeCount']}孔 PCD{v['pcd']:g} mm", "--parametric --next 目录 --set")
+
+    def plate(self):
+        import plate90
+        _, v, path, key = plate90.previous(self.root)
+        require(v == self.rec["values"] and key == self.rec["files_sha256"][path.name], "参数板版本不符")
+        self.model(path.name, key)
+        return "参数板 " + plate90.describe(v), "--plate --next 目录 --set"
 
     def hybrid(self):
         plan = self.read("plan.json")
@@ -351,6 +362,8 @@ class Bundle:
             types.append("path")
         if "drive83" in self.rec:
             types.append("parametric")
+        if "plate90" in self.rec:
+            types.append("plate90")
         require(len(types) == 1, "未识别唯一作业类型，仅支持已验证的单件续改作业")
         self.kind = types[0]
         require(self.kind == "append" or not self.has("chain86.json"), "追加关系与交接类别冲突")
@@ -368,6 +381,8 @@ class Bundle:
             details, route = self.direct()
         elif self.kind == "continuity":
             details, route = self.continuation()
+        elif self.kind == "plate90":
+            details, route = self.plate()
         else:
             details, route = self.parametric()
         if self.has("handoff.json"):

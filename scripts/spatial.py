@@ -60,6 +60,10 @@ def expand(op, append):
     kind = op["kind"]
     if kind in ("plane_extrude","plane_holes"):
         holes = kind == "plane_holes"
+        if "profile_cut" in op:
+            ft.need(not holes and op.get("cut") is True and op["profile_cut"] in ("window","pocket"),
+                    "profile_cut 只标识轮廓的开窗或凹腔切削")
+            op = {k:v for k,v in op.items() if k!="profile_cut"}
         ft.keys(op, "kind origin normal x_axis length " + ("centers d" if holes else "points"), "cut")
         origin, x, n = frame(op)
         local = {k:v for k,v in op.items() if k not in ("origin","normal","x_axis")}

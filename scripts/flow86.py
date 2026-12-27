@@ -311,8 +311,15 @@ def sequence(argv):
     options = (["--out",str(args.out)] if args.out else []) + (["--execute"] if args.execute else [])
     if args.step:
         options += ["--step"]
+    import plate_words90
+    previous=args.next
+    if previous and previous.name.casefold()=="pack":previous=previous.parent
+    fresh=not args.next and not args.on
+    plate=plate_words90.create(args.do) if fresh else None
+    if plate or previous and plate_words90.is_job(previous):
+        return plate_words90.sequence(args,plate,options)
     if args.final_only:
-        first=do85.create(args.do.strip().rstrip("。")) if not args.next and not args.on else []
+        first=do85.create(args.do.strip().rstrip("。")) if fresh else []
         if any(_addition(p) for p in ([args.do] if args.next else []) + args.then):
             require(first and first[0] in ("--compact","--parametric"),
                     "此类追加需逐轮定位，请去掉 --final-only")

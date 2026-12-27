@@ -7,13 +7,13 @@
 
 ![中望原生建模导出的三个示例。斜耳支座、偏置方圆过渡件和带端面环槽的止口盘](docs/examples.png)
 
-**[直接试用三角摇臂](https://dgutljt.github.io/zw3d-native-modeling/#6) · [下载离线三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v8.9/ZW3D-examples_v8.9.html)**　保存到本地后用浏览器打开。对比八个零件的二十五个状态，旋转、缩放，复制对应的建模指令。无需联网或安装 CAD。几何来自实际导出的 STEP。也可按[示例](examples/README.md)从头复现。
+**[试转双耳定位板](https://dgutljt.github.io/zw3d-native-modeling/#9) · [点选尺寸](https://dgutljt.github.io/zw3d-native-modeling/panel.html) · [下载离线三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.0/ZW3D-examples_v9.0.html)**　保存到本地后用浏览器打开。对比12 个零件的 40 个状态，旋转、缩放，复制对应的建模指令。无需联网或安装 CAD。几何来自实际导出的 STEP。也可按[示例](examples/README.md)从头复现。
 
-> **V8.9** · 在[三支点斜板](https://dgutljt.github.io/zw3d-native-modeling/#7)上移动孔心，外缘会按相切关系跟随。用一条[矩形孔阵列](https://dgutljt.github.io/zw3d-native-modeling/#8)排 48 孔，单独改第 25 孔后仍能调整整组间距。支持临时指定本机工具，试用时可不留配置。
+> **V9.0**　[原生双孔板](https://dgutljt.github.io/zw3d-native-modeling/#11)的长宽厚、孔心和直径可在中望里改变量。复杂板件可以按 DXF 图层切出通窗和盲腔，或在中文轮廓中直接写平底沉孔。已有几项修改时，可在[图上选尺寸](references/sheet90.md)，一次给出全部改动。
 
 ## 先试一条指令
 
-1. 从 [Releases](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) 下载 `zw3d-native-modeling_v8.9.zip` 和同名 `.sha256`。可用 PowerShell 的 `Get-FileHash` 对照校验值。把 ZIP 解压到新目录，进入包含 `SKILL.md` 和 `scripts` 的那一层。使用源码时直接进入仓库根目录。
+1. 从 [Releases](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) 下载 `zw3d-native-modeling_v9.0.zip` 和同名 `.sha256`。可用 PowerShell 的 `Get-FileHash` 对照校验值。把 ZIP 解压到新目录，进入包含 `SKILL.md` 和 `scripts` 的那一层。使用源码时直接进入仓库根目录。
 2. 准备可信的 64 位 Python 3.11+。把下面的解释器路径改成本机实际值。基础预览只用标准库，无需安装中望或编译器。
 3. 在 PowerShell 运行以下命令。`--host` 可换成 `workbuddy` 或 `dsh`，不传时自动识别。客户端参数放在 `--` 前，建模参数放在后面。
 
@@ -26,6 +26,18 @@ $entry = Join-Path $S 'scripts\client.py'
 ~~~
 
 预览应显示末版 **中心孔 Ø34、盘厚 16、8 个 Ø8 孔**。不会启动 CAD 或写入模型。想看支持哪些说法，可用 `-- --index`。
+
+## 直接在图上选改
+
+在技能目录外的可写工作目录运行。首行定义一块板，第二行新建一份离线网页。用浏览器打开，点孔 1，把直径改为 14，复制生成的短句替换最后一行引号中的内容。
+
+~~~powershell
+$part = '原生参数板120×80×12，通孔(-28,0)D12，通孔(28,14)D10，材料Q235，命名双孔底板'
+& $Py -I -B -X utf8 $entry -- --do $part --sketch .\双孔板.html
+& $Py -I -B -X utf8 $entry -- --brief --do $part --then "孔1直径改为14" --final-only
+~~~
+
+网页保留原图并整理改动。最后一行离线预览新尺寸。原生执行时加上 `--step --out .\新版 --execute`，环境要求见下文。已有上轮作业时可用 `--next .\上轮 --do "孔1直径改为14"`。本机一次实测中，后台已启动后，连续三次改值各用 1.59 至 1.64 秒，包含保存、重开和 STEP 导出。[查看计时口径和完整命令](examples/native-plate.md)。
 
 ## 自己排一块 48 孔板
 
@@ -86,6 +98,8 @@ $Zig = 'C:\Tools\zig-0.13.0\zig.exe'
 & $Py -I -B -X utf8 $entry --check
 ~~~
 
+**可选，减少重复编译**　首次编译可能需要生成 Zig 运行库。频繁换作业目录时，可在技能和作业目录之外新建一个本人专用的可信缓存目录。将 `$ZwCache` 设为该目录的本机绝对路径，在 `--` 前加 `--zig-cache $ZwCache`。三端分别指定同一路径即可复用，参数仅本次生效。[查看设置和示例](references/runtime83.md#跨作业复用-zig-缓存)。
+
 **实际执行**　确认有权启动本机程序、编译并临时加载插件。请先阅读[运行与隔离](references/runtime.md#每次原生执行)。在技能目录外、与 `APPDATA` 同盘的可写短路径运行。已有中望进程或 8000 端口被占用时应停止，程序不会操作现有窗口或键鼠。只用可信输入副本，输出目录必须尚未存在。
 
 ~~~powershell
@@ -113,7 +127,9 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 
 | 当前需要 | 入口 |
 |---|---|
-| 从 DXF 建板件、查图层、核对孔号 | [DXF 和离线 SVG](references/dxf88.md) |
+| 建可在中望中改变量的矩形板 | [原生参数板](references/plate90.md) · [四版实测](examples/native-plate.md) |
+| 从 DXF 建板件、按图层开通窗和浅腔 | [双耳定位板](examples/panel.md) · [DXF 图层](references/dxf88.md) |
+| 画不规则盲腔、斜槽、平底沉孔 | [窗腔](references/recess90.md) · [沉孔](references/profile87.md) · [选改尺寸](references/sheet90.md) |
 | 按孔位推导相切轮廓、批量排孔与改单孔 | [相切外形](references/hull89.md) · [矩形阵列](references/grid89.md) |
 | 沿直线和圆弧画连杆、斜面弯臂 | [中文轮廓、通孔与长圆槽](references/profile87.md) |
 | 已知多步，或只想建最后一版 | [`--then` 和 `--final-only`](references/batches86.md) |
@@ -136,7 +152,7 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 ~~~powershell
 & $Py -I -B -X utf8 .\tools\offline_ci.py
 & $Py -I -B -X utf8 .\tools\package_skill.py --audit
-& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v8.9.zip
+& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v9.0.zip
 ~~~
 
 打包只收录[清单](tools/runtime-files.txt)中的运行文件，另写 SHA-256。请勿提交工具配置、SDK、插件、私有模型或日志。详见[隐私与问题反馈](PRIVACY.md)和[发布范围](NOTICE.md)。

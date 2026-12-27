@@ -110,7 +110,8 @@ def summary(spec, generation, focus=None, params=None):
     """Read from resolved geometry so earlier profile designs can also be inspected."""
     import math
     focus = focus or ""
-    lookup = re.fullmatch(r"(?:通)?(孔|槽)(?:组)?([1-9][0-9]?)?",focus)
+    focus = re.sub(r"^(?:开窗|窗口)","窗",focus).replace("凹腔","腔")
+    lookup = re.fullmatch(r"(?:通)?(孔|槽|窗|腔)(?:组)?([1-9][0-9]?)?",focus)
     if focus not in ("","结构","全部","*","孔位","槽位","孔槽","孔组") and not lookup:
         return None
     which = lookup[1] if lookup else {"孔位":"孔","槽位":"槽","孔组":"孔"}.get(focus)
@@ -121,11 +122,19 @@ def summary(spec, generation, focus=None, params=None):
     def xy(u,v):
         return f"({fmt(u)},{fmt(v)})"
     groups = slots = 0
+    inner = {"window":0,"pocket":0}
     rows=[]
     for op in cuts:
+        tag = op.get("profile_cut")
+        if tag in inner:
+            from recess90 import describe
+            inner[tag] += 1
+            if (not which or which==("窗" if tag=="window" else "腔")) and (not item or inner[tag]==item):
+                rows.append(describe(op,inner[tag],fmt))
+            continue
         if op["kind"]=="plane_holes":
             groups+=1
-            if which=="槽" or item and item!=groups:
+            if which and which!="孔" or item and item!=groups:
                 continue
             points=op["centers"]
             if len(points)==1:
@@ -136,9 +145,12 @@ def summary(spec, generation, focus=None, params=None):
                 detail=" ".join(xy(*p) for p in points[:5]) if item else ""
                 if item and len(points)>5:detail+=" …"
                 rows.append(f"孔组{groups}({len(points)}孔共径Ø{fmt(op['d'])})"+detail)
+            if "counterbore" in op:
+                cb = op["counterbore"]
+                rows[-1] += f" 沉孔Ø{fmt(cb['d'])}深{fmt(cb['depth'])}"
         else:
             slots+=1
-            if which=="孔" or item and item!=slots:
+            if which and which!="槽" or item and item!=slots:
                 continue
             a,b,c,d=(complex(*p[:2]) for p in op["points"])
             center=(a+c)/2
@@ -153,8 +165,18 @@ def summary(spec, generation, focus=None, params=None):
     total=len(rows)
     size=f"厚{fmt(base['length'])} " if not which else ""
     extra=f" …共{total}组，--focus 按号查" if total>5 else ""
-    if not which and params and "grid1First" in params:
+    grid = not which and params and "grid1First" in params
+    if not which and (grid or total>5 and (any(inner.values()) or any("counterbore" in op for op in cuts))):
         from grid89 import summary as grids
+        from recess90 import counts
         count = sum(len(op.get("centers",())) for op in cuts)
-        return f"{spec['name']} R{generation} {size}局部UV mm {count}孔{slots}槽；{grids(params)}；按编号查实际尺寸"
+        cb_count = sum(len(op["centers"]) for op in cuts if "counterbore" in op)
+        cb_note = f"（含{cb_count}沉孔）" if cb_count else ""
+        lead = f"{spec['name']} R{generation} {size}局部UV mm {count}孔{slots}槽{counts(cuts)}{cb_note}"
+        if grid:
+            return lead+"；"+grids(params)+"；按编号查实际尺寸"
+        depths = [fmt(op["length"]-1) for op in cuts if op.get("profile_cut")=="pocket"]
+        if depths:
+            lead += "，腔深"+" / ".join(depths[:4])+("…" if len(depths)>4 else "")
+        return lead+"；按编号查，如查"+("腔1" if depths else "窗1" if inner["window"] else "孔1")
     return f"{spec['name']} R{generation} {size}局部UV mm " + "、".join(rows[:5]) + extra

@@ -117,6 +117,24 @@ def _inside(p, edges):
     return sum(e.crossings(p) for e in edges)%2 == 1
 
 
+def _bounds(edges):
+    """Conservative broad phase. Include the entire supporting circle for arcs."""
+    def corners(e):
+        if e.center is None:
+            return (e.a,e.b)
+        delta = complex(e.r,e.r)
+        return (e.center-delta,e.center+delta)
+    pts = [p for e in edges for p in corners(e)]
+    return (min(p.real for p in pts),min(p.imag for p in pts),
+            max(p.real for p in pts),max(p.imag for p in pts))
+
+
+def _separate(a,b):
+    margin=4*EPS
+    return (a[2]+margin<b[0] or b[2]+margin<a[0] or
+            a[3]+margin<b[1] or b[3]+margin<a[1])
+
+
 def validate(spec):
     """Repeated on resolved revisions so enlarged slots cannot leave the stock."""
     base,*features = spec["operations"]
@@ -125,15 +143,22 @@ def validate(spec):
     def check(inner):
         i = len(cuts)+1
         require(_inside(inner[0].a,outer) and not any(_hit(s,t) for s in inner for t in outer),
-                f"第{i}处孔槽超出或接触轮廓边界")
-        for j,other in enumerate(cuts,1):
+                f"第{i}处切口超出或接触轮廓边界")
+        box = _bounds(inner)
+        for j,(other,other_box) in enumerate(cuts,1):
+            if _separate(box,other_box):
+                continue
             require(not (_inside(inner[0].a,other) or _inside(other[0].a,inner)
                          or any(_hit(s,t) for s in inner for t in other)),
-                    f"第{j}、{i}处孔槽相交、相切或包含")
-        cuts.append(inner)
+                    f"第{j}、{i}处切口相交、相切或包含")
+        cuts.append((inner,box))
     for op in features:
         if op["kind"]=="plane_holes":
-            r = op["d"]/2
+            if "counterbore" in op:
+                from counterbore90 import cuts as bore_layers
+                r = bore_layers(base,op)[1]["d"]/2
+            else:
+                r = op["d"]/2
             for xy in op["centers"]:
                 c = complex(*xy)
                 check([Edge(c+r,c-r,c+1j*r),Edge(c-r,c+r,c-1j*r)])

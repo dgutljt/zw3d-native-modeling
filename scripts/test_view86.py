@@ -90,7 +90,7 @@ class View86Tests(TestCase):
         from base64 import b64decode
         import review87
         def mesh(raw, info, extents):
-            info.update(extent=[2, 1, .5])
+            info.update(extent=[2, 1, .5], lines=[0,1])
             return (np.array([[0.,0,0],[2.,0,0],[0.,1,0]])+[int(raw),0,0],
                     np.array([[0.,0,1]]*3), np.array([[0,1,2]]))
         r = SimpleNamespace(_mesh=mesh, _raster=lambda *a:(None,None),
@@ -103,6 +103,14 @@ class View86Tests(TestCase):
         xyz = [np.frombuffer(b64decode(p["v"]),"<i2").reshape(-1,3) for p in doc["items"]]
         self.assertLess(xyz[0][:,0].max(),xyz[1][:,0].min())
         self.assertEqual(doc["items"][0]["extent"],[2,1,.5])
+        self.assertEqual(np.frombuffer(b64decode(doc["items"][0]["lines"]),"<u2").tolist(),[0,1])
+        with patch.object(review87, "HTML_LIMIT", len(html)-1):
+            smaller, _ = review87.build((b"0",b"3"),(-45,34),r)
+        self.assertLess(len(smaller),len(html))
+        stripped = json.JSONDecoder().raw_decode(smaller.split(b"const data=",1)[1].decode())[0]
+        for item in doc["items"]:
+            item.pop("lines")
+        self.assertEqual(doc, stripped)
         with self.assertRaisesRegex(ValueError, "相距过远"):
             review87.build((b"0",b"9999"), (0,0), r)
 
@@ -173,6 +181,31 @@ class View86Tests(TestCase):
         builder.Add(compound,BRepPrimAPI_MakeBox(12,8,3).Shape())
         with self.assertRaisesRegex(ValueError, "多个实体"):
             renderer._single_solid(compound)
+
+    def test_optional_shared_edges_skip_face_diagonals_and_cylinder_seam(self):
+        try:
+            import view86_render as renderer
+            from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
+        except ImportError:
+            self.skipTest("Requires optional preview dependencies")
+
+        def mesh(shape):
+            with patch.object(renderer, "STEPControl_Reader") as reader:
+                r = reader.return_value
+                r.ReadStream.return_value = renderer.IFSelect_RetDone
+                r.NbRootsForTransfer.return_value = r.TransferRoots.return_value = r.NbShapes.return_value = 1
+                r.OneShape.return_value = shape
+                info = {}
+                xyz, _, _ = renderer._mesh(b"", info, extents=True)
+                return xyz, info["lines"]
+
+        box = BRepPrimAPI_MakeBox(10.,8.,5.).Shape()
+        self.assertEqual(len(mesh(box)[1]), 2*12)
+        with patch.object(renderer, "MAX_EDGE_NODES", 1):
+            self.assertEqual(mesh(box)[1], [])
+        xyz, edges = mesh(BRepPrimAPI_MakeCylinder(5.,8.).Shape())
+        self.assertTrue(edges)
+        self.assertTrue((xyz[edges[::2],2] == xyz[edges[1::2],2]).all())
 
     def test_optional_real_mesh_retries_only_on_overflow(self):
         try:

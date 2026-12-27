@@ -41,6 +41,10 @@ def _disk(text):
 
 
 def create(text):
+    if "参数" in text and "板" in text:
+        import plate_words90
+        cmd=plate_words90.create(text)
+        if cmd:return cmd
     if re.match(r"零件[^;；\n]+[;；\n]\s*(?:材料|(?:闭合)?轮廓|平面原点)",text):
         return ["--compact",text]
     if re.search("入口|进口",text) and "出口" in text and "壁厚" in text:
@@ -136,7 +140,15 @@ def route(argv):
     if a.name is None and text in ("查看上轮","查结构","看结构","索引") and a.next:
         require(not options,"查结构无需执行、导出或指定新目录")
         return ["--index",str(root)]
-    focus = re.fullmatch(r"(?:查|查看)((?:通)?(?:孔组?|槽)[1-9]?[0-9]?)",text)
+    focus = re.fullmatch(r"(?:查|查看)((?:(?:通)?(?:孔组?|槽)|开?窗|凹?腔)[1-9]?[0-9]?)",text)
+    if a.next and not (root/"chain86.json").exists():
+        import plate_words90
+        if plate_words90.is_job(root):
+            require(a.name is None,"改原生参数板尺寸无需 --name，另加工序请使用 --on")
+            if focus:
+                require(not options,"查询不执行建模或导出")
+                return ["--index",str(root),"--focus",focus[1]]
+            return plate_words90.edit(root,text,options)
     if a.next and a.name is None and focus and _profile_job(root):
         require(not options,"查孔槽无需执行、导出或指定新目录")
         return ["--index",str(root),"--focus",focus[1]]

@@ -163,6 +163,21 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("孔4 Ø32(29,20)",edit)
         self.assertNotEqual(svg,(cwd/"revised.svg").read_bytes())
         self.assertEqual({p.name for p in cwd.iterdir()},{"rocker.dxf","base.svg","revised.svg"})
+        board = "原生参数板80×60×8，通孔(0,0)D10"
+        revised = run("codex","--","--brief","--do",board,
+                      "--then","板厚改为12，孔1右移8","--final-only")
+        self.assertIn("80×60×12，孔1(8,0)D10",revised)
+        run("workbuddy","--","--do",board,"--sketch","board.html")
+        diagram = (cwd/"board.html").read_text("utf-8")
+        self.assertIn("孔1中心X",diagram)
+        self.assertNotIn("<script src",diagram)
+        panel = [*gen[:-2],str(root/"scripts/make_panel.py"),"panel.dxf"]
+        fixture = subprocess.run(panel,cwd=cwd,env=env,capture_output=True,timeout=15)
+        self.assertEqual(fixture.returncode,0,fixture.stderr)
+        run("dsh","--","--dxf","panel.dxf","--thickness","14","--outline-layer","OUTLINE",
+            "--holes-layer","HOLES","--window-layer","WINDOWS","--pocket-layer","POCKETS",
+            "--pocket-depth","4","--then","腔2深度改为7","--sketch","panel.html")
+        self.assertIn("腔2深度",(cwd/"panel.html").read_text("utf-8"))
         self.assertEqual(sorted(f.relative_to(self.work).as_posix() for f in root.rglob("*") if f.is_file()),
                          names)
         self.assertEqual(pkg.build(root), data)

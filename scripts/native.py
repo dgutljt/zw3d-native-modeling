@@ -78,7 +78,12 @@ def build(run, mode, header):
     assets=[mode+".inc"]
     if mode in ("select84","append85"):assets.extend(["select84_scan.inc","locate83.inc","direct_edit.inc","edit.inc"])
     if mode=="seat83":assets.extend(["direct_edit.inc","edit.inc"])
-    if mode=="drive83":assets.extend(["section_drive.inc","drive83_section.inc","drive83_ring.inc","drive83_check.inc"])
+    if mode=="drive83":
+        assets.extend(["section_drive.inc","drive83_check.inc"])
+        if header.startswith("#define PLATE90\n"):
+            assets.extend(["plate90.inc","feature_fields.inc"])
+        else:
+            assets.extend(["drive83_section.inc","drive83_ring.inc"])
     if mode=="path83":assets.extend(["path83_body.inc","path83_ends.inc"])
     if mode=="locate83":assets.extend(["direct_edit.inc","edit.inc"])
     if mode=="blind_fit":assets.extend(["assemble.inc","inspect.inc"])
@@ -163,7 +168,10 @@ def _compile(run,z,zig,name,token,phases,*,host=False):
     temp=run/"temp"
     temp.mkdir()
     env=dict(os.environ,TEMP=str(temp),TMP=str(temp),ZIG_LOCAL_CACHE_DIR=str(run/"zig-local"))
-    if not env.get("ZIG_GLOBAL_CACHE_DIR"):
+    selected = client_config.compiler_cache(run)
+    if selected is not None:
+        env["ZIG_GLOBAL_CACHE_DIR"] = selected
+    elif not env.get("ZIG_GLOBAL_CACHE_DIR"):
         cache_root=run.parent.parent if host else run.parent
         env["ZIG_GLOBAL_CACHE_DIR"]=str(cache_root/".zw-zig-cache")
     dll=run/(name+".dll")

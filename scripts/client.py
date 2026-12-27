@@ -138,7 +138,7 @@ def dispatch(cli, args, command, *, pair=None):
     actions = ("--execute", "--compile")
     for token in command:
         opt = token.partition("=")[0]
-        if opt in ("--zw3d-home", "--zig", "--config"):
+        if opt in ("--zw3d-home", "--zig", "--config", "--zig-cache"):
             cli.error("工具参数请放在分隔符 -- 前")
         if (len(opt) > 2 and opt.startswith("--") and token not in actions
                 and any(action.startswith(opt) for action in actions)):
@@ -162,6 +162,7 @@ def main(argv=None):
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--setup", action="store_true", help="预览三端共用配置，只验证文件")
     cli.add_argument("--lean", action="store_true", help="成功退出后仅尝试精简本次会话新建的 SDK 预编译缓存")
+    cli.add_argument("--zig-cache", help="仅本次编译使用的既有可信本机专用目录，须为绝对路径")
     cli.add_argument("--config", help="受信私有 JSON 绝对路径，默认 ~/.zw3d-native-modeling/local-tools.json")
     cli.add_argument("--zw3d-home", help="含同版 SDK 的中望 2026 安装目录绝对路径")
     cli.add_argument("--zig", help="可信 zig.exe 绝对路径。与 --zw3d-home 一起指定，仅本次有效。保存用 --setup --apply")
@@ -173,9 +174,12 @@ def main(argv=None):
         cli.error("建模命令前需加分隔符 --。示例见 client.py -- --index")
     args = cli.parse_args(argv[:split])
     options = [v.partition("=")[0] for v in argv[:split]]
-    for flag in ("--zw3d-home", "--zig", "--config"):
+    for flag in ("--zw3d-home", "--zig", "--config", "--zig-cache"):
         if options.count(flag) > 1:
             cli.error(flag + " 只可指定一次")
+    if args.zig_cache is not None and (args.setup or not args.check
+            and not any(op in argv[split+1:] for op in ("--execute","--compile"))):
+        cli.error("--zig-cache 仅用于 --check 或含 --execute / --compile 的原生任务")
     if args.lean and (args.setup or split == len(argv)):
         cli.error("--lean 需要分隔符 -- 后的正式建模命令")
     if args.setup:
@@ -204,11 +208,20 @@ def main(argv=None):
         if args.check or args.require or args.json or split + 1 == len(argv):
             cli.error("检查和建模请分开。-- 后需要一项建模命令")
         # Forward argv intact. Do not shell out, reparse Chinese text or add --execute.
-        if args.lean:
-            import lean89
-            return lean89.run(argv[split+1:], lambda: dispatch(cli, args, argv[split+1:], pair=pair))
-        return dispatch(cli, args, argv[split+1:], pair=pair)
+        command = argv[split+1:]
+        with (client_config.use_cache(HERE.parent,args.zig_cache,command)
+              if args.zig_cache is not None else nullcontext()):
+            if args.lean:
+                import lean89
+                return lean89.run(command, lambda: dispatch(cli, args, command, pair=pair))
+            return dispatch(cli, args, command, pair=pair)
     report = inspect(args.host, args.require or "native", args.config, pair=pair)
+    if args.zig_cache is not None:
+        try:
+            report["zig_cache"] = str(client_config.cache_path(args.zig_cache,HERE.parent))
+        except ERRORS as exc:
+            report["missing"].append(str(exc)[:250])
+            report["located"] = False
     if args.json:
         print(json.dumps(report, ensure_ascii=False))
     else:
@@ -224,6 +237,8 @@ def main(argv=None):
             else:
                 print("工具来源", t["source"], t["config"] or "ZW3D_HOME + ZW3D_ZIG")
             print("中望 SDK", t["home"], "Zig", t["zig"])
+        if "zig_cache" in report:
+            print("本次 Zig 缓存",report["zig_cache"],"（未写入配置）")
         if report["mismatch"]:
             for n in report["mismatch"]:
                 print("同名异版", n, report["installed"][n], report["conflicts"][n])

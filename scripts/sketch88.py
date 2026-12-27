@@ -37,7 +37,21 @@ def _n(x):
     return f"{x:.7g}" if abs(x) > 1.e-9 else "0"
 
 
-def render(spec):
+def _interior_label(edges,box,scale):
+    from profile87_outline import _inside, _hit
+    x,y,u,v = box
+    a,b = 20/scale,12/scale
+    if u-x<=2*a or v-y<=2*b:
+        return None
+    for fx,fy in ((.5,.5),(.25,.5),(.75,.5),(.5,.25),(.5,.75),(.25,.25),(.75,.75)):
+        p = complex(x+fx*(u-x),y+fy*(v-y))
+        if _inside(p,edges):
+            q = [p+complex(dx,dy) for dx,dy in ((-a,-b),(a,-b),(a,b),(-a,b))]
+            if not any(_hit(Edge(s,t),e) for s,t in zip(q,q[1:]+q[:1]) for e in edges):
+                return p
+
+
+def render(spec, *, interactive=False):
     """Accept design.resolve(doc) for profile87 or dxf88, never interpolate source text."""
     ops = spec.get("operations", ())
     require(1 <= len(ops) <= 65 and ops[0].get("kind") == "plane_extrude"
@@ -95,49 +109,83 @@ def render(spec):
     text(106, 621, "U", 14)
     draw(outer, INK, "#e0eef4")
 
-    rows, marks = [], []
-    holes = groups = slots = 0
-    for op in ops[1:]:
+    rows, marks, entries = [], [], []
+    holes = groups = slots = windows = pockets = bores = 0
+    for idx,op in enumerate(ops[1:],1):
         require(op.get("normal") == base["normal"] and op.get("x_axis") == base["x_axis"],
-                "只支持同一局部方向的孔槽")
+                "轮廓切削须使用同一局部方向")
+        if interactive:
+            svg.append(f'<g data-part="{idx}">')
         if op["kind"] == "plane_holes":
             groups += 1
             d, centers = _number(op["d"]), op["centers"]
             holes += len(centers)
-            require(d > 0 and centers and holes+slots <= 64, "通孔数量或直径无效")
+            require(d > 0 and centers, "通孔数量或直径无效")
             label = f"孔{groups}"
+            cb = op.get("counterbore")
+            if cb:
+                bore_d,depth = _number(cb["d"]),_number(cb["depth"])
+                require(bore_d>d and 0<depth<t, "平底沉孔尺寸无效")
+                bores += len(centers)
             for u, v in centers:
                 x, y = screen(complex(_number(u), _number(v)))
+                if cb:
+                    svg.append(f'<circle cx="{x:.13g}" cy="{y:.13g}" r="{s*bore_d/2:.13g}" '
+                               f'fill="#ffe5c5" stroke="{BLIND}" stroke-width="2"/>')
                 svg.append(f'<circle cx="{x:.13g}" cy="{y:.13g}" r="{s*d/2:.13g}" '
                            f'fill="white" stroke="{THROUGH}" stroke-width="2"/>')
                 marks.append((label, x, y, s*d, s*d, THROUGH))
             size = ("Ø"+_n(d)) if len(centers)==1 else f"{len(centers)} × Ø{_n(d)}"
-            rows.append((label, size, "贯通", centers[0] if len(centers)==1 else None, THROUGH))
+            if cb:
+                size += " / Ø"+_n(bore_d)
+            rows.append((label, size, "沉深 "+_n(depth) if cb else "贯通",
+                         centers[0] if len(centers)==1 else None, BLIND if cb else THROUGH))
         else:
-            require(op["kind"] == "plane_extrude" and op.get("cut") and len(op["points"]) == 4
-                    and holes+slots < 64, "只支持通孔及长圆槽")
-            slots += 1
-            label = f"槽{slots}"
+            require(op["kind"] == "plane_extrude" and op.get("cut"), "只支持轮廓内的切削")
             edges = _edges(op["points"])
             x0, y0, x1, y1 = _bounds(edges)
             center = ((x0+x1)/2, (y0+y1)/2)
-            # A rotated slot is wider than the projection of its circular ends.
-            a,b,c,_=edges
-            width=abs(b.b-b.a)
-            axis=a.b-a.a
-            length=abs(axis)+width
-            angle=math.degrees(math.atan2(axis.imag,axis.real))
-            # The blind slot begins at its floor on the local normal, even for oblique planes.
+            # Floors are located relative to the stock, including on inclined planes.
             floor = sum((_number(q)-_number(p))*_number(n) for p, q, n in
                         zip(base["origin"], op["origin"], base["normal"]))
-            require(floor < t, "盲槽深度无效")
+            require(floor < t, "盲槽或凹腔深度无效")
             blind = floor > 1.e-7
             color = BLIND if blind else THROUGH
             draw(edges, color, "#ffe5c5" if blind else "white")
-            marks.append((label, *screen(complex(*center)), (x1-x0)*s if abs(axis.imag)<1e-7 else width*s,
-                          (y1-y0)*s if abs(axis.real)<1e-7 else width*s, color))
-            rows.append((label, f"{_n(length)} × {_n(width)}"+(f"  {_n(angle)}°" if abs(axis.real*axis.imag)>1e-7 else ""),
-                         "深 "+_n(t-floor) if blind else "贯通", center, color))
+            extent = "深 "+_n(t-floor) if blind else "贯通"
+            kind = op.get("profile_cut")
+            if kind in ("window","pocket"):
+                require(blind==(kind=="pocket"), "内轮廓切深类型不符")
+                if blind:
+                    pockets += 1
+                    label = f"腔{pockets}"
+                else:
+                    windows += 1
+                    label = f"窗{windows}"
+                size = f"{len(edges)} 边 · {sum(e.center is not None for e in edges)} 弧"
+                # Use the first vertex as the identifying dimension. A bbox centre
+                # may be outside a concave cut, so test a few text locations.
+                anchor = _interior_label(edges,(x0,y0,x1,y1),s)
+                if anchor is not None:
+                    marks.append((label,*screen(anchor),44,28,color))
+                center = op["points"][0][:2]
+            else:
+                require(not kind and len(edges)==4, "请明确标记开窗或凹腔")
+                slots += 1
+                label = f"槽{slots}"
+                a,b,c,_=edges
+                width=abs(b.b-b.a)
+                axis=a.b-a.a
+                length=abs(axis)+width
+                angle=math.degrees(math.atan2(axis.imag,axis.real))
+                size = f"{_n(length)} × {_n(width)}"+(f"  {_n(angle)}°" if abs(axis.real*axis.imag)>1e-7 else "")
+                marks.append((label, *screen(complex(*center)), (x1-x0)*s if abs(axis.imag)<1.e-7 else width*s,
+                              (y1-y0)*s if abs(axis.real)<1.e-7 else width*s, color))
+            rows.append((label,size,extent,center,color))
+        require(holes+slots+windows+pockets<=64, "最多64处孔、槽、窗和腔")
+        if interactive:
+            svg.append("</g>")
+            entries.append(rows[-1][:4])
 
     # Text only inside a sufficiently large cut. Never paint over small geometry.
     shown = set()
@@ -145,21 +193,34 @@ def render(spec):
         if dw >= (34 if len(label)==2 else 42) and dh >= 26:
             text(x, y+5, label, 14, color, "middle", True)
             shown.add(label)
-    text(786, 130, "孔槽明细", 20, INK, bold=True)
-    text(1080, 130, f"{holes} 孔　{slots} 槽", 16, FAINT, "end")
+        elif label.startswith("孔") and min(dw,dh)>=19 and len(label)<=3:
+            text(x, y+3.5, label[1:], 10, color, "middle", True)
+            shown.add(label)
+    stats = f"{holes} 孔　{slots} 槽"
+    if windows or pockets:
+        stats += f"　{windows} 窗　{pockets} 腔"
+    if interactive:
+        svg.append("</svg>")
+        return "".join(svg), entries, stats
+    text(786, 130, "切口明细", 19, INK, bold=True)
+    text(1080, 130, stats, 14, FAINT, "end")
     if not rows:
         text(786, 184, "无孔槽", 16, FAINT)
     for i, (label, size, depth, center, color) in enumerate(rows[:7]):
         y = 176+64*i
         path(f"M786 {y-25}H1080")
         text(786, y, label, 16, color, bold=True)
-        text(848, y, size, min(16, 215//len(size)), INK)
+        text(841, y, size, min(16, 228//len(size)), INK)
         text(1080, y, depth, min(15, 150//len(depth)), color, "end")
         coords = f"U {_n(center[0])}　V {_n(center[1])}" if center else "同组通孔共用编号"
-        text(848, y+23, coords, 14, FAINT)
+        if label.startswith(("窗","腔")):
+            coords = "起点 "+coords
+        text(841, y+23, coords, min(14,352//len(coords)), FAINT)
     if len(rows)>7:
-        text(786, 625, f"另有 {len(rows)-7} 组孔槽，图中保留全部轮廓", 14, FAINT)
+        text(786, 625, f"另有 {len(rows)-7} 组切口，图中保留全部轮廓", 14, FAINT)
     note = "小尺寸处省略编号" if len(shown)<len(rows) else "局部坐标与尺寸单位均为 mm"
+    if bores:
+        note += f"　含 {bores} 个平底沉孔"
     text(40, 694, note, 14, FAINT)
     text(1080, 694, "仅供轮廓核对，不能用于加工或量测", 14, FAINT, "end")
     svg.append("</svg>")

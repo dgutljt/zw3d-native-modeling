@@ -6,6 +6,8 @@ import math
 
 from assembly import require
 
+HTML_LIMIT = 8 * 1024 * 1024
+
 
 def _encode(stream):
     return b64encode(stream).decode("ascii")
@@ -48,9 +50,16 @@ def build(raw_parts, angles, renderer):
         views.append(dict(v=_encode(pts),n=_encode(normals),t=_encode(tri),wide=wide,
                           img=_encode(out.getvalue()),count=len(faces),
                           extent=[float(x) for x in size]))
+        lines = info.pop("lines", [])
+        if lines:
+            views[-1]["lines"] = _encode(np.asarray(lines, dtype=tri.dtype))
         del z,n
     payload=dict(items=views,az=float(angles[0])%360,el=float(angles[1]))
     encoded=json.dumps(payload,separators=(",",":"),allow_nan=False)
+    if len(encoded)+len(PAGE.encode("utf8")) > HTML_LIMIT:
+        for item in views:
+            item.pop("lines",None)
+        encoded=json.dumps(payload,separators=(",",":"),allow_nan=False)
     require("<" not in encoded and ">" not in encoded, "非法的显示数据")
     return PAGE.replace("__MODEL__",encoded).encode("utf8"),notes
 
@@ -92,6 +101,7 @@ footer{padding:13px 2px}
 <section id="switch" aria-label="版本"><button id="old">改型前</button><button id="new">改型后</button></section></header>
 <div class="panel">
 <nav id="toolbar"><section id="angles"></section><section>
+<button id="edges" aria-pressed="true" title="显示锐边并区分前后深度">棱线</button>
 <button id="less" aria-label="缩小">−</button><button id="home">复位</button><button id="more" aria-label="放大">＋</button></section></nav>
 <div class="viewer"><canvas id="part" tabindex="0" aria-label="拖动或按方向键旋转，滚轮缩放，双击复位"></canvas>
 <img id="static" alt="当前版本的静态预览" hidden></div>
@@ -103,13 +113,13 @@ footer{padding:13px 2px}
 "use strict";
 const data=__MODEL__,parts=data.items,$=s=>document.getElementById(s),canvas=$('part');
 const cams=[[data.az,data.el],[data.az+180,-data.el],[0,90],[0,-90],[-90,0],[0,0]];
-let a=data.az,e=data.el,zoom=1,current=parts.length-1,gl=null,program=null,drag=null;
+let a=data.az,e=data.el,zoom=1,current=parts.length-1,gl=null,program=null,drag=null,accent=true;
 const decoded=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
 function setup(){
  gl=canvas.getContext("webgl",{antialias:true,alpha:true,preserveDrawingBuffer:true});
  if(!gl || parts.some(p=>p.wide)&&!gl.getExtension("OES_element_index_uint"))throw Error("No WebGL");
- const vs="attribute vec3 P,N;uniform vec3 R,U,V;uniform vec2 k,d;varying vec3 n;void main(){vec3 p=vec3(dot(P,R),dot(P,U),dot(P,V));gl_Position=vec4((p.xy-d)*k,-p.z*.86,1.);n=vec3(dot(N,R),dot(N,U),dot(N,V));}";
- const fs="precision mediump float;varying vec3 n;void main(){vec3 L=normalize(vec3(.48,.88,.74));vec3 N=normalize(n);float i=.31+.25*(.5+.5*N.y)+.54*max(0.,dot(L,N))+.16*max(0.,N.z);float shine=pow(max(0.,dot(N,normalize(L+vec3(0.,0.,1.)))),27.);gl_FragColor=vec4(vec3(.58,.74,.84)*i+.3*shine,1.);}";
+ const vs="attribute vec3 P,N;uniform vec3 R,U,V;uniform vec2 k,d,band;varying vec3 n;varying float depth;void main(){vec3 p=vec3(dot(P,R),dot(P,U),dot(P,V));gl_Position=vec4((p.xy-d)*k,-p.z*.86,1.);depth=clamp((band.x-p.z)*band.y,0.,1.);n=vec3(dot(N,R),dot(N,U),dot(N,V));}";
+ const fs="precision mediump float;uniform bool wire;varying vec3 n;varying float depth;void main(){if(wire){gl_FragColor=vec4(.07,.19,.26,1.);return;}vec3 L=normalize(vec3(.48,.88,.74));vec3 N=normalize(n);float i=.31+.25*(.5+.5*N.y)+.54*max(0.,dot(L,N))+.16*max(0.,N.z);float shine=pow(max(0.,dot(N,normalize(L+vec3(0.,0.,1.)))),27.);gl_FragColor=vec4((vec3(.58,.74,.84)*i+.3*shine)*(1.-.28*sqrt(depth)),1.);}";
  program=gl.createProgram();
  for(const [type,source]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
   const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
@@ -124,7 +134,11 @@ function setup(){
   p.pos=new Int16Array(decoded(p.v).buffer);
   p.vertex=buffer(p.pos,gl.ARRAY_BUFFER);
   p.normal=buffer(decoded(p.n),gl.ARRAY_BUFFER);
-  p.tri=buffer(decoded(p.t),gl.ELEMENT_ARRAY_BUFFER)
+  p.tri=buffer(decoded(p.t),gl.ELEMENT_ARRAY_BUFFER);
+  if(p.lines){
+   const line=decoded(p.lines);p.line=buffer(line,gl.ELEMENT_ARRAY_BUFFER);
+   p.lineCount=line.byteLength/(p.wide?4:2);
+  }
  }
  if(gl.getError()!==gl.NO_ERROR)throw Error("Buffer");
 }
@@ -137,12 +151,14 @@ function draw(){
  const para=t=>gl.getUniformLocation(program,t),r=Math.PI/180,c=Math.cos(a*r),s=Math.sin(a*r),t=Math.sin(e*r),q=Math.cos(e*r);
  gl.uniform3f(para("R"),-s,c,0);gl.uniform3f(para("U"),-c*t,-s*t,q);gl.uniform3f(para("V"),c*q,s*q,t);
  // Fit the union in the same model axes even when switching revisions.
- let loX=2,hiX=-2,loY=2,hiY=-2;
+ let loX=2,hiX=-2,loY=2,hiY=-2,loZ=2,hiZ=-2;
  for(const p of parts){
    const vs=p.pos;
    for(let i=0;i<vs.length;i+=3){
     const x=(-s*vs[i]+c*vs[i+1])/32767,y=(-c*t*vs[i]-s*t*vs[i+1]+q*vs[i+2])/32767;
-    loX=Math.min(x,loX);hiX=Math.max(x,hiX);loY=Math.min(y,loY);hiY=Math.max(y,hiY)
+    const z=(c*q*vs[i]+s*q*vs[i+1]+t*vs[i+2])/32767;
+    loX=Math.min(x,loX);hiX=Math.max(x,hiX);loY=Math.min(y,loY);hiY=Math.max(y,hiY);
+    loZ=Math.min(z,loZ);hiZ=Math.max(z,hiZ)
    }
  }
  const f=1.75*zoom*Math.min(w/Math.max(1e-6,hiX-loX),h/Math.max(1e-6,hiY-loY));
@@ -152,12 +168,22 @@ function draw(){
   const id=gl.getAttribLocation(program,key);gl.bindBuffer(gl.ARRAY_BUFFER,slot);gl.enableVertexAttribArray(id);
   gl.vertexAttribPointer(id,3,type,true,0,0)
  }
- gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.tri);gl.drawElements(gl.TRIANGLES,3*m.count,m.wide?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0);
+ const type=m.wide?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,ink=accent&&m.line;
+ gl.uniform2f(para("band"),hiZ,accent?1/Math.max(1e-6,hiZ-loZ):0);
+ gl.uniform1i(para("wire"),0);
+ if(ink){gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1)}
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.tri);gl.drawElements(gl.TRIANGLES,3*m.count,type,0);
+ if(ink){
+  gl.disable(gl.POLYGON_OFFSET_FILL);gl.uniform1i(para("wire"),1);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.line);gl.drawElements(gl.LINES,m.lineCount,type,0);
+ }
 }
 function render(index){
  current=index;const p=parts[current],multi=parts.length>1;
  $('switch').hidden=!multi;$('old').setAttribute('aria-pressed',String(current===0));$('new').setAttribute('aria-pressed',String(current===1));
  $('label').textContent=multi?'改型对照':'零件视图';
+ $('edges').textContent=p.lines?'棱线':'层次';
+ $('edges').title=p.lines?'显示锐边并区分前后深度':'区分前后深度';
  $('status').textContent=(multi?['改型前','改型后'][current]:'单件')+'　·　'+p.count.toLocaleString('zh-CN')+' 三角面';
  $('dims').textContent='X × Y × Z　约 '+p.extent.map(v=>Number(v.toFixed(2))).join(' × ')+' mm';
  if(gl){draw();return}
@@ -180,6 +206,7 @@ function scale(f){zoom=Math.min(6,Math.max(.3,zoom*f));draw()}
  const b=document.createElement("button");b.textContent=name;b.onclick=()=>camera(i);$('angles').appendChild(b)
 });
 $('old').onclick=()=>render(0);$('new').onclick=()=>render(1);
+$('edges').onclick=()=>{accent=!accent;$('edges').setAttribute('aria-pressed',String(accent));draw()};
 $('less').onclick=()=>scale(.83);$('more').onclick=()=>scale(1.2);
 $('home').onclick=canvas.ondblclick=()=>camera(0);
 canvas.onpointerdown=ev=>{drag=[ev.clientX,ev.clientY,ev.pointerId];canvas.setPointerCapture(ev.pointerId)};

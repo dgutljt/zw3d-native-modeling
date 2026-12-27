@@ -176,7 +176,7 @@ def header(data, literal):
     return "\n".join(lines) + "\n"
 
 
-def verify(rows, data):
+def verify(rows, data, measure=drive83_check.verify):
     v = data["values"]
     stages = {}
     changes = []
@@ -201,7 +201,7 @@ def verify(rows, data):
         expected = drivers(values)
         require(len(items) == len(expected) and found.keys() == expected.keys() and
                 all(abs(found[k]-x) <= 1e-7 for k, x in expected.items()), "驱动回读不符 " + stage)
-        result[stage] = dict(drive83_check.verify(rows, stage, values), drivers_mm=found)
+        result[stage] = dict(measure(rows, stage, values), drivers_mm=found)
         first = next(iter(result.values()))
         require(result[stage]["templates"] == first["templates"], "改值后特征序列已变")
     # A 'before' entry denotes a different edit schema in quick._readbacks.
@@ -225,11 +225,21 @@ def main(argv=None):
         print("，".join(f"{k}={x:g}" for k, x in v.items()))
         print(f"理论体积 {data['volume_mm3']:.6f} mm³，独立试改 {len(data['trials'])} 项")
         return 0
+    return execute(args, data, start, brief, header, verify, previous)
+
+
+def execute(args, data, start, brief, make_header, readback, prior):
+    """Common isolated runner for a parameter disk or rectangular plate."""
+    v, action, leaf = data["values"], data["action"], data["part"]
+    plate = data["profile"] == "plate90"
     import native
-    run = (args.out or Path(time.strftime("disk_%Y%m%d_%H%M%S"))).absolute()
+    pattern = "plate_%Y%m%d_%H%M%S" if plate else "disk_%Y%m%d_%H%M%S"
+    run = (args.out or Path(time.strftime(pattern))).absolute()
     require(not run.exists() and run.resolve() == run and not run.is_symlink(), "请使用未占用的新目录")
     require(len(str(run/"trial"/"Trial_cboreDepth.Z3PRT").encode("mbcs")) < 152, "请缩短作业路径")
-    h = header(data, native.literal)
+    if plate:
+        require(len(str(run/"pack"/leaf).encode("mbcs")) < 152, "请缩短作业路径或板件名称")
+    h = make_header(data, native.literal)
     run.mkdir(parents=True)
     write_json(run/"plan.json", data)
     job = native.build(run, "drive83", h)
@@ -243,9 +253,9 @@ def main(argv=None):
         shutil.copyfile(args.next/"pack"/leaf, pack/leaf)
         require(digest(pack/leaf) == data["source_sha256"], "复制时原生件变化")
     rows = native.execute(run, *job)
-    stages = verify(rows, data)
+    stages = readback(rows, data)
     if args.next:
-        require(previous(args.next)[3] == data["source_sha256"], "执行期间基版变化")
+        require(prior(args.next)[3] == data["source_sha256"], "执行期间基版变化")
     for path in pack.glob("*.z3bak"):
         if path.is_file() and not path.is_symlink():
             path.rename(trial/path.name)
@@ -256,7 +266,8 @@ def main(argv=None):
     for path in [*pack.iterdir(), *(trial/("Trial_"+k+".Z3PRT") for k in data["trials"])]:
         require(path.is_file() and path.stat().st_size and path.resolve() == path, "缺少保存件 " + path.name)
     elapsed = round(time.monotonic()-start, 2)
-    result = dict(drive83=1, profile=data["profile"], action=action, values=v, requested_mm=drivers(v),
+    kind = dict(plate90=1,material=data["material"]) if plate else dict(drive83=1)
+    result = dict(**kind, profile=data["profile"], action=action, values=v, requested_mm=drivers(v),
                   passed=True, sessions=1, seconds=elapsed, reopened=True, trials=data["trials"],
                   parts={Path(leaf).stem: stages}, files_sha256={f: digest(pack/f) for f in sorted(names)})
     write_json(run/"verified.json", result)

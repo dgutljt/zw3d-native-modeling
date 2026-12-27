@@ -70,23 +70,36 @@ def grouped(operations):
     return output
 
 
-def _planar_batches(steps):
-    """Combine runs of 4+ disjoint, equal bores on a single extruded profile.
-
-    Work on validated native steps only. The input and its design keep the
-    individual axes, diameters and numbering. Never cross another feature.
-    """
-    if (len(steps)<5 or len(steps)>65 or steps[0]["kind"]!=9 or
-            any(s["kind"]!=10 or not s["cut"] or len(s["points"])!=2 for s in steps[1:])):
+def _planar_batches(steps, operations):
+    """Combine adjacent single through cuts. Leave all other cuts in order."""
+    if not 5<=len(operations)<=65 or steps[0]["kind"]!=9 or len(steps[0]["points"])>129:
         return steps
     base=steps[0]
     a=base["args"]
     start=[v-n for v,n in zip(a[:3],a[3:6])]
-    if (len(base["points"])>129 or
-            any(s["points"][0]!=base["points"][0] or s["args"][3:6]!=a[3:6] or
-                math.dist(s["args"][:3],start)>1.e-8 or abs(s["args"][6]-a[6]-2)>1.e-8
-                for s in steps[1:])):
-        return steps
+    through=set()
+    # The operation record retains counterbores as one feature. Its two
+    # native cuts share source_index and must stay together.
+    for op in operations[1:]:
+        if op["kind"]=="plane_holes":
+            if len(op["centers"])!=1:
+                return steps
+        elif op["kind"]!="plane_extrude" or len(op["points"])>128:
+            return steps
+    for idx,s in enumerate(steps[1:],1):
+        b=s["args"]
+        if (s["kind"] not in (9,10) or not s["cut"] or
+                s["points"][0]!=base["points"][0] or b[3:6]!=a[3:6]):
+            return steps
+        if s["kind"]==10 and "counterbore" not in operations[s["source_index"]]:
+            if math.dist(b[:3],start)>1.e-8 or abs(b[6]-a[6]-2)>1.e-8:
+                return steps
+            through.add(idx)
+        else:
+            floor=a[6]+1-b[6]
+            origin=[v+n*floor for v,n in zip(a[:3],a[3:6])]
+            if not (-1.00000001<=floor<a[6]) or math.dist(b[:3],origin)>1.e-8:
+                return steps
     packed=[base]
     batch=[]
     def flush():
@@ -97,9 +110,12 @@ def _planar_batches(steps):
             pts=[head["points"][0]]+[s["points"][1] for s in batch]
             packed.append(dict(head,points=pts,source_end=batch[-1]["source_index"]))
         batch.clear()
-    for step in steps[1:]:
+    for idx,step in enumerate(steps[1:],1):
+        if idx not in through:
+            flush()
+            packed.append(step)
+            continue
         if batch and (batch[0]["args"]!=step["args"] or
-                      batch[0]["points"][0]!=step["points"][0] or
                       any(math.dist(s["points"][1],step["points"][1])<=2*step["args"][7]+.001
                           for s in batch)):
             flush()
@@ -108,12 +124,10 @@ def _planar_batches(steps):
     if len(steps)==len(packed):
         return steps
     # A lower-level job may contain an intentionally partial intersection.
-    # Keep its original steps unless every cut is a separate interior hole.
+    # Keep its original steps unless every cut lies separately in the stock.
     from profile87_outline import validate
     try:
-        validate(dict(operations=[dict(points=base["points"][1:])] +
-                      [dict(kind="plane_holes",centers=s["points"][1:],d=2*s["args"][7])
-                       for s in steps[1:]]))
+        validate(dict(operations=operations))
     except ValueError:
         return steps
     return packed
@@ -131,7 +145,7 @@ def plan(specs, *, pack_planes=True):
         compact=grouped(expand(ops))
         info=ft.plan(dict(spec,operations=compact))
         if pack_planes:
-            info["steps"]=_planar_batches(info["steps"])
+            info["steps"]=_planar_batches(info["steps"],compact)
         if len(info["steps"])>32:
             info["measure_at_end"]=True
         require(len(specs)==1 or not info["trial_mm"],"多件共建时请将试改另存为独立作业")

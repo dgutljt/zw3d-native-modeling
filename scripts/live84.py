@@ -10,7 +10,7 @@ import threading
 
 from assembly import require
 
-START = ("--do", "--on", "--append", "--parametric", "--path", "--select", "--locate", "--next", "--dxf")
+START = ("--do", "--on", "--append", "--plate", "--parametric", "--path", "--select", "--locate", "--next", "--dxf")
 
 
 def merged(argv):
@@ -19,7 +19,8 @@ def merged(argv):
 
 def dxf_options(argv, *, session=False):
     """Sessions only admit a single-part DXF extrusion, never a drawing export."""
-    allowed = {"--thickness", "--outline-layer", "--holes-layer", "--mm", "--title", "--step", "--encoding", "--material"}
+    allowed = {"--thickness", "--outline-layer", "--holes-layer", "--window-layer",
+               "--pocket-layer", "--pocket-depth", "--mm", "--title", "--step", "--encoding", "--material"}
     if session:
         allowed.update(("--out", "--execute"))
     flags = [v.partition("=")[0] for v in argv[1:] if v.startswith("-")]
@@ -27,7 +28,7 @@ def dxf_options(argv, *, session=False):
 
 
 def first(argv):
-    require(argv and argv[0] in START, "首条可用 --do、--on、--append、--parametric、--path、--select、--locate、--next 或 --dxf")
+    require(argv and argv[0] in START, "首条可用 --do、--on、--append、--plate、--parametric、--path、--select、--locate、--next 或 --dxf")
     blocked = ("--out", "--execute", "--sketch", "--compile", "--save", "--live", "--brief", "--help", "-h", "--")
     require(all(a.partition("=")[0] not in blocked and "\n" not in a and "\r" not in a
                 for a in argv), "输出与执行开关放在分隔符 -- 前，每次只提交一轮")
@@ -127,7 +128,7 @@ def main(argv, host=None):
     require(host in (None,"auto",opts.host) or not opts.host,"宿主参数不一致")
     choice=opts.host or (host if host and host!="auto" else "codex")
     step="--step" in args
-    unified=args[0] in ("--on","--do","--append","--dxf") or any(a.partition("=")[0]=="--do" for a in args)
+    unified=args[0] in ("--on","--do","--append","--dxf","--plate") or any(a.partition("=")[0]=="--do" for a in args)
     combined=merged(args)
     if (combined or args[0]=="--dxf") and not _preflight(args,opts.brief):
         return 1
@@ -157,7 +158,7 @@ def main(argv, host=None):
                     reason="eof" if phrase is None else "close"
                     break
                 phrase=phrase.strip()
-                focus = re.fullmatch(r"(?:查|查看|:i\s+)((?:通)?(?:孔组?|槽)[1-9]?[0-9]?)",phrase)
+                focus = re.fullmatch(r"(?:查|查看|:i\s+)((?:(?:通)?(?:孔组?|槽)|开?窗|凹?腔)[1-9]?[0-9]?)",phrase)
                 if focus or phrase in ("查看上轮","查结构","看结构","索引",":i",":index"):
                     # Keep the editing cursor and STEP preference on the most recent part.
                     try:

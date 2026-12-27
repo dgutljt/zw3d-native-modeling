@@ -21,6 +21,7 @@ from assembly import require
 
 WIDTH, HEIGHT = 1280, 1024
 MAX_TRIANGLES, MAX_NODES = 180_000, 240_000
+MAX_EDGE_NODES = 32_768
 
 
 def _meshed_faces(shape, linear_mm, info=None):
@@ -65,6 +66,51 @@ def _single_solid(shape):
     return solid
 
 
+def _sharp_edges(faces, positions, normals):
+    """Use only shared B-rep boundaries. Return indices into the existing vertex array."""
+    from OCP.TopAbs import TopAbs_EDGE
+    from OCP.TopTools import TopTools_IndexedMapOfShape
+    # A skipped overlay must never cause more tessellation or partial linework.
+    if len(faces) > 4096:
+        return []
+    keys, pending, indices = TopTools_IndexedMapOfShape(), {}, []
+    offset, budget = -1, MAX_EDGE_NODES
+    threshold = 2 * math.sin(math.radians(8))  # Unit normals differ by at least 16 degrees.
+    for fi, (face, loc, mesh) in enumerate(faces):
+        exp = TopExp_Explorer(face, TopAbs_EDGE)
+        while exp.More():
+            edge = TopoDS.Edge_s(exp.Current())
+            exp.Next()
+            key = keys.Add(edge)
+            if key > 8192:
+                return []
+            poly = BRep_Tool.PolygonOnTriangulation_s(edge, mesh, loc)
+            if poly is None:
+                continue
+            other = pending.pop(key, None)
+            if other is None:
+                budget -= poly.NbNodes()
+                if budget < 0:
+                    return []
+                pending[key] = fi, offset, poly
+                continue
+            face_id, start, twin = other
+            if fi == face_id or poly.NbNodes() != twin.NbNodes():
+                continue  # Periodic seam or unrelated samples.
+            previous = None
+            for j in range(1, poly.NbNodes()+1):
+                a, b = start+twin.Node(j), offset+poly.Node(j)
+                if (math.dist(positions[a], positions[b]) > 1.e-6 or
+                        math.dist(normals[a], normals[b]) < threshold):
+                    previous = None
+                    continue
+                if previous is not None:
+                    indices.extend((previous, a))
+                previous = a
+        offset += mesh.NbNodes()
+    return indices
+
+
 def _mesh(raw, info=None, *, extents=False):
     reader = STEPControl_Reader()
     require(reader.ReadStream("part.stp", BytesIO(raw)) == IFSelect_RetDone
@@ -86,7 +132,8 @@ def _mesh(raw, info=None, *, extents=False):
         require(all(math.isfinite(v) and v > 0 for v in lengths), "包围盒无效")
         info["extent"] = lengths
     vertices, normals, triangles = [], [], []
-    for face, loc, t in _meshed_faces(shape, span/5200, info):
+    faces = _meshed_faces(shape, span/5200, info)
+    for face, loc, t in faces:
         BRepLib_ToolTriangulatedShape.ComputeNormals_s(face, t)
         offset = len(vertices)-1
         triangles.extend(tuple(k+offset for k in t.Triangle(i).Get()) for i in range(1,t.NbTriangles()+1))
@@ -99,6 +146,11 @@ def _mesh(raw, info=None, *, extents=False):
                 normal.Transform(tr)
             vertices.append(pos.Coord())
             normals.append((normal.Reversed() if rev else normal).Coord())
+    if extents and info is not None:
+        try:
+            info["lines"] = _sharp_edges(faces, vertices, normals)
+        except (ImportError, AttributeError, RuntimeError, TypeError, ValueError, IndexError):
+            info["lines"] = []  # Optional topology API, keep the existing shaded preview.
     return np.asarray(vertices), np.asarray(normals), np.asarray(triangles)
 
 

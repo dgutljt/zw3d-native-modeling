@@ -19,7 +19,7 @@ import native
 from session_bridge import Session
 
 
-ENTRIES = frozenset(("--do", "--on", "--append", "--parametric", "--path", "--select", "--resume", "--locate", "--next",
+ENTRIES = frozenset(("--do", "--on", "--append", "--plate", "--parametric", "--path", "--select", "--resume", "--locate", "--next",
                      "--turn", "--hybrid", "--family", "--module", "--design", "--compact",
                      "--say", "--make", "--direct", "--index", "--dxf"))
 LIMIT = 65536

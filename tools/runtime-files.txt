@@ -63,6 +63,7 @@ assets/path83.json
 assets/path83_body.inc
 assets/path83_ends.inc
 assets/pinion.json
+assets/plate90.inc
 assets/plugin.cpp
 assets/quick_batch.inc
 assets/reducer.json
@@ -139,8 +140,10 @@ references/modeling.md
 references/modules82.md
 references/pair.md
 references/path83.md
+references/plate90.md
 references/profile87.md
 references/quick.md
+references/recess90.md
 references/reducer.md
 references/rename.md
 references/resume84.md
@@ -150,6 +153,7 @@ references/scene.md
 references/select84.md
 references/semantic_edges.md
 references/session.md
+references/sheet90.md
 references/spatial.md
 references/spline.md
 references/standards.md
@@ -177,6 +181,7 @@ scripts/compare_resume84.py
 scripts/compose87.py
 scripts/config82.py
 scripts/continuity.py
+scripts/counterbore90.py
 scripts/d3d.py
 scripts/design.py
 scripts/design_cn.py
@@ -230,6 +235,7 @@ scripts/linkage.py
 scripts/live84.py
 scripts/local_rebuild.py
 scripts/locate83.py
+scripts/make_panel.py
 scripts/make_rocker.py
 scripts/mass_input.py
 scripts/mass_properties.py
@@ -245,7 +251,9 @@ scripts/path83_route.py
 scripts/patterns.py
 scripts/pinion.py
 scripts/plain_cn.py
+scripts/plate90.py
 scripts/plate_cn.py
+scripts/plate_words90.py
 scripts/profile87.py
 scripts/profile87_outline.py
 scripts/profile_edges.py
@@ -256,6 +264,7 @@ scripts/quick_build.py
 scripts/quick_cn.py
 scripts/quick_lookup.py
 scripts/reanchor86.py
+scripts/recess90.py
 scripts/recover_seat85.py
 scripts/reducer.py
 scripts/refit.py
@@ -280,6 +289,8 @@ scripts/series82.py
 scripts/session.py
 scripts/session_bridge.py
 scripts/session_host.py
+scripts/sheet90.py
+scripts/sheet90_template.py
 scripts/sketch88.py
 scripts/sketch_cli88.py
 scripts/spatial.py

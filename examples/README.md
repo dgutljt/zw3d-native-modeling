@@ -1,4 +1,4 @@
-# 八个可复现的建模示例
+# 十二个可复现的建模示例
 
 ![三个示例的原生导出件](../docs/examples.png)
 
@@ -127,6 +127,33 @@ $holes = @('--do',$grid,'--then','孔25直径改为8，孔25右移2','--then','�
 & $Py -I -B -X utf8 $entry -- --brief @holes --final-only --step --out .\孔板8 --execute
 & $Py -I -B -X utf8 $entry -- --next .\孔板8 --do "查孔25"
 ~~~
+
+## 9　双耳定位板
+
+[从四层 DXF 建板](panel.md)，分别开通窗和两个深度不同的凹腔。可在[示例图上点尺寸](https://dgutljt.github.io/zw3d-native-modeling/panel.html)，然后检查生成的修改要求。也可[对比三次实际导出](https://dgutljt.github.io/zw3d-native-modeling/#9)。
+
+## 10　双阶定位板
+
+~~~powershell
+$cb = '零件双阶定位板;材料45钢;轮廓厚12(0,0)(120,0)(120,80)(0,80)闭合;通孔(20,15)D6沉孔D12深4;长圆槽(60,42)长30宽10角度15度深5;通孔组(90,15)(100,60)D8沉孔D15深4;通孔(18,60)D6'
+& $Py -I -B -X utf8 $entry -- --brief --do $cb --then "孔1移到(24,20)，板厚改为15" --then "孔1沉孔直径改为14，孔1沉孔深度改为6" --then "孔组2沉孔直径改为17，孔组2沉孔深度改为5，槽1左移5" --final-only
+~~~
+
+[末版](https://dgutljt.github.io/zw3d-native-modeling/#10)的第一个沉孔跟随通孔移到 (24,20)，直径 14，深 6。右侧一组两个通孔保持 Ø8，沉孔一起改为 Ø17 深 5。
+
+## 11　原生双孔板
+
+[用九个变量改板件](native-plate.md)，建在中望原生草图中。包括一次多改、跨越坐标零点、按原值作相对修改和[四次实际导出](https://dgutljt.github.io/zw3d-native-modeling/#11)。
+
+## 12　多层开窗板
+
+~~~powershell
+$cuts = '零件多层板;材料Q355B;轮廓厚12(0,0)(176,0)(176,112)(0,112)闭合;开窗(20,20)(55,20)弧经(70,35)至(55,50)(20,50)闭合;通孔(18,90)D10;凹腔深4(96,18)(148,18)(148,48)(118,48)(118,58)(96,58)闭合;长圆槽(80,88)长34宽8沿U深3;通孔(154,90)D12'
+& $Py -I -B -X utf8 $entry -- --do $cuts --sketch .\开窗板.html
+& $Py -I -B -X utf8 $entry -- --brief --do $cuts --then "腔1深度改为5，槽1深度不变" --then "板厚改为16，腔1深度不变" --then "槽1长度改为42，腔1不变" --final-only
+~~~
+
+[查看背面](https://dgutljt.github.io/zw3d-native-modeling/#12)可以看见贯通的弧端通窗和两个孔。折角腔深 5，槽深 3，均从新顶面起算。绘图命令需要在可写目录运行，并使用未占用的文件名。
 
 ## 在本机输出示例
 

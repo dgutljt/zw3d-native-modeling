@@ -10,6 +10,8 @@ import spatial
 NUM = r"[+-]?(?:\d{1,5}(?:\.\d{1,6})?|\.\d{1,6})"
 SIZE = r"(\d{1,5}(?:\.\d{1,3})?)(?:毫米|[Mm]{2})?"
 POINT = rf"\({NUM},{NUM}\)"
+_DIAM = r"(?:[DdØφΦ⌀]|直径)"
+_CB = rf"(?:平底)?沉孔{_DIAM}{SIZE}深度?{SIZE}"
 TRIPLE = rf"\({NUM},{NUM},{NUM}\)"
 DIR = rf"(?:{TRIPLE}|[+-]?[XYZxyz])"
 EDGE = re.compile(rf"(?:(?:直线)?(?:至|到)?({POINT})|(?:圆弧|弧)(?:经|过)({POINT})"
@@ -101,6 +103,12 @@ def _slot(part, frame, m, number):
     part.add("plane_extrude",**frame,length=travel,points=path,cut=True)
 
 
+def add_inner(part, frame, points, number=None, depth=None):
+    """Shared entry for hand-written and imported profile cuts."""
+    from recess90 import add_inner as add
+    return add(part,frame,points,number,depth)
+
+
 def build(part, clauses):
     words = [unicodedata.normalize("NFKC",s).replace("−","-") for s in clauses]
     frame = _frame(words)
@@ -122,7 +130,12 @@ def build(part, clauses):
             holes += count
             total += count
             continue
-        hole = re.fullmatch(rf"通孔(?:组)?((?:{POINT})+)(?:[DdØφΦ⌀]|直径){SIZE}",text)
+        seat = re.fullmatch(rf"(?:通)?孔(组)?([1-9][0-9]?){_CB}",text)
+        if seat:
+            from counterbore90 import bind
+            bind(part,int(seat[2]),seat[3],seat[4],group=bool(seat[1]))
+            continue
+        hole = re.fullmatch(rf"通孔(?:组)?((?:{POINT})+){_DIAM}{SIZE}(?:{_CB})?",text)
         slot = re.fullmatch(rf"(?:长圆槽|腰形槽|长圆孔)({POINT})长{SIZE}宽{SIZE}"
                             rf"(沿[UuVvXxYy]|角度{NUM}[°度])(?:贯通|深{SIZE})?",text)
         if hole:
@@ -133,13 +146,21 @@ def build(part, clauses):
             part.bind(key,f"通孔{holes}直径",hole[2])
             part.labels[f"孔{holes}直径"] = key
             part.add("plane_holes",**through,length="=profileT+2",d="="+key,centers=centers)
+            if hole[3] is not None:
+                from counterbore90 import bind
+                bind(part,holes,hole[3],hole[4])
         elif slot:
             slots += 1
             total += 1
             _slot(part, frame if slot[5] else through, slot, slots)
+        elif text.startswith(("开窗","凹腔")):
+            inner = re.fullmatch(rf"(?:开窗|凹腔深度?{SIZE})[:,]?(\(.*)",text)
+            require(inner,"例：开窗(10,10)(30,10)(20,30)闭合，或凹腔深4后接闭合轮廓")
+            add_inner(part,frame,_outline(inner[2]),depth=float(inner[1]) if inner[1] else None)
+            total += 1
         else:
             raise ValueError("轮廓后请逐项给局部孔槽，如“通孔(12,8)D6”或“长圆槽(30,12)长16宽5沿U深2”")
-        require(total<=64,"一个轮廓最多64处孔槽")
+        require(total<=64,"一个轮廓最多64处孔、槽、窗和腔")
     if grids==1:
         grid89.aliases(part)
     if holes == 1:

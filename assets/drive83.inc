@@ -6,8 +6,12 @@
 #include "section_drive.inc"
 #include <stdlib.h>
 #include "part.h"
+#ifdef PLATE90
+#include "plate90.inc"
+#else
 #include "drive83_section.inc"
 #include "drive83_ring.inc"
+#endif
 #include "drive83_check.inc"
 
 static int open83(const char *folder, const char *leaf){

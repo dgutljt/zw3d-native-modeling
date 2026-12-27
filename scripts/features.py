@@ -64,7 +64,12 @@ def plan(spec):
         elif kind in ("plane_extrude","plane_holes","edge_fillet","edge_chamfer"):
             from spatial import expand
             need(steps or not kind.startswith("edge_"),"请在建立实体后选边")
-            expand(op,append)
+            if kind=="plane_holes" and "counterbore" in op:
+                from counterbore90 import cuts
+                for layer in cuts(operations[0],op):
+                    expand(layer,append)
+            else:
+                expand(op,append)
         elif kind=="rib":
             from patterns import rib
             need(steps,"加强筋需要基体")

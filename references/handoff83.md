@@ -17,6 +17,7 @@ $entry = Join-Path $S 'scripts/client.py'
 |---|---|
 | `--select` 已改孔组 | `--select 目录 --say "这些孔再扩大0.2"`，也可用 `--next 目录 --say`。沿用上次选中的目标，执行时重新定位 |
 | [续建](resume84.md)成品及后续驱动改型 | 有驱动时用 `--next 目录 --say "SeatII增加0.1"`，将 SeatII 换成实际驱动名。无驱动时用 `--select "目录/pack/零件.Z3PRT" --say "所有孔"` |
+| [原生参数板](plate90.md) | `--next 目录 --do "板厚改为16，孔位不变"`（有孔时），或 `--plate --next 目录 --set plateT=16` |
 | 原生参数盘 | `--parametric --next 目录 --set "中心孔=34"` |
 | 路径壳体 | `--path --next 目录 --say "壁厚3.5"` |
 | 关联设计、合批末版、混合接头、直接编辑及定位编辑结果 | `--next 目录 --say "具体改值"` |

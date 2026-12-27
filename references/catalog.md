@@ -4,8 +4,12 @@
 
 | 任务 | 入口 | 说明与样例 |
 |---|---|---|
+| 长方板和 0～2 个独立通孔，用中望变量直接改尺寸 | quick.py --do / --plate | [原生参数板](plate90.md) |
+| 按坐标和圆弧画异形板，加沉孔、槽、通窗和凹腔 | quick.py --do | [手写轮廓](profile87.md) |
+| 从毫米 DXF 选外形、通孔、通窗和凹腔图层 | quick.py --dxf | [查层与定位板](dxf88.md) |
+| 离线标号、点选特征并复制中文改型请求 | quick.py --sketch | [SVG 与交互 HTML](sheet90.md) |
 | 按孔位生成相切轮廓、排孔与单孔改型 | quick.py --do | [相切外形](hull89.md) · [矩形阵列](grid89.md) |
-| 单件 STEP 或已完成作业转 PNG 或 HTML | quick.py --view | [看图](view86.md) |
+| 单件 STEP 或已完成作业转 PNG 或 HTML，同视角对比改型 | quick.py --view | [看图与棱线](view86.md) |
 | 新建与续改 | quick.py --do / --on / --next | [统一入口](do85.md) · [短回执](brief85.md) |
 | 单件追加孔槽、凸台、环槽、圆角 | quick.py --append | [定位和阵列](append85.md) |
 | Codex、WorkBuddy、DSH 本地检查与调用 | `client.py --check`、`client.py --` | [三端用法](clients.md) |

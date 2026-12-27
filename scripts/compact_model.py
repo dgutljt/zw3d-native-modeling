@@ -356,8 +356,13 @@ def main(argv=None):
             base,*cuts=specs[0]["operations"]
             n=sum(len(p)==4 for p in base["points"])
             holes=sum(len(op.get("centers",())) for op in cuts)
-            slots=sum(op["kind"]=="plane_extrude" for op in cuts)
+            slots=sum(op["kind"]=="plane_extrude" and "profile_cut" not in op for op in cuts)
             line+=f"；厚{base['length']:g}，{len(base['points'])}边含{n}弧，{holes}孔{slots}槽"
+            if any("profile_cut" in op for op in cuts):
+                from recess90 import counts
+                line+=counts(cuts)
+            counterbores=sum(len(op["centers"]) for op in cuts if "counterbore" in op)
+            if counterbores:line+=f"，含{counterbores}沉孔"
             rims=[f"孔{k[5:]}R{v:g}" for k,v in doc["parameters"].items() if k.startswith("hullR")]
             if rims:line+="；包络随孔心移动 "+"、".join(rims)
             if "grid1First" in doc["parameters"]:

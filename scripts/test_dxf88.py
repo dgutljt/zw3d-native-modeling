@@ -56,6 +56,79 @@ def parse(*entities,units=4,**kwargs):
     return dxf88.compile_profile(drawing(*entities,units=units),"弯臂",12,**kwargs)
 
 
+class InnerLayers(TestCase):
+    def setUp(self):
+        def on(layer,entity):
+            return [(k,layer if k==8 else v) for k,v in entity]
+        def arc6(x,start,end):
+            return [(0,"ARC"),(8,"窗"),(10,x),(20,22),(40,6),(50,start),(51,end)]
+        self.base = poly([(0,0,0),(120,0,0),(120,80,0),(0,80,0)])
+        # First window uses reversed arcs, interleaved with a closed polyline
+        # and a second unordered LINE loop. Number by first entity in the file.
+        self.windows = [on("窗",line(20,28,38,28)),
+                        on("窗",poly([(56,16,.25),(70,16,0),(70,29,0),(56,29,0)])),
+                        on("窗",line(80,16,94,16)),arc6(20,90,270),arc6(38,-90,90),
+                        on("窗",line(80,29,94,29)),on("窗",line(38,16,20,16)),
+                        on("窗",line(94,16,94,29)),on("窗",line(80,29,80,16))]
+        self.pockets = [on("腔",poly([(x,46,0),(x+26,46,0),(x+13,66,0)])) for x in (16,62)]
+        self.opts = dict(outline_layer="轮廓",holes_layer="通孔",window_layer="窗",
+                         pocket_layer="腔",pocket_depth=4)
+        self.entities = [self.base,circle(10,10),*self.windows,*self.pockets]
+
+    def test_separate_loops_and_revisions(self):
+        doc,spec,n = parse(*self.entities,**self.opts)
+        self.assertEqual(n,0)
+        ops = spec["operations"][2:]
+        self.assertEqual([v["profile_cut"] for v in ops],["window"]*3+["pocket"]*2)
+        self.assertEqual([v["points"][0][:2] for v in ops],[[20,28],[56,16],[80,16],[16,46],[62,46]])
+        self.assertEqual([sum(len(p)==4 for p in v["points"]) for v in ops],[2,1,0,0,0])
+        after = design.revise(doc,"厚度改为16，腔2深度改为6")[2]["operations"][2:]
+        self.assertEqual([v["origin"][2] for v in after],[-1,-1,-1,12,10])
+        self.assertEqual([v["length"] for v in after],[18,18,18,5,7])
+
+    def test_selection_depth_and_limits(self):
+        for change in [dict(outline_layer=None),dict(window_layer="缺"),dict(window_layer="通孔"),
+                       dict(pocket_layer=None),dict(pocket_depth=None),dict(pocket_depth=-1),
+                       dict(pocket_depth=0),dict(pocket_depth=12),dict(pocket_depth=float("nan"))]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                parse(*self.entities,**dict(self.opts,**change))
+        for extra in (circle(layer="窗"),[(0,"TEXT"),(8,"腔"),(1,"x")],
+                      self.windows[0],self.pockets[0],self.windows[1]+[(38,2)]):
+            with self.assertRaises(ValueError):
+                parse(*self.entities,extra,**self.opts)
+        with self.assertRaises(ValueError):
+            parse(*self.entities[:-3],*self.pockets,**self.opts)
+        with self.assertRaisesRegex(ValueError,"128"):
+            parse(self.base,*[self.windows[1]]*33,outline_layer="轮廓",window_layer="窗")
+        _,spec,n = parse(*self.entities,outline_layer="轮廓")
+        self.assertEqual((len(spec["operations"]),n),(1,len(self.entities)-1))
+
+    def test_live_and_first_round_preserve_explicit_options(self):
+        import live84
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        src = root/"面板.dxf"
+        src.write_bytes(drawing(*self.entities))
+        cmd = ["--dxf",str(src),"--thickness","12","--outline-layer","轮廓","--holes-layer","通孔",
+               "--window-layer","窗","--pocket-layer","腔","--pocket-depth","4"]
+        edits = ["--then","厚度改为16，腔2深度改为6"]
+        with patch.object(model_job,"build",side_effect=AssertionError), redirect_stdout(StringIO()) as log:
+            self.assertEqual(live84.main(["--",*cmd]),0)
+            with patch("sketch_cli88.save_view") as view:
+                self.assertEqual(quick.main([*cmd,*edits,"--sketch",str(root/"图.svg")]),0)
+                cuts = view.call_args.args[0]["operations"][2:]
+                self.assertEqual([op["origin"][2] for op in cuts],[-1,-1,-1,12,10])
+            with patch.object(flow86,"run_rounds",return_value=0) as rounds:
+                quick.main([*cmd,*edits,"--out",str(root/"作业"),"--execute"])
+                first = rounds.call_args.args[0]
+                self.assertTrue(live84.dxf_options(first,session=True))
+                self.assertEqual(quick.main(first),0)
+            with self.assertRaises(ValueError):
+                quick.main([*cmd,"--pocket-depth=8"])
+        self.assertEqual(log.getvalue().count("3个贯通窗，2个凹腔深4"),2)
+        self.assertIn("腔2深6",log.getvalue())
+        self.assertEqual(list(root.iterdir()),[src])
+
+
 class DxfTests(TestCase):
     def test_both_bulge_signs_closing_arc_and_unsorted_segments(self):
         for shapes in ([poly(CCW)],[poly(CW)],EDGES):

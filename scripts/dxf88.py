@@ -132,13 +132,15 @@ def _flat(fields):
             and _one(fields,230,1)==1, "仅支持 XY 平面可见几何，Z=0、法向+Z、无实体厚度")
 
 
-def _select(raw, outline_layer, holes_layer, mm, encoding):
+def _select(raw, outline_layer, holes_layer, mm, encoding, window_layer, pocket_layer):
     outline, holes = [],[]
     names = set()
     skipped = 0
-    for label in (outline_layer,holes_layer):
-        require(label is None or label.strip(), "图层名不能为空")
-    require(not holes_layer or holes_layer != outline_layer, "轮廓和通孔须在两个独立图层")
+    labels = [v for v in (outline_layer,holes_layer,window_layer,pocket_layer) if v is not None]
+    require(all(v.strip() for v in labels), "图层名不能为空")
+    require(len(set(labels))==len(labels), "外形、通孔、开窗和凹腔须分别使用独立图层")
+    inner = {v:[] for v in (window_layer,pocket_layer) if v is not None}
+    require(not inner or outline_layer, "开窗或凹腔请同时给 --outline-layer 明确指定外形")
     header = {}
     codec = None
     for kind,fields in _entities(raw,header):
@@ -149,6 +151,11 @@ def _select(raw, outline_layer, holes_layer, mm, encoding):
             require(kind == b"CIRCLE", "--holes-layer 仅接受整圆 CIRCLE")
             require(len(holes)<64, "一个轮廓最多64个通孔")
             target = holes
+        elif layer in inner:
+            require(kind in (b"LWPOLYLINE", b"LINE", b"ARC"),
+                    "开窗或凹腔层仅接受闭合 LWPOLYLINE 或 LINE/ARC 闭环")
+            target = inner[layer]
+            require(len(target)<128, "开窗或凹腔每层最多128边")
         elif outline_layer is None or layer == outline_layer:
             names.add(layer)
             require(len(names)==1, "请先用 --layers 查图层，再用 --outline-layer 选外形，通孔另给 --holes-layer")
@@ -164,7 +171,9 @@ def _select(raw, outline_layer, holes_layer, mm, encoding):
     require(units == 4 or mm, "DXF 未注明单位，确认按毫米绘制后加 --mm")
     require(outline, "未找到外形，请用 --layers 核对 --outline-layer 图层名")
     require(not holes_layer or holes, "未找到通孔，请用 --layers 核对 --holes-layer 图层名")
-    return outline, holes, skipped
+    require(not window_layer or inner[window_layer], "未找到开窗，请用 --layers 核对 --window-layer")
+    require(not pocket_layer or inner[pocket_layer], "未找到凹腔，请用 --layers 核对 --pocket-layer")
+    return outline, holes, skipped, inner
 
 
 def _point(fields, index=0):
@@ -266,12 +275,20 @@ def _outline(entities):
                 for a,b in zip(points,points[1:]+points[:1])]
     else:
         edges = [_edge(*e) for e in entities]
-    first,last,via = edges.pop(0)
+    remaining = dict(enumerate(edges))
+    path = _chain(remaining)
+    require(not remaining, "请只保留单个闭合外形")
+    return path
+
+
+def _chain(edges):
+    """Consume one closed chain of undirected edges, preserving via points."""
+    first,last,via = edges.pop(next(iter(edges)))
     path = [_xy(first) + (_xy(via) if via is not None else [])]
-    while edges:
-        hits = [(i,b,v) for i,(p,q,v) in enumerate(edges)
+    while edges and abs(last-first)>JOIN:
+        hits = [(i,b,v) for i,(p,q,v) in edges.items()
                 for a,b in ((p,q),(q,p)) if abs(a-last)<=JOIN]
-        require(len(hits)==1 and abs(last-first)>JOIN, "轮廓有缺口、分叉或多个闭环，请只保留单个闭合外形")
+        require(len(hits)==1, "轮廓有缺口、分叉或重叠，无法确定唯一闭环")
         i,end,via = hits[0]
         edges.pop(i)
         path.append(_xy(last) + (_xy(via) if via is not None else []))
@@ -288,8 +305,27 @@ def _outline(entities):
     return path
 
 
+def _inner_paths(entities):
+    """A closed polyline stands alone. Number contours by first entity, even if interleaved."""
+    paths,edges = {},{}
+    count = 0
+    for i,(kind,fields) in enumerate(entities):
+        if kind==b"LWPOLYLINE":
+            paths[i] = _outline([(kind,fields)])
+            count += len(paths[i])
+        else:
+            edges[i] = _edge(kind,fields)
+            count += 1
+        require(count<=128, "开窗或凹腔每层最多128边")
+    while edges:
+        start = next(iter(edges))
+        paths[start] = _chain(edges)
+    require(sum(map(len,paths.values()))<=128, "开窗或凹腔每层最多128边")
+    return [paths[i] for i in sorted(paths)]
+
+
 def compile_profile(raw, title, thickness, *, outline_layer=None, holes_layer=None, mm=False,
-                    material="待定", encoding=None):
+                    material="待定", encoding=None, window_layer=None, pocket_layer=None, pocket_depth=None):
     import compact_model
     import design
     require(re.fullmatch(r"[\w-]{1,40}",title)
@@ -297,7 +333,10 @@ def compile_profile(raw, title, thickness, *, outline_layer=None, holes_layer=No
             "请用 --title 指定简短零件名，仅用中英文、数字、下划线或短横线")
     require(0<thickness<=99998, "--thickness 请给正数厚度，单位毫米")
     require(re.fullmatch(r"[\w.+-]{1,40}",material), "请用 --material 指定简短材料名")
-    outer,holes,skipped = _select(raw,outline_layer,holes_layer,mm,encoding)
+    require((pocket_layer is None)==(pocket_depth is None),
+            "--pocket-layer 和 --pocket-depth 须同时给出")
+    require(pocket_depth is None or 0<pocket_depth<thickness, "--pocket-depth 须大于零且小于板厚")
+    outer,holes,skipped,inner = _select(raw,outline_layer,holes_layer,mm,encoding,window_layer,pocket_layer)
     part = compact_model._Part(title,material)
     part.bind("profileT","轮廓厚度",thickness)
     part.labels.update(厚度="profileT",板厚="profileT",厚="profileT")
@@ -312,6 +351,17 @@ def compile_profile(raw, title, thickness, *, outline_layer=None, holes_layer=No
         part.add("plane_holes",**frame,origin=[0,0,-1],length="=profileT+2",d="="+key,centers=[_xy(center)])
     if len(holes)==1:
         part.labels.update(孔径="bore1",通孔直径="bore1")
+    if inner:
+        from profile87 import add_inner
+        total = len(holes)
+        for layer,depth in ((window_layer,None),(pocket_layer,pocket_depth)):
+            if layer is None:
+                continue
+            paths = _inner_paths(inner[layer])
+            total += len(paths)
+            require(total<=64, "一个轮廓最多64处孔、窗和凹腔")
+            for number,points in enumerate(paths,1):
+                add_inner(part,dict(frame,origin=[0,0,0]),points,number,depth)
     doc = part.finish()
     return doc,design.resolve(doc),skipped
 
@@ -321,10 +371,11 @@ def _first_request(a, src):
     req = ["--dxf",str(src),"--thickness",repr(a.thickness)]
     if a.mm:
         req.append("--mm")
-    for attr in ("outline_layer","holes_layer","encoding","title","material"):
+    for attr in ("outline_layer","holes_layer","window_layer","pocket_layer","pocket_depth",
+                 "encoding","title","material"):
         value = getattr(a,attr)
         if value is not None:
-            req.append("--"+attr.replace("_","-")+"="+value)
+            req.append("--"+attr.replace("_","-")+"="+str(value))
     return req
 
 
@@ -362,10 +413,13 @@ def main(argv=None):
     p.add_argument("--thickness",type=float,help="厚度（毫米）")
     p.add_argument("--outline-layer",help="只用此层作外形，其余层需另指定")
     p.add_argument("--holes-layer",help="只将此层 CIRCLE 作通孔")
+    p.add_argument("--window-layer",help="此层独立闭环全部开贯通窗口，需指定 --outline-layer")
+    p.add_argument("--pocket-layer",help="此层独立闭环全部从顶面挖腔，需指定 --outline-layer")
+    p.add_argument("--pocket-depth",type=float,help="凹腔初始深度（毫米），大于零且小于板厚")
     p.add_argument("--mm",action="store_true",help="确认无单位文件以毫米绘制，不做换算")
     p.add_argument("--title",help="零件名，默认取文件名")
     p.add_argument("--material",help="材料名称，如 Q355B，默认待定")
-    p.add_argument("--then",action="append",default=[],help="逐轮改厚度、孔径或孔心，例如 孔1移到(12,8)")
+    p.add_argument("--then",action="append",default=[],help="逐轮改厚度、孔径、孔心或腔深，例如 腔1深度改为3")
     p.add_argument("--final-only",action="store_true",help="逐项计算后只建末版")
     p.add_argument("--sketch",type=Path,metavar="新图.svg",help="只画末版局部轮廓图，不启动中望")
     p.add_argument("--out",type=Path,help="未用过的新作业目录")
@@ -373,9 +427,14 @@ def main(argv=None):
     p.add_argument("--step",action="store_true",help="同时导出 STEP")
     p.add_argument("--execute",action="store_true",help="启动中望建立原生件")
     a = p.parse_args(argv)
+    inner = (a.window_layer,a.pocket_layer,a.pocket_depth)
+    if any(v is not None for v in inner):
+        roles = {"--outline-layer","--holes-layer","--window-layer","--pocket-layer","--pocket-depth"}
+        flags = [v.partition("=")[0] for v in argv]
+        require(all(flags.count(k)<=1 for k in roles), "请勿重复指定图层或凹腔深度")
     if a.layers:
         require(not (a.execute or a.step or a.out or a.mm or a.then or a.final_only or a.sketch) and all(v is None for v in
-                (a.thickness,a.outline_layer,a.holes_layer,a.material,a.title)),
+                (a.thickness,a.outline_layer,a.holes_layer,a.material,a.title,*inner)),
                 "--layers 只查图层，可另加 --encoding 或 --brief")
     else:
         require(a.thickness is not None, "请用 --thickness 12 给毫米厚度，或加 --layers 查图层")
@@ -396,14 +455,28 @@ def main(argv=None):
     title = a.title if a.title is not None else src.stem
     doc,spec,skipped = compile_profile(raw,title,a.thickness,outline_layer=a.outline_layer,
                                        holes_layer=a.holes_layer,mm=a.mm,encoding=a.encoding,
+                                       window_layer=a.window_layer,pocket_layer=a.pocket_layer,pocket_depth=a.pocket_depth,
                                        material=a.material if a.material is not None else "待定")
     doc,spec,generation,edits,linked,touched = _revisions(a,doc,spec)
     if a.execute and a.then and not a.final_only:
         return flow86.run_rounds(_first_request(a,src),a.then,a.out,step=a.step)
-    base,*holes = spec["operations"]
+    base,*cuts = spec["operations"]
+    holes = [op for op in cuts if op["kind"]=="plane_holes"]
+    windows = sum(op.get("profile_cut")=="window" for op in cuts)
+    pockets = sum(op.get("profile_cut")=="pocket" for op in cuts)
     points = base["points"]
     line = (f"{title}  厚{base['length']:g} mm，{len(points)}边含{sum(len(p)==4 for p in points)}弧，"
             f"{len(holes)}个通孔")
+    if windows:
+        line += f"，{windows}个贯通窗"
+    if pockets:
+        depths = {i:doc["parameters"][f"pocket{i}D"] for i in range(1,pockets+1)}
+        line += f"，{pockets}个凹腔"
+        if len(set(depths.values()))==1:
+            line += f"深{depths[1]:g}"
+        else:
+            ids = sorted(depths,key=lambda i:f"pocket{i}D" not in touched)
+            line += "，"+"、".join(f"腔{i}深{depths[i]:g}" for i in ids[:4])+("…" if pockets>4 else "")
     if a.then:
         mode = "仅建末版" if a.final_only else "分别保存，末版"
         line = f"{len(a.then)+1} 步，{mode}  "+line
@@ -421,7 +494,7 @@ def main(argv=None):
     if not a.execute:
         if a.sketch:
             from sketch_cli88 import save_view
-            save_view(spec,a.sketch)
+            save_view(spec,a.sketch,doc=doc)
         print("预览  "+line)
         return 0
     import design
@@ -434,8 +507,11 @@ def main(argv=None):
     write_json(out/"design.json",doc)
     write_json(out/"design_state.json",dict(format=1,generation=generation,method="合批重建" if generation else "新建",
                changes=edits,linked=linked,parent_sha256=None,sha256=digest(file),design_sha256=design.fingerprint(doc)))
-    write_json(out/"dxf88.json",dict(source_sha256=sha256(raw).hexdigest(),outline_layer=a.outline_layer,
-               holes_layer=a.holes_layer,encoding=a.encoding,confirmed_mm=a.mm,skipped=skipped))
+    record = dict(source_sha256=sha256(raw).hexdigest(),outline_layer=a.outline_layer,
+                  holes_layer=a.holes_layer,encoding=a.encoding,confirmed_mm=a.mm,skipped=skipped)
+    if windows or pockets:
+        record.update(window_layer=a.window_layer,pocket_layer=a.pocket_layer,pocket_depth=a.pocket_depth)
+    write_json(out/"dxf88.json",record)
     print(line+f"，已重开 | {display/'pack'}")
     return 0
 

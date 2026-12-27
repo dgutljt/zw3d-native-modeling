@@ -8,6 +8,7 @@ from pathlib import Path
 import stat
 
 _ACTIVE = ContextVar("configured_tools", default=None)
+_CACHE = ContextVar("zig_cache", default=None)
 NAME = "zw3d-native-modeling"
 HOSTS = ("codex", "workbuddy", "dsh")
 SDK = ("zw3d.exe", "ZW3D.lib", "ZW3D_Remote.dll", "api/inc/VxApi.h")
@@ -36,6 +37,59 @@ def _absolute(value, label):
         if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
             raise ValueError(f"{label} 请使用无链接、无重定向的本机路径")
     return p
+
+
+def cache_path(value, *outside):
+    """Validate only a path explicitly trusted by the caller. Never create or scan it."""
+    path = Path(value)
+    if os.name == "nt":
+        from ctypes import windll
+        if (not path.is_absolute() or len(path.drive)!=2 or path.drive[1]!=":"
+                or windll.kernel32.GetDriveTypeW(path.anchor) not in (2,3,6)):
+            raise ValueError("--zig-cache 需要本机磁盘上的绝对路径")
+    path = _absolute(value, "--zig-cache")
+    if (path.parent == path or not path.is_dir() or path.resolve(strict=True)!=path):
+        raise ValueError("--zig-cache 需提前建立独立、可信且可写的本机普通目录")
+    for item in outside:
+        target = Path(os.path.abspath(item))
+        if path.is_relative_to(target) or target.is_relative_to(path):
+            raise ValueError("--zig-cache 请放在技能和作业目录之外，两者不能互相包含")
+    current = os.environ.get("ZIG_GLOBAL_CACHE_DIR")
+    if current and Path(current) != path:
+        raise ValueError("--zig-cache 与当前进程的 ZIG_GLOBAL_CACHE_DIR 冲突。请核对可信路径后保持一致")
+    return path
+
+
+@contextmanager
+def use_cache(root, value, argv):
+    # Reject overlapping source and destination jobs before dispatch creates output.
+    separate = [root]
+    for index, flag in enumerate(argv):
+        key, eq, arg = flag.partition("=")
+        if key in ("--out","--next","--on","--select","--append","--locate","--resume"):
+            if not eq and index+1<len(argv):
+                arg = argv[index+1]
+            if arg:
+                separate.append(arg)
+    path = cache_path(value,*separate)
+    if _CACHE.get() is not None:
+        raise ValueError("本次调用已指定 --zig-cache，不能在子任务中替换")
+    marker = _CACHE.set((path,path.lstat()))
+    try:
+        yield
+    finally:
+        _CACHE.reset(marker)
+
+
+def compiler_cache(run):
+    """Check identity again for each generated task before giving Zig its environment."""
+    chosen = _CACHE.get()
+    if chosen is None:
+        return None
+    path, original = chosen
+    if not os.path.samestat(original,cache_path(path,run).lstat()):
+        raise ValueError("--zig-cache 指定目录已变化，请重新核实")
+    return str(path)
 
 
 def zwcad_install(value=None):
