@@ -482,6 +482,9 @@ function collect(){
       warn=f.target+" 最多三位小数。";break;
     }
     if(n===f.value)continue;
+    if(model.seed95&&f.mode==="positive"&&n!==Number(n.toFixed(3))){
+      warn=f.target+" 最多三位小数。坐标和角度可保留六位。";break;
+    }
     if(f.mode==="shift")words.push(c.name+"整体沿"+(n>0?"+":"-")+f.axis+"移动"+normal(Math.abs(n)));
     else words.push(f.target+"改为"+normal(n)+(f.unit==="°"?"度":""));
     edits.push([c,f])
@@ -520,9 +523,10 @@ function collect(){
   if(cmd.length>500||words.length>16)warn="改动过多，请分两轮提交。";
   warn=feedback(curr,words.length,warn);
   if(model.seed95){
-    el("save95").disabled=!!warn;
+    const limit=edits.some(([,f])=>f.mode!=="shift"&&Math.abs(curr.get(f.key))>=100000);
+    el("save95").disabled=!!warn||limit;
     el("save95").textContent=cmd&&!warn?"另存含改动的设计 .txt":"保存当前设计 .txt";
-    el("note95").textContent=model.notice95+" 新建前请用 --design-file 预览。";
+    el("note95").textContent=limit?"另存时尺寸和坐标绝对值须小于 100000 mm。":model.notice95+" 新建前请用 --design-file 预览。";
   }
   el("cmd").value=warn?"":cmd;el("copy").disabled=!!warn||!cmd;el("warn").textContent=warn;
   el("clearOne").disabled=!cards[selected].fields.some(isDirty);el("clear").disabled=!values.size;
