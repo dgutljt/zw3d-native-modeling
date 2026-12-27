@@ -242,6 +242,7 @@ scripts/quick_batch.py
 scripts/quick_build.py
 scripts/quick_cn.py
 scripts/quick_lookup.py
+scripts/reanchor86.py
 scripts/recover_seat85.py
 scripts/reducer.py
 scripts/refit.py

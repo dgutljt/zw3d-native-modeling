@@ -9,11 +9,11 @@
 
 图中三个零件均由本项目从参数生成，按实际导出的 STEP 网格渲染。可用[对应指令](examples/README.md)从头复现。
 
-> **V8.6** · 例如先做一个斜耳支座，在底面排三个孔，在斜面上打一个盲孔。再说“倾角改为 24 度，筋数改为 4，安装槽位置不动”。程序对着新模型重新找面和孔，之后还可以单独改盲孔深度。
+> **V8.6.1** · 例如先做一个斜耳支座，在底面排三个孔，在斜面上打一个盲孔。再说“倾角改为 24 度，筋数改为 4，安装槽位置不动”。程序对着新模型重新找面和孔，之后还可以单独改盲孔深度。
 
 ## 先试一条指令
 
-1. 从 [Releases](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) 下载 `zw3d-native-modeling_v8.6.zip` 和同名 `.sha256`。可用 PowerShell 的 `Get-FileHash` 对照校验值。把 ZIP 解压到新目录，进入包含 `SKILL.md` 和 `scripts` 的那一层。使用源码时直接进入仓库根目录。
+1. 从 [Releases](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) 下载 `zw3d-native-modeling_v8.6.1.zip` 和同名 `.sha256`。可用 PowerShell 的 `Get-FileHash` 对照校验值。把 ZIP 解压到新目录，进入包含 `SKILL.md` 和 `scripts` 的那一层。使用源码时直接进入仓库根目录。
 2. 准备可信的 64 位 Python 3.11+。把下面的解释器路径改成本机实际值。基础预览只用标准库，无需安装中望或编译器。
 3. 在 PowerShell 运行以下命令。`--host` 可换成 `workbuddy` 或 `dsh`，不传时自动识别。客户端参数放在 `--` 前，建模参数放在后面。
 
@@ -26,6 +26,10 @@ $entry = Join-Path $S 'scripts\client.py'
 ~~~
 
 预览应显示末版 **中心孔 Ø34、盘厚 16、8 个 Ø8 孔**。不会启动 CAD 或写入模型。想看支持哪些说法，可用 `-- --index`。
+
+## 保留旧版或逐端升级
+
+可以一直从解压目录直接运行，先在 `--check` 中确认版号和入口。需要替换已安装版本时，可从完整源码使用[可选升级与回滚工具](UPGRADE.md)。默认只预览，一次选择一端，保留原有私有工具配置。
 
 ## 生成原生文件
 
@@ -54,6 +58,8 @@ $Zig = 'C:\Tools\zig-0.13.0\zig.exe'
 **实际执行**　确认有权启动本机程序、编译并临时加载插件。请先阅读[运行与隔离](references/runtime.md#每次原生执行)。在技能目录外、与 `APPDATA` 同盘的可写短路径运行。已有中望进程或 8000 端口被占用时应停止，程序不会操作现有窗口或键鼠。只用可信输入副本，输出目录必须尚未存在。
 
 ~~~powershell
+# 先将路径换成与 APPDATA 同盘的已有可写短目录
+Set-Location -LiteralPath 'C:\ZwJobs' -ErrorAction Stop
 $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','盘厚加2，六孔改八孔，沉孔跟随')
 & $Py -I -B -X utf8 $entry --host workbuddy -- --brief @job --step --out .\盘A --execute
 & $Py -I -B -X utf8 $entry --host dsh -- --brief --next .\盘A --do "中心孔改为36"
@@ -93,7 +99,7 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 ~~~powershell
 & $Py -I -B -X utf8 .\tools\offline_ci.py
 & $Py -I -B -X utf8 .\tools\package_skill.py --audit
-& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v8.6.zip
+& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v8.6.1.zip
 ~~~
 
 打包只收录[清单](tools/runtime-files.txt)中的运行文件，另写 SHA-256。请勿提交工具配置、SDK、插件、私有模型或日志。详见[隐私与问题反馈](PRIVACY.md)和[发布范围](NOTICE.md)。

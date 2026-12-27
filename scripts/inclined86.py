@@ -34,12 +34,12 @@ def parse_inclined(text, parse):
     """A named rim or an explicit point defines the origin. U fixes rotation."""
     vec = rf"\({SIGNED},{SIGNED},{SIGNED}\)"
     rule = re.fullmatch(
-        rf"斜面(?:朝(向?[+-][XYZ])|法向(?:量)?({vec}))[,、]?"
-        rf"(?:以{DIAM}({NUM})圆边为(?:中心|原点)|(?:基点|原点)({vec}))[,、]?"
+        rf"斜面(?:朝向?([+-][XYZ])|法向(?:量)?({vec}))[,、]?"
+        rf"(?:以{DIAM}({NUM})(圆边|孔)为(?:中心|原点)|(?:基点|原点)({vec}))[,、]?"
         r"U沿([+-]?[XYZ])[,、]?(.*)", text)
     require(rule, "斜面请指定朝向、圆边或基点及U方向，如 斜面朝-X 以D30圆边为中心 U沿+Y 局部(20,0) D4盲孔深3")
-    toward, normal, rim, point, ref, phrase = rule.groups()
-    req = parse("顶面"+phrase)
+    toward, normal, rim, anchor, point, ref, phrase = rule.groups()
+    req = parse("顶面"+phrase, _inclined=True)
     require(req["kind"] in (1, 2) and not any(req[k] for k in
             ("chamfer", "through", "relative", "prior", "datum", "all")),
             "斜面支持沿法向钻平底盲孔或加圆凸台，请指定具体尺寸")
@@ -49,11 +49,17 @@ def parse_inclined(text, parse):
                    normal=_unit(_vector(normal)) if normal else None,
                    rim=float(rim) if rim else None, point=_vector(point) if point else None,
                    along=_axis(ref))
+    if anchor == "孔":
+        support["hole_rim"] = True
     req.update(query={"kind":"plane"}, inclined=support)
     return req
 
 
 def _supports(spec, items):
+    holes = None
+    if spec.get("hole_rim"):
+        holes = {i for h in items if h["kind"]=="hole" and h["axis"]==-1
+                 and near(h["d"],spec["rim"],.0001) for i in h["ids"]}
     for f in items:
         if f["kind"] != "plane" or f["axis"] != -1:
             continue
@@ -72,6 +78,7 @@ def _supports(spec, items):
         for e in items:
             if (e["kind"] == "circle" and near(e["d"], spec["rim"], .0001)
                     and set(f["ids"]).intersection(e["adj"])
+                    and (holes is None or holes.intersection(e["adj"]))
                     and abs(_dot(_step(e["p"], f["p"], -1.), n)) <= EPS
                     and not any(math.dist(e["p"], c) < EPS for c in centers)):
                 centers.append(e["p"])

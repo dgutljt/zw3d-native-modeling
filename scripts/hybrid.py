@@ -29,19 +29,43 @@ RULES = (
 )
 
 
-def change(base, text):
+def _assignment(word):
+    # Keep an explicit old dimension separate from its target. In particular,
+    # “出口直径90改为94” contains two values, never one diameter of 9094.
+    size = rf"{NUM}(?:[X×*]{NUM})?"
+    change = re.fullmatch(rf"(.+?)(?:从)?({size})(?:改为|改成|设为)({size})", word)
+    if change:
+        label, old, target = change.groups()
+        return label+target, [float(x) for x in re.split("[X×*]", old)]
+    return re.sub(r"(?<=[^\d.])(?:改为|改成|设为|=)(?=(?:直径|[DØΦ])?-?\d)", "", word), None
+
+
+def change(base, text, *, initial=False):
     data = dict(base)
     fields = {}
     def put(k, v):
         require(k not in fields, f"同一版重复赋值 {k}")
         fields[k] = v
-    s = re.sub(r"\s+", "", text.upper()).replace("毫米", "").replace("MM", "")
-    s = re.sub("改为|改成|设为|=", "", s)
+    require(not re.search(r"[\d.]\s+[\d.]", text), "尺寸数字中不可夹空格")
+    s = re.sub(r"(?<=\d)(?:毫米|MM)(?![\d.])", "", re.sub(r"\s+", "", text.upper()))
+    after_rim = False
     for word in re.split("[、，,;；。]", s):
         if not word:
             continue
+        word = re.sub("^进口", "入口", word)
+        word = re.sub(r"^(?:出口(?:中心)?)?(?:沿)?([XY])(?:轴)?(?:方向|向)?偏移", r"\1偏移", word)
+        if after_rim and word.startswith("厚"):
+            word = "法兰"+word
+        after_rim = False
+        holes = re.fullmatch(rf"(?:两端(?:法兰)?各|每端(?:法兰)?各?)(?:开|钻)?(?:四|4)个(?:直径|D|Ø|Φ)({NUM})的?(?:安装|通)?孔", word)
+        if holes:
+            word = "四孔直径"+holes[1]
+        require(not re.match(r"(入口|出口)(直径|D|Ø|Φ).*[X×*]",word), "直径与矩形尺寸不可混用")
+        word, old = _assignment(word)
+        require(old is None or not initial, "新建没有可核对的原值，请直接指定目标值，如“壁厚4”")
         delta = re.fullmatch(rf"(X偏移|Y偏移|偏移|壁厚|总长|长度|法兰宽|法兰厚)(增加|减少|加|减)({NUM})", word)
         if delta:
+            require(old is None, "请分清原值改为目标值或相对增减")
             k = {"X偏移":"dx","Y偏移":"dy","偏移":"dy","壁厚":"wall","总长":"length",
                  "长度":"length","法兰宽":"rim","法兰厚":"depth"}[delta[1]]
             require(k in data and float(delta[3])>0, "增减尺寸需给出原值与正增量")
@@ -52,15 +76,28 @@ def change(base, text):
             m = re.fullmatch(rule, word)
             if not m:
                 continue
+            if old is not None:
+                require(key != "rim" or not m[2], "请分开指定法兰宽和法兰厚的原值与目标")
+                k = ("inlet" if m[1] == "入口" else "outlet") if key == "port" else key
+                actual = data.get(k)
+                values = actual if isinstance(actual, list) else [actual]
+                require(actual is not None and len(old)==len(values) and all(
+                    math.isclose(x,y,rel_tol=0,abs_tol=1e-9) for x,y in zip(old,values)),
+                    "原值未给出或不符，请核对上轮尺寸。新建直接指定目标值，如“壁厚4”")
             if key == "port":
                 name = "inlet" if m[1] == "入口" else "outlet"
                 put(name, [float(m[2])] + ([float(m[3])] if m[3] else []))
             else:
                 put(key, float(m[1]))
+                after_rim = key == "rim" and not m[2]
                 if key == "rim" and m[2]:
                     put("depth", float(m[2]))
+                if key == "bolt" and ("四孔" in word or "4孔" in word):
+                    require(float(m[1]) > 0, "安装孔直径必须为正")
             break
         else:
+            if "孔" in word:
+                raise ValueError("过渡件仅支持每端四孔。请明确各端孔数和孔径，如“两端各4个直径8的孔”")
             raise ValueError(f"不能识别“{word[:32]}”。尺寸格式见 --hybrid -h")
     require(fields, "没有指定本轮参数")
     data.update(fields)
@@ -200,14 +237,18 @@ def main(argv=None):
     jobs=[]
     require(len(a.then)<16, "请将多于 16 版的作业分批")
     for sentence in [a.say]+a.then:
-        d=change(d,sentence)
+        d=change(d,sentence,initial=not rev)
         rev+=1
         jobs.append(dict(name=f"过渡接头_R{rev:02d}",revision=rev,design=d,
                          profiles=sections(d,a.method==2),method=a.method,step=False))
     jobs[-1]["step"]=a.step
-    title=f"{method} {len(jobs)} 版，{len(jobs[-1]['profiles'])} 截面，末版壁厚 {d['wall']:g}"
+    def section_size(s):
+        return ("Ø" if len(s)==1 else "")+"×".join(f"{x:g}" for x in s)
+    size=f"{section_size(d['inlet'])}→{section_size(d['outlet'])}"
+    title=f"{method} {len(jobs)} 版，{len(jobs[-1]['profiles'])} 截面，{size}，末版壁厚 {d['wall']:g}"
     if not (a.execute or a.compile):
-        print("预览 "+title+" mm，未启动中望")
+        holes = f"，每端4×Ø{d['bolt']:g}" if d["bolt"] else ""
+        print("预览 "+title+" mm"+holes+"，未启动中望")
         return 0
     import native
     run=(a.out or Path(time.strftime("hybrid_%Y%m%d_%H%M%S"))).absolute()

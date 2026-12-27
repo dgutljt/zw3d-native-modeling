@@ -1,4 +1,4 @@
 interface:
-  display_name: "中望 3D 快捷建模与改型 V8.6"
+  display_name: "中望 3D 快捷建模与改型 V8.6.1"
   short_description: "用中文建模，在已有单件上加孔槽凸台，命名孔组并跨端连续改型"
   default_prompt: "用 $zw3d-native-modeling 根据我的 STEP、图纸或最近一轮设计建模。按明确关系联动，保留未改尺寸，在副本上执行并简报结果。"

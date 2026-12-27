@@ -46,6 +46,12 @@ def _leaf(name):
 
 def compatible(source, current, kind, tracked=False):
     """Explicit compatibility for known, validated v1 handoff kinds."""
+    if current == "V8.6.1":
+        # Same on-disk schema. Accept prior V8.6 bundles, including attached chains.
+        if source == "V8.6":
+            return True
+        if source != "V8.6.1":
+            current = "V8.6"
     if source == current:
         return True
     if tracked:

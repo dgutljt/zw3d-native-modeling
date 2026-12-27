@@ -55,21 +55,43 @@ def rewrite(root: Path, text: str) -> list[str]:
 def assignments(root, doc, v, text):
     """Resolve a phrase against explicit nominal values during a batch preview."""
     doc = dict(doc)
+    require(not re.search(r"[\d.]\s+[\d.]", text), "尺寸数字中不可夹空格")
+    # Preserve both counts: the ordinary ring parser checks the old one.
+    n = r"([0-9]{1,3}|[一二三四五六七八九十])"
+    text = "，".join(cn.clauses(text))
+    text = re.sub(r"(^|，)((?:请)?(?:把|将)?)(?:安装孔|通孔|孔圈)(?:的)?(?:数量|个数|孔数)?从"
+                  +n+r"(?:个孔?|孔)?(?:改为|改成|改到|调整为)"+n+r"(?:个孔?|孔)?(?=，|$)",
+                  r"\1\2\3孔改为\4孔", text)
+    text = re.sub(r"(^|，)(沉孔(?:个数|数量)?)同步(?:调整)?(?=，|$)",r"\1\2跟随",text)
     # Require both counts for an implicit rebuild.
     if re.search(r"(?:[0-9一二三四五六七八九十])个?(?:通孔|孔)改", text):
         doc["rings"]=[dict(name="孔圈",count="holeCount")]
         doc["parameters"]={**doc["parameters"],"holeCount":v["holeCount"]}
-    require(not re.search(r"[\d.]\s+[\d.]", text), "尺寸数字中不可夹空格")
     changes, guards = cn.parse(doc, text)
+    changed = {k for k,x in changes.items() if x != doc["parameters"][k]}
+    topology = "holeCount" in changed
+    # A single patterned cut creates both diameters. A whole counterbore
+    # guard cannot be reduced to a lock on cboreD by the parameter aliases.
+    layout = bool(changed & {"holeCount", "pcd", "angleDeg"})
+    sizes = {"沉孔":{"cboreD","cboreDepth"}, "通孔":{"holeD"}, "孔圈":{"pcd"}}
     for name, follow in guards.items():
-        if name=="沉孔" and follow and "holeCount" in changes and changes["holeCount"]!=v["holeCount"]:
-            continue
-        key = cn._key(doc, name, ())
-        changed = key in changes and changes[key] != doc["parameters"][key]
-        require(changed == follow, "联动或保持要求未满足 " + name)
+        guard = name.removesuffix("保持").replace("的","")
+        feature = guard.removesuffix("尺寸")
+        if feature in sizes:
+            whole = feature == guard
+            require(follow or not (whole and layout),
+                    f"孔数或孔位将联动{feature}。请明确是“{feature}尺寸不动”还是保留原孔位和数量")
+            moved = (whole and layout) or bool(changed & sizes[feature])
+        elif guard in ("沉孔数","沉孔数量","沉孔个数","沉孔孔数","通孔数","通孔数量","通孔个数"):
+            require(follow or not topology, "通孔与沉孔共用阵列，无法单独保留孔数。请确认是否同步改孔数")
+            moved = topology
+        elif guard in ("沉孔位置","沉孔孔位","通孔位置","通孔孔位","孔位"):
+            moved = layout
+        else:
+            moved = cn._key(doc, name, ()) in changed
+        require(moved == follow, "联动或保持要求未满足 " + name)
     fields = ",".join(k + "=" + format(x, ".3f").rstrip("0").rstrip(".")
                       for k, x in changes.items())
-    topology="holeCount" in changes and changes["holeCount"]!=v["holeCount"]
     return ["--parametric", "--next", str(root), "--set", fields]+(["--rebuild"] if topology else [])
 
 

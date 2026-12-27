@@ -3,7 +3,7 @@ name: zw3d-native-modeling
 description: 用中望 3D（ZW3D）原生建模、追加孔槽凸台、连续改型、曲面实体混合、配置、特征复用、STEP 拆件与装配。Z3PRT、Z3ASM、DWG/DXF/PDF。
 ---
 
-# 中望 3D 原生建模 V8.6
+# 中望 3D 原生建模 V8.6.1
 
 对照任务书与参考，核对接口联动。只问关键歧义。$S 为本目录，$Py 为可信 64 位 Python 3.11+。[三端配置](references/clients.md)
 

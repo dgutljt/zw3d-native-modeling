@@ -8,6 +8,7 @@ import select84_match as matcher
 
 
 MAX_NAMES = 24
+HOLE_ROLES = ("安装孔","螺栓孔","座孔","轴孔","定位孔","工艺孔","连接孔","排气孔","油孔","销孔")
 FIELDS = ("kind","axis","sign","d","p","box")
 
 
@@ -73,7 +74,7 @@ def carry(state,old,new,before,after,name):
     bound=bool(name and after)
     if bound:
         require(len(after)<=MAX_TARGETS,"一次最多命名128处")
-        if name in ("安装孔","螺栓孔","座孔","轴孔","定位孔","工艺孔","连接孔","排气孔","油孔","销孔"):
+        if name in HOLE_ROLES:
             require(all(a["kind"]=="hole" for a in after),"孔的名称需要选中孔壁")
         names[name]=anchors(after)
     data={"names":names} if names else {}

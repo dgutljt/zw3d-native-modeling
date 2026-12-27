@@ -24,10 +24,13 @@ def change(original, text):
     d = deepcopy(original)
     seen = set()
     num = r"-?\d+(?:\.\d+)?"
-    for field in re.split("[,，;；、]", re.sub(r"\s+|毫米|mm|改为|改成|=", "", text)):
-        item = re.fullmatch(rf"(.+?)(增加|减少|加|减)?({num})", field)
-        require(item, "未识别改型项 " + field)
-        key, op, raw = item.groups()
+    label = "|".join(TERMS) + r"|入口扭角|出口扭角|第[1-9]\d*(?:弯半径|弯角|弯朝向|直段长)"
+    require(not re.search(r"[\d.]\s+[\d.]", text), "尺寸数字中不可夹空格")
+    words = re.sub(r"(?<=\d)(?:毫米|mm)(?![\d.])", "", re.sub(r"\s+", "", text), flags=re.I)
+    for field in re.split("[,，;；、]", words):
+        item = re.fullmatch(rf"({label})(?:(?:从)?({num})(?:改为|改成)|改为|改成|=|(增加|减少|加|减))?({num})", field)
+        require(item, f"未识别改型项 {field[:32]}。例：壁厚改为4，第1弯半径增加10")
+        key, old, op, raw = item.groups()
         require(key not in seen, "同版重复指定 " + key)
         seen.add(key)
         value = float(raw)
@@ -46,6 +49,9 @@ def change(original, text):
                 obj, k = seg, "line"
             else:
                 obj, k = seg["arc"], ("弯半径", "弯角", "弯朝向").index(m[2])
+        if old is not None:
+            require((type(obj) is list or k in obj) and math.isclose(obj[k], float(old), rel_tol=0, abs_tol=1e-9),
+                    key+" 的原值不符，请核对当前尺寸")
         if op:
             require(value > 0 and (type(obj) is list or k in obj), "增减需原值和正数")
             value = obj[k] + (-value if "减" in op else value)

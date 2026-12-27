@@ -25,6 +25,8 @@ def send(text):
 def compact_preview(content):
     """Compress only the recognized numeric layout; never drop unknown fields."""
     parts = content.split("；")
+    if len(parts) == 4 and re.fullmatch(r"前 \d+ 步参数已预检，余下 \d+ 步待实测定位[^；]*。",parts[0]):
+        return parts[0].rstrip("。") + "；" + compact_preview("；".join(parts[1:]))
     if len(parts) == 4 and content.startswith("预览 "):
         if re.fullmatch(r"预览 \d+ 步，分别保存，末版如下", parts[0]):
             return parts[0] + "；" + compact_preview("；".join(parts[1:]))

@@ -241,6 +241,8 @@ class Chain86Tests(unittest.TestCase):
         self.export()
         self.assertIn("PCD12→14", self.run_text("安装孔分度圆从12改到14，孔径不变"))
         self.assertIn("数量4→6", self.run_text("安装孔数量改为6"))
+        with self.assertRaisesRegex(ValueError,"--on.*不保留追加链"):
+            self.run_text("把分度圆直径80的6个D7孔改为7.2")
         with self.assertRaises(ValueError):
             self.run_text("筋数改为4")
         with self.assertRaisesRegex(ValueError,"原设计"):

@@ -84,6 +84,11 @@ def number(text):
 
 
 def edit(text, labels):
+    if labels.get("倾角") == "tilt_deg":
+        name = re.match(r"^(?:斜耳|耳板)的?(?:倾斜?角度?|角度)",text)
+        if name and labels.get(name[0],"tilt_deg") == "tilt_deg":
+            text = "倾角" + text[name.end():]
+        text = re.sub(r"^倾角(?:调为|调整到|设成)", "倾角改为", text)
     if labels.get("垫台高度") == "landH":
         text = re.sub(r"^垫台加高(?=\d)", "垫台高度增加", text)
     if labels.get("安装槽长度") == "mountL":

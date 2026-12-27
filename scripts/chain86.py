@@ -246,7 +246,9 @@ def prepare(path, stamp, request, name):
 def check_plan(item, plan):
     if not item:
         return
+    import reanchor86
     prior, frame = item["frame"], plan["frame"]
+    reanchor86.confirm(item,frame)
     require(_frame(frame) and sum(a*b for a, b in zip(prior["normal"], frame["normal"])) > .0,
             "支持面方向已反转或无法确认，请重新选择基准")
     req = item["request"]
@@ -472,7 +474,8 @@ def change_item(item, text):
         for k in sorted(changed))
 
 
-def _base_edit(seed, text):
+def _base_edit(seed, text, items):
+    import reanchor86
     if seed.kind == "parametric":
         import drive83
         from language83_drive import rewrite
@@ -482,8 +485,9 @@ def _base_edit(seed, text):
             return "", None
         def change(dest):
             drive83.main([*argv, "--execute", "--out", str(dest)])
-        return text, change
-    require(seed.kind == "design", "请按名称或第几项指定要改的追加特征。原始外来单件没有设计参数")
+        updated = reanchor86.disk(items,plan["previous"],plan["values"],request_for)
+        return text + (f"，更新 {updated} 处圆心基准" if updated else ""), change
+    require(seed.kind == "design", "外来件按名称或序号改追加项。改原孔可用 --on 另开分支，不保留追加链")
     import design
     import model_job
     doc, state, gen, prev = design.load_previous(seed.src)
@@ -502,7 +506,8 @@ def _base_edit(seed, text):
         write_json(dest / "design_state.json", dict(format=1, generation=gen+1,
                    method="关联重建", changes=edits, linked=linked, parent_sha256=seed.stamp,
                    sha256=h, design_sha256=design.fingerprint(new)))
-    return label, change
+    updated = reanchor86.design(items,before,spec,request_for,doc)
+    return label + (f"，更新 {updated} 处圆边基准" if updated else ""), change
 
 
 @contextlib.contextmanager
@@ -569,7 +574,7 @@ def revise(root, text, options, *, following=()):
             if len(targets) > 1:
                 raise ValueError("请指定孔组，可选" + "、".join(targets[:5]) +
                                  "。把名称放在尺寸要求前")
-        note, change = _base_edit(seed, text)
+        note, change = _base_edit(seed, text, items)
     if following:
         require(change, "原设计未变，请直接按名称改追加特征")
         note = "仅建末版，" + note + "，" + _combine(items, following)

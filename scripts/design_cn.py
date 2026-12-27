@@ -61,7 +61,7 @@ def parse(doc,text,previous=()):
             if s.startswith(name) and s not in doc["labels"]:
                 s=s[len(name):].removeprefix("的")
                 break
-        if "webCount" in params or "mountL" in params:
+        if "webCount" in params or "mountL" in params or doc["labels"].get("倾角") == "tilt_deg":
             from bracket85 import edit
             s=edit(s,doc["labels"])
         keep=re.fullmatch(rf"保持(.+?)(?:为|在|=)?({word})(?:不变)?",s)

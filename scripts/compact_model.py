@@ -15,13 +15,14 @@ from zw3d import write_json
 
 NUM = r"[0-9]{1,6}(?:\.[0-9]{1,3})?"
 DIAM = r"(?:[DdØφΦ]|直径)"
-LEN = rf"({NUM})"
-LOC = rf"[Xx]([+-]?{NUM})[Yy]([+-]?{NUM})"
+MM = r"(?:毫米|[Mm]{2})?"
+LEN = rf"({NUM}){MM}"
+LOC = rf"[Xx]([+-]?{NUM}){MM}[Yy]([+-]?{NUM}){MM}"
 
 
 def _sleeves(stem, material, text):
     match = re.fullmatch(
-        rf"轴套内径({NUM}(?:[、,，]{NUM})*)壁厚{LEN}(?:长度|长)(?:为)?(?:(?:内径的?)?{LEN}倍|{LEN})", text)
+        rf"轴套内径({NUM}(?:[、,，]{NUM})*){MM}壁厚{LEN}(?:长度|长)(?:为)?(?:(?:内径的?)?({NUM})倍|{LEN})", text)
     require(match, "例 轴套内径20、25、30壁厚5长度为内径的1.5倍，或给定固定长度")
     ds, thick, scale, fixed = match.groups()
     ds = [Decimal(x) for x in re.split("[、,，]", ds)]
@@ -230,7 +231,7 @@ class _Part:
             self.checks["中心孔余量"] = "hole < "+("boss" if "boss" in self.params else "room")
             self.add("bore",base=[0,0,-1],length="=top+2",d="=hole",variable="centerD")
             self.doc["direct"]["hole"] = "centerD"
-        elif p := re.fullmatch(rf"斜耳[Xx]([+-]?{NUM})宽{LEN}厚{LEN}倾角{LEN}[度°]?轴高{LEN}",text):
+        elif p := re.fullmatch(rf"斜耳[Xx]([+-]?{NUM}){MM}宽{LEN}厚{LEN}倾角({NUM})[度°]?轴高{LEN}",text):
             self.ear(p)
         elif p := re.fullmatch(rf"耳凸台{DIAM}{LEN}高{LEN}",text):
             self.ear_boss(p)
@@ -238,7 +239,7 @@ class _Part:
             self.eye(p)
         elif p := re.fullmatch(rf"双筋厚{LEN}间距{LEN}长{LEN}高{LEN}",text):
             self.braces(p)
-        elif p := re.fullmatch(rf"筋板横孔[Xx]([+-]?{NUM})高{LEN}{DIAM}{LEN}",text):
+        elif p := re.fullmatch(rf"筋板横孔[Xx]([+-]?{NUM}){MM}高{LEN}{DIAM}{LEN}",text):
             require("webT" in self.params,"请先建立双筋")
             self.bind("winX","横孔横坐标",p[1])
             self.bind("winZ","横孔高度",p[2])
@@ -246,7 +247,7 @@ class _Part:
             self.checks["横孔高度"] = "winD/2 < winZ < high-winD/2"
             self.add("plane_holes",origin=[0,"=W/2",0],normal=[0,-1,0],x_axis=[1,0,0],
                      centers=[["=winX","=t+winZ"]],length="=W",d="=winD")
-        elif p := re.fullmatch(rf"筋从{LOC}到{LOC}宽{LEN}高{LEN}(?:拔模{LEN}[度°]?)?",text):
+        elif p := re.fullmatch(rf"筋从{LOC}到{LOC}宽{LEN}高{LEN}(?:拔模({NUM})[度°]?)?",text):
             x,y,X,Y,w,h,angle = p.groups()
             require(float(h)>0,"筋高应为正数")
             self.add("rib",start=[float(x),float(y)],end=[float(X),float(Y)],
@@ -281,6 +282,7 @@ class _Part:
 
 def _compile(text):
     require(isinstance(text,str) and 0 < len(text) <= 4096,"组合输入限 4096 字符")
+    require(not re.search(r"[\d.][ \t]+[\d.]",text),"尺寸数字中不可夹空格")
     clauses = [re.sub(r"[ \t]+","",c) for c in re.split(r"[;；。\r\n]+",text) if c.strip()]
     require(2 <= len(clauses) <= 128,"给出零件名与工序，每项用分号或换行隔开")
     name = re.fullmatch(r"零件([\w-]{1,40})",clauses.pop(0))

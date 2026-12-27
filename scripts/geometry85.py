@@ -26,7 +26,7 @@ def _positive(value):
     return number
 
 
-def parse(say):
+def parse(say, *, _inclined=False):
     """Strict grammar. Unknown text, duplicate dimensions and mixed actions fail."""
     require(isinstance(say, str) and 0 < len(say) <= 512, "请给出一个面的追加工序")
     s = unicodedata.normalize("NFKC", say).upper().replace("−", "-")
@@ -60,12 +60,15 @@ def parse(say):
     datum = take(rf"(?:绕|以|围绕){DIAM}({NUM})(孔|外圆)(?:的)?(?:轴线|中心|轴)?(?:为中心|为原点|为基准)?")
     datum = dict(kind="hole" if datum[2] == "孔" else "shaft", d=_positive(datum[1])) if datum else None
     if take("环形槽|环槽"):
+        if take(r"(?:以|绕|围绕)中心孔(?:的)?(?:轴线|中心|轴)?(?:为中心|为原点|为基准)?"):
+            require(not datum, "环槽只能指定一个中心基准")
+            datum = dict(kind="center")
         outside = size(rf"外径(?:{DIAM})?")
         inside = size(rf"内径(?:{DIAM})?")
         depth = size("深度?")
         require(datum and outside > inside+2*EPS and inside > 2*EPS and depth > EPS,
                 "请指定唯一孔或外圆为环槽中心，并给出外径、内径及深度")
-        require(not re.sub(r"加工|追加|增加|开设|同轴|端面|一个|上|开|加|做|[,、:]", "", s),
+        require(not re.sub(r"加工|追加|增加|开设|同轴|端面|一个|上|开|加|做|的|[,、:]", "", s),
                 "环槽仅支持给定轴线上的一次端面切除")
         return dict(query=query, kind=8, local=None, datum=datum, count=1, width=outside,
                     length=inside, depth=depth, through=0, chamfer=0., pcd=0., angle=0.,
@@ -77,6 +80,16 @@ def parse(say):
         if step:
             delta = [0., 0.]
             delta["UV".index(step[2])] = _positive(step[3]) * (-1 if step[1] == "-" else 1)
+    if not step:
+        step = take(rf"沿([+-]?)([XYZ])轴?([正负]?)(?:方向|向)?[,、]?(?:步距|间距)(?:为|=)?({NUM})")
+        if step:
+            normal = query.get("axis")
+            direction = XYZ.index(step[2])
+            require(not _inclined and normal in (0,1,2) and normal != direction,
+                    "该面未明确轴向或方向不在面内，请用局部步距(U,V)")
+            require(bool(step[1]) != bool(step[3]), "请只给一个正负方向，如沿+X间距20")
+            delta = [0., 0.]
+            delta[(direction-normal-1)%3] = _positive(step[4]) * (-1 if step[1]=="-" or step[3]=="负" else 1)
     center = take(rf"(?:局部坐标|局部|坐标|中心|圆心|@)?{PAIR}")
     local = list(map(float, center.groups())) if center else None
     mirror = take(rf"(?:关于|沿)?([UV])(?:=({SIGNED})|轴)镜像")
@@ -381,7 +394,18 @@ def _on_face(req, geo, state, face):
     support, limits = _round_support(face, geo, walls)
     origin = list(support["p"])
     datum = req["datum"]
-    if datum:
+    if datum and datum["kind"] == "center":
+        # A box midpoint is insufficient. Only accept a measured circular
+        # trim with a single concentric bore ending on this very face.
+        candidates = [h for h in holes if all(near(h["p"][t], origin[t], .0001) for t in (i,j))
+                      and h["d"] < support["box"][i+3]-support["box"][i]-2*EPS
+                      and any(e["kind"] == "circle" and near(e["d"],h["d"],.0001)
+                              and ids.intersection(e["adj"]) and set(h["ids"]).intersection(e["adj"])
+                              and math.dist(e["p"],origin)<EPS for e in items)]
+        require(support is not face and len(candidates) == 1,
+                "未确认圆形端面的唯一中心孔，请指明孔径，如“以D32孔为中心”")
+        origin[i], origin[j] = candidates[0]["p"][i], candidates[0]["p"][j]
+    elif datum:
         axes = [a for a in aligned if a["kind"] == datum["kind"] and near(a["d"], datum["d"])]
         require(axes and all(all(near(a["p"][t], axes[0]["p"][t]) for t in (i, j)) for a in axes),
                 "指定的实测基准轴线不存在或不唯一")

@@ -18,15 +18,17 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 & $Py -I -B -X utf8 $entry -- --brief @job
 ~~~
 
-This asks for a flange with a 34 mm bore, a plate 2 mm thicker than the original and eight counterbored holes in place of six. The final plate is 16 mm thick. Chinese commands use supported phrases. When a step needs a real face measurement, the preview stops at the first step and flags the remaining work.
+This asks for a flange with a 34 mm bore, a plate 2 mm thicker than the original and eight counterbored holes in place of six. The final plate is 16 mm thick. Chinese commands use supported phrases. The preview checks supported parameter steps up to the first operation requiring actual geometry. Later operations are explicitly deferred. To preserve an existing installation, run from the extracted folder or see [the optional per-client upgrade tool](UPGRADE.md).
 
 ## Native run
 
 Use Windows x64, licensed ZW3D 2026, its matching C++ SDK and a trusted Zig 0.13.0 installation. Use [the setup guide](references/clients.md) to check paths and create a local configuration. `--setup` lists possible locations without launching a compiler. Supply explicit verified locations and add `--apply` only after reviewing the preview. Use `--check` to confirm file discovery. Licensing and actual CAD execution require a local test.
 
-Read the [execution conditions](references/runtime.md#每次原生执行) before running. You need permission to compile and load a temporary plugin. Close ZW3D yourself, leave TCP port 8000 free and work on trusted copies. Use a short, writable directory outside the skill on the same drive as APPDATA. Native paths and part names must round-trip through the system ANSI code page. The Chinese examples require a compatible locale.
+Read the [execution conditions](references/runtime.md#每次原生执行) before running. You need permission to compile and load a temporary plugin. Close ZW3D yourself, leave TCP port 8000 free and work on trusted copies. Use a short, writable directory outside the skill on the same drive as APPDATA. Native paths and part names must round-trip through the system ANSI code page. The Chinese examples require a compatible locale. Even with an ASCII job path, the default flange uses a Chinese part name and material. A preview with an ASCII part name and material is available via `--do "零件Flange;材料Q355B;圆盘D120厚18;中心孔D40;孔圈PCD84均布6孔D8"`. Native execution on a non-Chinese Windows installation has not been tested.
 
 ~~~powershell
+# Replace with an existing writable directory on the APPDATA drive
+Set-Location -LiteralPath 'C:\ZwJobs' -ErrorAction Stop
 & $Py -I -B -X utf8 $entry --host workbuddy -- --brief @job --step --out .\runA --execute
 & $Py -I -B -X utf8 $entry --host dsh -- --brief --next .\runA --do "中心孔改为36"
 ~~~
