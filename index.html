@@ -154,7 +154,27 @@ body:has(dialog[open]){overflow:hidden}
  #assistant97{background:#006862;color:white}#paste97{border-color:#008578;background:#f2fbf9}
  #paste97[hidden]{display:none}#ref97{font-size:14px}
  @media(max-width:390px){.pack97 button{font-size:12px;padding:6px 8px}.input97{gap:4px}}
- @media(max-width:1150px){nav button span{display:none}}
+ #batchBtn98{border:1px solid #79bdae;background:#21485a;color:#caffef;font-size:13px;padding:5px 10px}
+#batchBtn98:hover{background:#356275}
+#batchBox98{border:none;background:white;color:var(--ink);width:min(760px,95vw);max-height:94dvh;padding:24px;border-radius:16px;box-shadow:0 20px 48px #001e3036}
+#batchBox98::backdrop{background:#09233899}
+#batchBox98 h2{font-size:22px;margin:0}
+#batchBox98 p{font-size:14px;color:var(--sub);margin:10px 0 15px}
+#set98{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#set98 button{display:flex;align-items:center;justify-content:flex-start;gap:8px;border:1px solid var(--edge);font-size:13px;padding:8px 6px}
+#set98 button small{font:12px var(--code);color:var(--sub)}
+#set98 button[aria-pressed=true]{color:#005954;border-color:var(--teal);background:#dbf4ec;box-shadow:inset 0 0 0 1px var(--teal)}
+#set98 button[aria-pressed=true] small{color:#005954}
+#batchBox98 .bar98{margin-top:14px;font-size:13px;gap:6px;flex-wrap:wrap}
+#batchBox98 .bar98 strong,#batchBox98 .bar98 span{flex:1 1 160px}
+#batchBox98 .bar98 span{color:var(--sub)}
+#batchBox98 #input98{min-height:78px}
+#send98{background:var(--teal);color:white;padding:9px 14px;font-weight:600}
+#send98:disabled{background:var(--edge);color:var(--sub)}
+@media(max-width:1060px){.controls{gap:7px}#total{display:none}}
+@media(max-width:740px){#set98{grid-template-columns:repeat(4,minmax(0,1fr))}.logo{font-size:14px}.logo svg{display:none}.links a{padding:4px 7px}.links{font-size:12px}#batchBtn98{font-size:12px;padding:4px 7px}}
+@media(max-width:600px){.head{flex-wrap:wrap;gap:5px;padding-block:8px}.controls{gap:5px;flex-wrap:wrap}.links{flex-wrap:wrap}.logo{font-size:14px}#batchBox98{padding:15px}#set98{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}#set98 button{font-size:12px;padding:7px 4px;gap:4px;justify-content:center}#set98 button small{display:none}#batchBox98 .bar98 span{flex-basis:100%}#batchBox98 .bar98 strong{flex:1 1 80px}#batchBox98 .bar98 button{font-size:12px}#batchBox98 p{font-size:13px}#send98{width:100%}}
+@media(max-width:1150px){nav button span{display:none}}
 @media(min-width:791px) and (max-width:900px){nav button{font-size:13px}}
 @media(min-width:551px) and (max-width:790px){nav{grid-template-columns:repeat(6,minmax(0,1fr))}nav button span{display:none}}
 @media(max-width:550px){nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}nav button{padding:7px 0;font-size:13px}}
@@ -170,9 +190,17 @@ body:has(dialog[open]){overflow:hidden}
 <header>
 <div class="head"><div class="logo">
 <svg width="33" height="33" viewBox="0 0 32 32" fill="none" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M16 2 30 9 16 16 2 9Z" stroke="#7ce1cf"/><path d="M2 9V23L16 30V16M30 9V23L16 30" stroke="#cee2ef"/><ellipse cx="16" cy="9" rx="4.5" ry="2.2" stroke="#7ce1cf"/></svg>
-中望 3D 原生建模 <small>V9.7</small></div>
-<div class="controls"><span id="total"></span><div class="links"><a href="https://github.com/dgutljt/zw3d-native-modeling">GitHub</a><a href="plate.html">画孔板</a><a href="lathe.html">画法兰</a><a href="https://github.com/dgutljt/zw3d-native-modeling/releases/latest">下载运行包</a></div></div></div>
+中望 3D 原生建模 <small>V9.8</small></div>
+<div class="controls"><span id="total"></span><button id="batchBtn98" type="button" aria-haspopup="dialog">多件试做</button><div class="links"><a href="https://github.com/dgutljt/zw3d-native-modeling">GitHub</a><a href="plate.html">画孔板</a><a href="lathe.html">画法兰</a><a href="https://github.com/dgutljt/zw3d-native-modeling/releases/latest">下载运行包</a></div></div></div>
 </header>
+<dialog id="batchBox98" aria-labelledby="title98">
+ <div class="line"><h2 id="title98">一次试做多件</h2><button class="copy" id="exit98" type="button">关闭</button></div>
+ <p>选 2 至 12 件，按选择顺序使用各自的首版。单件页面上的改动不会带入。预览无需启动中望。</p>
+ <div id="set98" aria-label="可选零件"></div>
+ <div class="line bar98"><strong id="count98" aria-live="polite"></strong><button id="clear98" class="copy" type="button">清空</button><button id="reset98" class="copy" type="button">试用这三件</button></div>
+ <textarea id="input98" readonly rows="4" aria-label="多件预览请求"></textarea>
+ <div class="line bar98"><span>在本机使用 V9.8 或更新版。实际出件时共用一次后台启动，每件单独保存。</span><button id="send98" type="button">复制给助手</button></div>
+</dialog>
 <main>
 <nav id="parts" aria-label="选择零件"></nav>
 <div class="layout">
@@ -491,13 +519,13 @@ function short97(){
  return "--brief --example "+id97()+(mod?' --then "'+mod+'"':"")+(el("cmd").value.endsWith(" --final-only")?" --final-only":"");
 }
 function text97(){
- return "请用本机 zw3d-native-modeling V9.7 或更新版预览"+data[idx].name+"。用 scripts/client.py -- "+short97()+" 。只返回主要尺寸或缺项，不执行建模，不写入。";
+ return "请用本机 zw3d-native-modeling V9.8 或更新版预览"+data[idx].name+"。用 scripts/client.py -- "+short97()+" 。只返回主要尺寸或缺项，不执行建模，不写入。";
 }
 el("assistant97").onclick=async()=>{
  const text=text97(),box=el("paste97"),button=el("assistant97");
  try{
   await navigator.clipboard.writeText(text);
-  if(text===text97()){box.hidden=true;button.textContent="已复制给助手的指令"}
+  if(text===text97()){box.hidden=true;button.textContent="已复制请求"}
  }catch{
   if(text!==text97())return;
   box.hidden=false;box.value=text;box.focus();box.select();button.textContent="已选中，请复制";
@@ -564,6 +592,36 @@ function route(){
 }
 window.addEventListener("hashchange",route);
 route();
+(()=>{
+ const box=el('batchBox98'),tray=el('set98'),out=el('input98'),send=el('send98'),selected=new Set([10,9,30]);
+ const refresh=()=>{
+  const n=selected.size;
+  for(const [i,b] of Array.from(tray.children).entries()){
+   b.setAttribute('aria-pressed',selected.has(i+1)?'true':'false');
+   b.disabled=n>=12&&!selected.has(i+1);
+  }
+  el('count98').textContent=n<2?'再选 '+(2-n)+' 件':('已选 '+n+' / 12 件');
+  send.disabled=n<2;send.textContent='复制给助手';
+  out.value=n<2?'选够两件后，这里会生成预览请求。':
+    '请用本机 zw3d-native-modeling V9.8 或更新版预览这 '+n+' 件。只报告各件主要尺寸或缺项，不执行建模，不写入。'+String.fromCharCode(10)+'scripts/client.py -- --brief --batch '+Array.from(selected,i=>'--example '+i).join(' --also ');
+ };
+ data.forEach((d,i)=>{
+  const b=document.createElement('button'),code=document.createElement('small');
+  code.textContent=String(i+1).padStart(2,'0');b.type='button';b.append(code,d.short||d.name.replace("偏置方圆过渡件","方圆过渡"));
+  b.title=d.name+' · 首版';b.setAttribute('aria-label',d.name+' 首版');
+  b.onclick=()=>{if(!selected.delete(i+1)&&selected.size<12)selected.add(i+1);refresh()};
+  tray.appendChild(b);
+ });
+ el('batchBtn98').onclick=()=>{refresh();box.showModal()};
+ el('exit98').onclick=()=>box.close();
+ el('clear98').onclick=()=>{selected.clear();refresh()};
+ el('reset98').onclick=()=>{selected.clear();for(const i of [10,9,30])selected.add(i);refresh()};
+ send.onclick=async()=>{
+  const text=out.value;if(selected.size<2)return;
+  try{await navigator.clipboard.writeText(text);if(text===out.value)send.textContent='已复制'}
+  catch{if(text===out.value){out.focus();out.select();send.textContent='已选中，请复制'}}
+ };
+})();
 </script>
 </body>
 </html>
