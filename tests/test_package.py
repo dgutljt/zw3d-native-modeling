@@ -203,6 +203,9 @@ class ReleaseTests(unittest.TestCase):
             self.assertTrue((root/"scripts"/(module+".py")).is_file())
         for module in ("import_turn94","step_axis94","turn_cli94"):
             self.assertTrue((root/"scripts"/(module+".py")).is_file())
+        run("workbuddy","--","--do","零件法兰;回转剖面(0,5)(0,32)(10,32)(10,5)闭合;端面孔Z0到10(18,0)D4;端面孔Z0到10(0,18)D4;端面孔Z0到10(-18,0)D4;端面孔Z0到10(0,-18)D4","--then","PCD改为40，端面孔直径改为6","--sketch","ring.html")
+        self.assertIn('id="holes96">[1,3,',(cwd/"ring.html").read_text("utf-8"))
+        self.assertTrue((root/"scripts/step_flange96.py").is_file())
         run("dsh","--","--dxf","panel.dxf","--thickness","14","--outline-layer","OUTLINE",
             "--holes-layer","HOLES","--window-layer","WINDOWS","--pocket-layer","POCKETS",
             "--pocket-depth","4","--then","窗1右移2，腔2左移2","--sketch","drag.html")

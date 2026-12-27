@@ -497,7 +497,12 @@ def _base_edit(seed, text, items):
     if not edits:
         return "", None
     model_job.plan([spec])
-    label = "、".join(f"{design.cn.label(new,k)}{a:g}→{b:g}{design.cn.unit(new,k)}" for k,(a,b) in edits.items())
+    label = ""
+    if "端面孔" in doc.get("features",{}):
+        from flange_circle96 import short
+        label = short(new,spec,edits,before)
+    if not label:
+        label = "、".join(f"{design.cn.label(new,k)}{a:g}→{b:g}{design.cn.unit(new,k)}" for k,(a,b) in edits.items())
 
     def change(dest):
         model_job.build([spec], dest, True, quiet=True, step="none")

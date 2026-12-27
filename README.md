@@ -7,11 +7,11 @@
 
 ![中望原生建模导出的三个示例。斜耳支座、偏置方圆过渡件和带端面环槽的止口盘](docs/examples.png)
 
-**[画回转件](https://dgutljt.github.io/zw3d-native-modeling/lathe.html) · [画孔板](https://dgutljt.github.io/zw3d-native-modeling/plate.html) · [试改导向底座](https://dgutljt.github.io/zw3d-native-modeling/#18) · [下载离线三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.5/ZW3D-examples_v9.5.html)**　26 个零件，89 个状态，其中 81 个可以直接在图上改尺寸，22 个提供 STEP 下载。示例三维几何来自实际导出的 STEP，编辑后可复制参数到本机生成新版。
+**[画回转件](https://dgutljt.github.io/zw3d-native-modeling/lathe.html) · [画孔板](https://dgutljt.github.io/zw3d-native-modeling/plate.html) · [试改导向底座](https://dgutljt.github.io/zw3d-native-modeling/#18) · [下载离线三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.6/ZW3D-examples_v9.6.html)**　30 个零件，102 个状态，其中 94 个可以直接在图上改尺寸，35 个提供 STEP 下载。示例三维几何来自实际导出的 STEP，编辑后可复制参数到本机生成新版。
 
-> **V9.5**　[把已有 STEP 变成可继续改的新零件](references/from_step95.md)。用 `--from-step` 自动识别完整回转件与等厚轮廓板。原位保留孔和通窗，能识别长圆槽时可直接说“槽宽加 2”。选改页支持另存设计文字，换机用 `--design-file` 接着做。
+> **V9.6**　[法兰、轴盖和轮毂](references/flange96.md)可以从图上画，也可以从单件 STEP 接着改。试试“分布圆直径改为90，端面孔直径改为10”，接着说“孔4直径改为12，孔1右移2”。盘厚变化时，孔跟到新端面。
 >
-> [斜板](https://dgutljt.github.io/zw3d-native-modeling/#15) · [48 孔板](https://dgutljt.github.io/zw3d-native-modeling/#8) · [长圆槽](https://dgutljt.github.io/zw3d-native-modeling/#17) · [导向底座](https://dgutljt.github.io/zw3d-native-modeling/#18) · [斜轴套](https://dgutljt.github.io/zw3d-native-modeling/#25) · [斜扩口管](https://dgutljt.github.io/zw3d-native-modeling/#26)　任选一版，点“保存示例 STEP”。从 STEP 重建需要 OCP，已下载的设计文本可在普通 Python 下预览。
+> [六孔法兰](https://dgutljt.github.io/zw3d-native-modeling/#30) · [倾斜轮毂](https://dgutljt.github.io/zw3d-native-modeling/#27) · [圆弧法兰](https://dgutljt.github.io/zw3d-native-modeling/#28) · [48 孔板](https://dgutljt.github.io/zw3d-native-modeling/#8) · [长圆槽](https://dgutljt.github.io/zw3d-native-modeling/#17) · [斜轴套](https://dgutljt.github.io/zw3d-native-modeling/#25)　可点“保存示例 STEP”。[从 STEP 重建](references/from_step95.md)需要 OCP。用图上另存的设计文字可直接续改。
 >
 > 用[孔板画布](references/canvas92.md)排孔和开长圆槽，创建[原生变量驱动的板件](references/plate90.md)。从旧作业进入[逐句会话](references/live84.md)，可以先试改再决定是否启动中望。
 
@@ -199,7 +199,7 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 ~~~powershell
 & $Py -I -B -X utf8 .\tools\offline_ci.py
 & $Py -I -B -X utf8 .\tools\package_skill.py --audit
-& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v9.5.zip
+& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v9.6.zip
 ~~~
 
 打包只收录[清单](tools/runtime-files.txt)中的运行文件，另写 SHA-256。请勿提交工具配置、SDK、插件、私有模型或日志。详见[隐私与问题反馈](PRIVACY.md)和[发布范围](NOTICE.md)。

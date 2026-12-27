@@ -72,6 +72,10 @@ def grouped(operations):
 
 def _planar_batches(steps, operations):
     """Combine adjacent single through cuts. Leave all other cuts in order."""
+    if (3<=len(operations)<=65 and steps[0]["kind"]==5 and operations[0]["kind"]=="revolve"
+            and operations[1]["kind"]=="plane_holes"):
+        import flange96
+        return flange96.packed(steps,operations)
     if not 5<=len(operations)<=65 or steps[0]["kind"]!=9 or len(steps[0]["points"])>129:
         return steps
     base=steps[0]

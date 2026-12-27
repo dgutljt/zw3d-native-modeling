@@ -357,6 +357,9 @@ def main(argv=None):
             import lathe93
             op=specs[0]["operations"][0]
             dimensions = lathe93.dimensions(op["points"])+lathe93.frame_note(op)
+            if len(specs[0]["operations"])>1:
+                from flange96 import note
+                dimensions+="，"+note(specs[0])
         if dimensions:
             line += "；" + dimensions
         if doc and doc["labels"].get("轮廓厚度")=="profileT":

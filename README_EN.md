@@ -6,7 +6,9 @@ Build parts from dimensional requests in Chinese, edit a group of holes on a STE
 
 ![Actual STEP geometry of a bracket, a lofted transition and a pilot flange](docs/examples.png)
 
-[Download the interactive examples](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.5/ZW3D-examples_v9.5.html). Orbit 26 STEP-derived parts in 89 states, all offline. In 81 states you can adjust dimensions on a 2D drawing and copy preview arguments. The 3D viewer shows the original exported geometry. Generate your edited part locally to see the new solid.
+[Download the interactive examples](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.6/ZW3D-examples_v9.6.html). Orbit 30 STEP-derived parts in 102 states, all offline. In 94 states you can adjust dimensions on a 2D drawing and copy preview arguments. The 3D viewer shows the original exported geometry. Generate your edited part locally to see the new solid.
+
+**Edit a flange or a hub.** Choose the first state of the [six-hole flange](https://dgutljt.github.io/zw3d-native-modeling/#30). Download its STEP, then try `--from-step ZW3D-30-1.stp --then "PCD改为90，端面孔直径改为10" --sketch edit.html`. Axial holes track the two edited faces. Select individual holes in the end view. Only a complete regular circle supports a PCD edit. This reconstructs an editable design, without recovering the original CAD history. [Limits and examples](references/flange96.md).
 
 **Rebuild a simple part from a single STEP.** Try the [inclined plate](https://dgutljt.github.io/zw3d-native-modeling/#15) or the [guide plate](https://dgutljt.github.io/zw3d-native-modeling/#18). Open a state and choose 保存示例 STEP. Use `--from-step file.stp --sketch edit.html` to detect a fully turned solid or a constant-section plate, keeping its original position. The optional OCP reader can run in a separate local Python environment. Edit independent holes, through-slots and windows. Use `--design-file file.txt` to resume from a saved text design without OCP. Unsupported steps, blind recesses or multiple solids stop automatic reconstruction. [Examples](references/from_step95.md).
 

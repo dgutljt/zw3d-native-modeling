@@ -67,8 +67,10 @@ def parse(doc,text,previous=()):
     word=rf"[+-]?{_NUM}(?:{_UNIT}|[°度个孔根])?"
     profile = doc["labels"].get("轮廓厚度")=="profileT"
     lathe = lathe93.active(doc)
-    if profile:
+    movable = profile or (lathe and "bore1" in params)
+    if movable:
         import profile_edit88
+    if profile:
         text=profile_edit88.prepare(text)
     parts=clauses(text)
     for part in parts:
@@ -83,7 +85,7 @@ def parse(doc,text,previous=()):
             from shift91 import record
             if record(doc,s,changes):
                 continue
-        if profile and profile_edit88.move(doc,s,changes):
+        if movable and profile_edit88.move(doc,s,changes):
             continue
         if "webCount" in params or "mountL" in params or doc["labels"].get("倾角") == "tilt_deg":
             from bracket85 import edit

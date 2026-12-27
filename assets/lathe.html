@@ -40,7 +40,7 @@ h1 small{color:#95dfd1;font:600 14px var(--mono);letter-spacing:.04em}
 .actions button:focus-visible{outline-color:#8feede}
 #help{border:1px solid #648092;margin-left:12px}
 #quickCopy{display:none}
-.presets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-block:16px}
+.presets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-block:16px}
 .presets button{border:1px solid var(--edge);background:white;font-size:15px;font-weight:600;
   min-width:0;gap:clamp(10px,1.2vw,22px);border-radius:10px;min-height:58px}
 .presets svg{height:34px;width:52px;color:#59778a;flex:none}
@@ -294,6 +294,42 @@ input[aria-invalid=true]{color:#a52219;border-color:#bc4432;background:#fff5f1}
   #inspector94 #scale94{min-width:47px}
   #inspector94 #edit94{margin-top:7px}
 }
+#endPanel96{margin-top:14px;scroll-margin-top:76px}
+#face96{display:block;width:100%;height:clamp(320px,40vh,450px);flex:1 1 auto}
+#face96 text{font:12px var(--mono),"Microsoft YaHei",sans-serif;fill:#285364;pointer-events:none;
+  paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+#face96 .hole96{cursor:pointer}
+#face96 .hole96:hover circle{stroke:var(--teal)}
+#face96 .mark96{font-size:14px;font-weight:700;fill:var(--teal)}
+#holeList96{max-height:340px;overflow:auto;scrollbar-width:thin}
+#endPanel96 :is(.caption,.row){grid-template-columns:42px 1fr 1fr .92fr}
+#holeList96 .row.bad{background:#fff2ec}
+#holeList96 .tag:before{display:none}
+#holeList96 input{font-size:15px}
+#holeList96 .signed input{padding-right:20px}
+#holeList96 .signed button{width:21px}
+#faceHelp96,#endError96{margin:10px 16px;font-size:13px;line-height:1.55;color:var(--sub)}
+#faceHelp96{margin-top:auto;padding-top:12px}
+#endError96{color:#9f251e}
+#stations96{font-size:13px;color:var(--sub);padding:0 17px 10px}
+#focus96{font:13px var(--mono),"Microsoft YaHei",sans-serif;color:var(--teal);text-align:center;
+  padding:7px 12px 13px;line-height:1.6;overflow-wrap:anywhere}
+#endPanel96 .headline{flex-wrap:wrap}
+#endPanel96 .out,#jump96{color:var(--teal);border:1px solid #bbded7;background:var(--soft)}
+#endPanel96 .out:hover,#jump96:hover{border-color:var(--teal)}
+#jump96{margin-right:auto}
+@media(max-width:820px){
+  #face96{height:clamp(260px,76vw,350px)}
+  #holeList96{max-height:270px}
+}
+@media(max-width:560px){
+  .presets{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .presets button{flex-direction:row;min-height:42px;gap:5px}
+  .presets svg{width:40px}
+  #stations96{padding-inline:10px;font-size:12px}
+  #endPanel96 :is(.caption,.row){grid-template-columns:31px 1fr 1fr .9fr;gap:5px}
+  #faceHelp96,#endError96{margin-inline:10px;font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -333,6 +369,7 @@ input[aria-invalid=true]{color:#a52219;border-color:#bc4432;background:#fff5f1}
   <div class="workspace">
     <section class="drawing" aria-label="回转件的轴向剖面">
       <div class="draw-head">
+        <button class="out" id="jump96" hidden>端面孔 ↓</button>
         <div class="tools" id="spinTools93">
           <button id="cut93" aria-pressed="true">看整件</button>
           <button id="front93">正视</button><button id="end93">端面</button>
@@ -432,6 +469,27 @@ input[aria-invalid=true]{color:#a52219;border-color:#bc4432;background:#fff5f1}
       <button id="reset" hidden>恢复原剖面</button>
     </section>
   </div>
+  <section id="endPanel96" class="workspace" aria-label="端面孔编辑" hidden>
+    <div class="drawing">
+      <div class="line headline">
+        <h2>端视图 <small>从 +Z 看</small></h2>
+        <button class="out" id="endEdit96">改厚度 · 终端 Z</button>
+      </div>
+      <p id="stations96"></p>
+      <svg id="face96" role="img" aria-label="端面通孔位置，U 向右，V 向上" xmlns="http://www.w3.org/2000/svg"></svg>
+      <output id="focus96"></output>
+    </div>
+    <div class="controls">
+      <div class="line headline">
+        <h2>端面孔 <small>mm</small></h2>
+        <button class="out" id="back96">回到剖面 ↑</button>
+      </div>
+      <div class="caption"><span>孔号</span><span>中心 U</span><span>中心 V</span><span>直径 Ø</span></div>
+      <div id="holeList96"></div>
+      <p id="endError96" role="alert" hidden></p>
+      <p id="faceHelp96">点图中孔位或孔号定位。坐标按局部 U、V 输入，直径不受上方半径切换影响。</p>
+    </div>
+  </section>
   <section class="result" aria-labelledby="resultTitle">
     <h2 class="action-title" id="resultTitle"><svg class="ico"><use href="#i-code"/></svg><span id="outputLabel">中文建模指令</span><small id="countNote">坐标统一输出为 (Z, 半径)</small></h2>
     <textarea rows="1" id="command" aria-labelledby="resultTitle" readonly spellcheck="false"></textarea>
@@ -449,15 +507,17 @@ input[aria-invalid=true]{color:#a52219;border-color:#bc4432;background:#fff5f1}
   <p><strong>看方向</strong>　Z 向右，半径 R 向上。上方斜线区为材料，下方浅色轮廓是旋转后的对照。轴上 R 为 0。保留中心孔时，沿内壁返回起点。</p>
   <p id="drawGuide"><strong>从空白开始</strong>　按顺序点顶点，或在表格末行输入坐标并点“加入”。点“闭合”或点回首点完成一圈。选顶点可在其后插入新点。只画一个闭环。</p>
   <p id="arcGuide"><strong>画圆弧</strong>　选起点，点“圆弧”，再点弧要经过的位置。若还没画终点，再指定终点。经点编号跟随起点。点对应行的“圆弧”可改回直线。</p>
-  <p><strong>调整尺寸</strong>　拖动点或改表格，点号可选中对应点。方向键按步距微调，Ctrl+Z 撤销。切换到直径时，纵向读数加倍。输出始终用半径。</p>
+  <p><strong>调整尺寸</strong>　拖动点或改表格，点号可选中对应点。方向键按步距微调，Ctrl+Z 撤销。切换到直径时，纵向读数加倍。剖面输出始终用半径。</p>
   <p><strong>按边改型</strong>　闭合后点剖面边，或按起点编号定位。改端面 Z 或圆柱内外径后点“应用”，两端一起移动。直径框始终填直径。圆弧、锥面和轴线请改点表。</p>
   <p><strong>看清小特征</strong>　按号定位或按 ＋ 放大。放大后拖空白处平移，点百分比恢复全图。</p>
+  <p id="holeGuide96" hidden><strong>端面孔</strong>　U 取世界 X 轴在端面上的投影，回转轴接近 X 时改取 Y 的投影。V 为回转轴叉乘 U。着色带为两端面的公共径向范围。孔要避开内外壁、台阶和其他孔。改端面 Z 后所有孔随动，孔号固定。</p>
   <p id="copyGuide">把整句粘贴给本机客户端，请它先离线预览。也可放进 <code>client.py -- --do "…"</code> 的引号中。</p>
   <p><strong>换机建模</strong>　另存完整句会把当前整个剖面保存为一行 UTF-8 文本。续改页统一用“回转件”，省去原名称和材料。另一台机器可直接拿这句话新建零件，先离线预览。</p>
   <button id="close">回到画布</button>
 </dialog>
 <script type="application/json" id="initial">null</script>
 <script type="application/json" id="frame94">[]</script>
+<script type="application/json" id="holes96">[]</script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -614,11 +674,90 @@ function outline(rows) {
   });
   return text+"闭合";
 }
+
+// Local U and V lie in the end faces. Bind to edge IDs, never just a pair of Z values.
+let original96=[], selected96=0;
+function inspect96(g,pack) {
+  if (!pack.length) return null;
+  const [lo,hi,holes]=pack, ends=[lo-1,hi-1], bad=new Set();
+  const face={ends,holes,bad,issue:""};
+  function problem(text,...indices) {
+    if (!face.issue) face.issue=text;
+    indices.forEach(i=>bad.add(i));
+    return face;
+  }
+  if (g.message || !g.closed) return problem("请先修正回转剖面。");
+  const ranges=g.edges.map(e=>{
+    const r=[e.a[1],e.b[1]];
+    if (e.c) for (const y of [e.c[1]+e.r,e.c[1]-e.r])
+      if (onEdge(e,[e.c[0],y])) r.push(y);
+    return [Math.min(...r),Math.max(...r)];
+  });
+  const planes=ends.map(i=>g.edges[i]);
+  if (!planes.every(e=>e && !e.c && Math.abs(e.a[0]-e.b[0])<1e-9))
+    return problem("端面孔的边 "+lo+" 和 "+hi+" 必须保留为直端面，请按边改 Z。");
+  const [a,b]=face.z=planes.map(e=>e.a[0]);
+  if (b-a<=EPS) return problem("端面先后顺序错误或厚度不足。");
+  face.ranges=ranges;
+  face.band=[Math.max(...ends.map(i=>ranges[i][0])),Math.min(...ends.map(i=>ranges[i][1]))];
+  for (const [i,row] of holes.entries()) {
+    const [u,v,d]=row, name="孔 "+(i+1);
+    if (!row.every(x=>typeof x==="number" && Number.isFinite(x) && Math.abs(x)<100000 && float(x)===x)
+        || d<=EPS) {
+      problem(name+" 的 U、V 和直径需为有效毫米数值，最多六位小数，直径须大于 0.000001。",i);
+      continue;
+    }
+    const rho=Math.hypot(u,v), min=rho-d/2, max=rho+d/2;
+    if (min<=EPS) problem(name+" 触及回转轴，请移开孔心或减小直径。",i);
+    for (let j=0;j<i;j++) {
+      const [x,y,w]=holes[j];
+      if (Math.hypot(u-x,v-y)<=(d+w)/2+EPS)
+        problem("孔 "+(j+1)+" 与"+name+" 相交或相切。",i,j);
+    }
+    // Match flange_math96.stations including radial extrema of intervening arcs.
+    const hits=ranges.filter(([r,s])=>r<=max+EPS && s>=min-EPS);
+    if (hits.length!==2 || face.band[0]>=min-EPS || face.band[1]<=max+EPS)
+      problem(name+" 无法完整贯穿原端面。请避开内外缘、台阶和圆弧。",i);
+  }
+  return face;
+}
+function checked96(rows,pack) {
+  if (!Array.isArray(pack)) throw Error("端面孔记录无效。");
+  if (!pack.length) return [];
+  if (!rows || pack.length!==3 || !pack.slice(0,2).every(k=>Number.isInteger(k)&&k>0&&k<=rows.length) ||
+      !Array.isArray(pack[2]) || !pack[2].length || pack[2].length>64 ||
+      !pack[2].every(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)))
+    throw Error("端面孔需要两条有效端面边和 1 至 64 个孔的 U、V 与直径。");
+  const check=inspect96(geometry(rows,true),pack);
+  if (check.issue) throw Error(check.issue);
+  return pack;
+}
+function full96(g) {
+  const f=g.face96;
+  if (!f) return outline(g.rows);
+  const prefix=";端面孔Z"+fmt(f.z[0])+"到"+fmt(f.z[1]);
+  return outline(g.rows)+f.holes.map(([u,v,d])=>prefix+"("+fmt(u)+","+fmt(v)+")D"+fmt(d)).join("");
+}
+function edits96(edits,face) {
+  const points=edits.length;
+  for (const [i,[u,v,d]] of face.holes.entries()) {
+    const [x,y,old]=original96[2][i], id="孔"+(i+1);
+    if (x!==u || y!==v) edits.push(id+"移到("+fmt(u)+","+fmt(v)+")");
+    if (old!==d) edits.push(id+"直径改为"+fmt(d));
+  }
+  // Each profile point expands to a Z change and a radius change.
+  if (points+edits.length>16 || edits.join("，").length>512)
+    return {issue:"本轮超出 16 个尺寸或 512 字。请分轮续改，或另存完整建模句。"};
+  return edits.length?{text:edits.join("，")}:{hint:"修改剖面或下方端面孔，复制改动即可续改。"};
+}
+
 function pointName(i,k) {return (k?"经点":"顶点")+(i+1);}
 function result(g) {
   if (g.message) return {issue:g.message};
   if (!g.closed) return {hint:"完成剖面后，点“闭合”或回到首点。"};
   if (mode) return {hint:"请先放置新点，或取消当前操作。"};
+  if (!("face96" in g)) g.face96=inspect96(g,state.holes);
+  if (g.face96?.issue) return {issue:g.face96.issue};
   if (base) {
     const edits=[];
     g.rows.forEach((p,i)=>{
@@ -627,6 +766,7 @@ function result(g) {
           edits.push("剖面"+pointName(i,k)+"移到("+fmt(p[k])+","+fmt(p[k+1])+")");
       }
     });
+    if (g.face96) return edits96(edits,g.face96);
     if (!edits.length) return {hint:"还未移动顶点或经点。修改后，这里只列出与原剖面的差异。"};
     if (edits.length>8) return {issue:"已移动 "+edits.length+" 个点。一次续改最多 8 个点，请分轮修改。"};
     return {text:edits.join("，")};
@@ -636,17 +776,17 @@ function result(g) {
     return {issue:"请填写 1 至 40 位零件名。可用中英文、数字、短横线和下划线，避开系统设备名。",field:"name"};
   if (material && !/^[a-zA-Z0-9_\u4e00-\u9fff.+-]{1,40}$/.test(material))
     return {issue:"材料可留空，或填写不含空格的简短牌号，如 45钢、Q235。",field:"material"};
-  const text="零件"+name+";"+(material?"材料"+material+";":"")+outline(g.rows);
+  const text="零件"+name+";"+(material?"材料"+material+";":"")+full96(g);
   return text.length<=4096?{text}:{issue:"建模指令超过 4096 字，请减少点数或简化小数。"};
 }
 
 // A portable build is independent of the previous job and the eight-point edit budget.
 function portable94(g,command) {
   if (!base) return {text:command.text};
-  if (draft94 || mode || !g.closed || g.message) return {};
+  if (draft94 || mode || !g.closed || g.message || g.face96?.issue) return {};
   if (g.rows.some(row=>row.some(n=>Math.abs(n)>=100000)))
     return {issue:"另存完整句需要 Z 和半径的绝对值都小于 100000 mm。"};
-  const text="零件回转件;"+outline(g.rows);
+  const text="零件回转件;"+full96(g);
   return text.length<=4096?{text}:{issue:"完整建模句超过 4096 字，暂时无法另存。"};
 }
 function save94() {
@@ -669,10 +809,11 @@ const presets=[
   ["阶梯轴",[[0,0],[0,12],[16,12],[16,19],[40,19],[40,10],[68,10],[68,0]]],
   ["导向轮",[[0,8],[0,21],[10,21,36,13],[62,21],[72,21],[72,8]]],
   ["带缘轴套",[[0,9],[0,25],[10,25],[10,16],[52,16],[56,12],[56,9]]],
-  ["喇叭口",[[-10,7],[-10,11],[5,11,28,16],[45,28],[50,28],[50,24],[45,24,28,13],[5,7]]]
+  ["喇叭口",[[-10,7],[-10,11],[5,11,28,16],[45,28],[50,28],[50,24],[45,24,28,13],[5,7]]],
+  ["六孔法兰",[[0,10],[0,42],[12,42],[12,20],[24,20],[24,10]],
+    [1,3,[[30,0,6],[15,25.980762,6],[-15,25.980762,6],[-30,0,6],[-15,-25.980762,6],[15,-25.980762,6]]]]
 ];
-function initialRows() {
-  const value=JSON.parse($("initial").textContent);
+function initialRows(value=JSON.parse($("initial").textContent)) {
   if (value===null) return null;
   const coordinate=v=>typeof v==="number" && Number.isFinite(v) && Math.abs(v)<=100000 && float(v)===v;
   if (!Array.isArray(value) || value.length<3 || value.length>128 ||
@@ -779,7 +920,7 @@ function sizeMode(f) {
   render();
 }
 function action(type,i) {
-  if (base || !state.rows[i] || dragging) return;
+  if (base || state.holes.length || !state.rows[i] || dragging) return;
   if (type==="arc" && state.rows[i].length===4) {
     const next=clone(state);
     next.rows[i]=pair(next.rows[i]);
@@ -798,7 +939,7 @@ function pendingPoint() {
   return true;
 }
 function lineEnd(fromTable=false) {
-  if (base || mode) return;
+  if (base || state.holes.length || mode) return;
   if (fromTable!==true && pendingPoint()) return;
   const n=state.rows.length;
   if (n<3) return notify("至少需要 3 个不同顶点。");
@@ -834,7 +975,7 @@ function addPrecise() {
   if (state!==previous) { $("nz").value="";$("nr").value=""; }
 }
 function removePoint() {
-  if (!picked || base || dragging) return;
+  if (!picked || base || state.holes.length || dragging) return;
   const {i,k}=picked;
   if (k) {action("arc",i);return;}
   const next=clone(state);
@@ -878,13 +1019,13 @@ function tableLine(i,k) {
     put("span",kind,{},isArc?"圆弧":"直线");
     kind.title=isArc?"改直线":"添加经点";
     kind.setAttribute("aria-label","第"+(i+1)+"边"+kind.title);
-    kind.disabled=!!base;
+    kind.disabled=!!base || !!state.holes.length;
     kind.onclick=()=>action("arc",i);
   }
   cells.push({i,k,line,inputs});
 }
 function table() {
-  const id=state.rows.map(row=>row.length).join();
+  const id=state.rows.map(row=>row.length).join()+(state.holes.length?"#":"");
   if (id!==keyCache) {
     keyCache=id; cells.length=0; $("rows").replaceChildren();
     state.rows.forEach((row,i)=>{
@@ -1062,10 +1203,12 @@ function setup94() {
 
 function render() {
   current=evaluate();
+  current.face96=inspect96(current,state.holes);
   if (!current.closed) lens94=null;
   update94();
   const command=draft94?{issue:error94,hint:"请先应用或取消当前边尺寸。"}:result(current), n=state.rows.length;
   table();
+  update96();
   $("undo").disabled=!back.length; $("redo").disabled=!forward.length;
   examples.forEach((b,i)=>b.setAttribute("aria-pressed",same(state.rows,presets[i][1]) && (state.closed || !n)?"true":"false"));
   $("radius").setAttribute("aria-pressed",factor===1?"true":"false");
@@ -1098,7 +1241,7 @@ function render() {
     if (editing!==$(k)) $(k).value=state[k];
     $(k).setAttribute("aria-invalid",command.field===k?"true":"false");
   }
-  $("reset").disabled=!!base && same(state.rows,base);
+  $("reset").disabled=!!base && same(state.rows,base) && same(state.holes,original96);
   $("warning").hidden=!command.issue;
   if ($("warning").textContent!==(command.issue||"")) $("warning").textContent=command.issue||"";
   $("copy").disabled=$("quickCopy").disabled=!command.text;
@@ -1477,6 +1620,183 @@ function keyboard(ev) {
   if (within(pair(next.rows[i],k))) commit(next,i,k);
   else notify("请保持半径非负并核对输入范围。");
 }
+
+function select96(i,reveal=false) {
+  selected96=i;
+  const rows=$("holeList96");
+  if (reveal && rows.children[i]) {
+    const box=rows.getBoundingClientRect(), hit=rows.children[i].getBoundingClientRect();
+    if (hit.top<box.top || hit.bottom>box.bottom)
+      rows.scrollTop+=hit.top-box.top-(box.height-hit.height)/2;
+  }
+  update96();
+}
+function holeLine96(i) {
+  const id="孔"+(i+1);
+  const line=put("div",$("holeList96"),{class:"row"});
+  put("button",line,{class:"tag","aria-label":"选中"+id},i+1).onclick=()=>select96(i);
+  for (let j=0;j<3;j++) {
+    const name=id+["中心 U","中心 V","直径"][j];
+    const wrap=j<2?put("div",line,{class:"signed"}):line;
+    const field=put("input",wrap,{type:"text",inputmode:"decimal",autocomplete:"off",
+      spellcheck:"false",id:"h96_"+(i+1)+"_"+j,"aria-label":name});
+    const value=()=>state.holes[2][i][j];
+    field.onfocus=()=>select96(i);
+    field.oninput=()=>handleTyping(field,()=>{state.holes[2][i][j]=parse(field.value,false)});
+    field.onblur=()=>{blurInput(field);if (state.holes[2]?.[i]) field.value=display(value(),0)};
+    field.onkeydown=e=>{if (e.key==="Enter") field.blur()};
+    if (j<2) {
+      const sign=put("button",wrap,{"aria-label":"切换"+name+"正负",title:"切换正负"},"±");
+      sign.onclick=()=>{
+        if (typeof value()!=="number") return field.focus();
+        const next=clone(state);next.holes[2][i][j]=-value();selected96=i;commit(next);
+      };
+    }
+  }
+}
+function update96() {
+  const face=current.face96;
+  $("endPanel96").hidden=$("jump96").hidden=$("holeGuide96").hidden=!face;
+  $("editTools").hidden=!!base || !!face;
+  $("cut93").hidden=!!face;
+  $("countNote").textContent=face?"剖面 (Z, R) · 孔 (U, V) 与直径":"坐标统一输出为 (Z, 半径)";
+  $("spinGuide93").textContent=face?.issue?"请在剖面和端视图中修正尺寸。":
+    face?"完整件 · 含端面通孔。拖动旋转，孔位编号见端视图。":spinLabel96;
+  if (!face) return;
+  const {ends,holes,z,bad,issue}=face, list=$("holeList96");
+  $("jump96").textContent="端面孔 "+holes.length+" ↓";
+  $("jump96").disabled=!!draft94;
+  $("stations96").textContent="边 "+(ends[0]+1)+" → "+(ends[1]+1)+
+    (z?"　Z "+fmt(z[0])+" → "+fmt(z[1])+"　厚 "+fmt(z[1]-z[0])+" mm":"");
+  $("endError96").hidden=!issue;
+  $("endError96").textContent=issue;
+  $("endEdit96").disabled=!!draft94 || !z;
+  list.inert=draft94;
+  if (selected96>=holes.length) selected96=0;
+  const row=holes[selected96];
+  $("focus96").textContent="孔 "+(selected96+1)+(row.every(Number.isFinite)?
+    "　U "+fmt(row[0])+"　V "+fmt(row[1])+"　Ø "+fmt(row[2]):"　请检查输入");
+  if (list.children.length!==holes.length) {
+    list.replaceChildren(); holes.forEach((_,i)=>holeLine96(i));
+  }
+  for (const [i,row] of holes.entries()) {
+    const line=list.children[i];
+    line.classList.toggle("selected",selected96===i);
+    line.classList.toggle("bad",bad.has(i));
+    line.classList.toggle("changed",!!base && !same(row,original96[2][i]));
+    row.forEach((n,j)=>{
+      const field=$("h96_"+(i+1)+"_"+j), text=display(n,0);
+      if (field!==editing && field.value!==text) field.value=text;
+      field.setAttribute("aria-invalid",String(typeof n!=="number" || j===2 && n<=EPS));
+    });
+  }
+  draw96();
+}
+function draw96() {
+  const face=current?.face96, svg=$("face96"), w=svg.clientWidth, h=svg.clientHeight;
+  if (!face || !w || !h) return;
+  svg.replaceChildren();svg.setAttribute("viewBox","0 0 "+w+" "+h);
+  const add=(tag,props,text)=>put(tag,svg,props,text);
+  const label=(x,y,text,cls)=>add("text",{x,y,"text-anchor":"middle","dominant-baseline":"central",class:cls||""},text);
+  const cx=w/2,cy=h/2;
+  if (!face.ranges) {label(cx,cy,"请先修正剖面或端面 Z");return;}
+  const outer=Math.max(...face.ranges.map(p=>p[1])), inner=Math.min(...face.ranges.map(p=>p[0]));
+  const scale=(Math.min(w,h)-52)/(2*outer);
+  const disk=(r,fill,stroke,width=1)=>add("circle",{cx,cy,r:r*scale,fill,stroke,"stroke-width":width});
+  disk(outer,"#edf3f5","#758f9d",1.4);
+  const [a,b]=face.band;
+  if (b>a) {
+    disk((b+a)/2,"none","#cfece7",(b-a)*scale);
+    disk(b,"none","#067067",1.6);
+    if (a>0) disk(a,"none","#067067",1.6);
+  }
+  if (inner>0) disk(inner,"white","#618193");
+  const extent=outer*scale+9;
+  add("path",{d:"M"+(cx-extent)+" "+cy+"h"+extent*2+" M"+cx+" "+(cy+extent)+"v"+(-extent*2),
+      stroke:"#7799a8","stroke-dasharray":"12 4 3 4",fill:"none"});
+  label(cx+extent+8,cy,"U","mark96");label(cx,cy-extent-9,"V","mark96");
+  const circles=[];
+  for (const [i,[u,v,d]] of face.holes.entries()) {
+    if (![u,v,d].every(Number.isFinite) || d<=EPS) continue;
+    const x=cx+u*scale, y=cy-v*scale, r=d*scale/2;
+    if (x<0 || x>w || y<0 || y>h) continue;
+    circles.push({x,y,r,i});
+  }
+  const placed=[];
+  circles.sort((a,b)=>Number(b.i===selected96)-Number(a.i===selected96));
+  for (const hole of circles) {
+    const {x,y,r,i}=hole, title=String(i+1);
+    const req=title.length===1?9:12;
+    const gap=r+req+2;
+    const candidates=[[0,0],[0,-gap],[gap,0],[0,gap],[-gap,0],[gap,-gap],[-gap,gap],[gap,gap],[-gap,-gap]];
+    for (const [dx,dy] of candidates) {
+      if (!dx && !dy && r<req) continue;
+      const X=x+dx,Y=y+dy;
+      if (X<req || Y<8 || X>w-req || Y>h-8) continue;
+      if (placed.some(q=>Math.abs(q.x-X)<req*2 && Math.abs(q.y-Y)<16)) continue;
+      if (circles.some(q=>q!==hole && Math.hypot(q.x-X,q.y-Y)<q.r+req)) continue;
+      placed.push(hole.label={x:X,y:Y});break;
+    }
+  }
+  for (const {x,y,r,i,label:loc} of circles.reverse()) {
+    const selected=i===selected96;
+    const color=face.bad.has(i)?"#bd4935":selected?"#a65614":"#067067";
+    const group=add("g",{class:"hole96","data-hole":i+1});
+    put("title",group,{},"孔"+(i+1)+" · Ø"+fmt(face.holes[i][2]));
+    if (selected) put("circle",group,{cx:x,cy:y,r:r+5,fill:color,opacity:.17});
+    put("circle",group,{cx:x,cy:y,r,fill:"white",stroke:color,"stroke-width":selected?2.7:1.6});
+    put("circle",group,{cx:x,cy:y,r:Math.max(9,r),fill:"transparent"});
+    if (loc) {
+      // Join the label to its target so a finger between them still selects the hole.
+      if (loc.x!==x || loc.y!==y)
+        put("line",group,{x1:x,y1:y,x2:loc.x,y2:loc.y,stroke:"transparent","stroke-width":14});
+      put("text",group,{x:loc.x,y:loc.y,"text-anchor":"middle","dominant-baseline":"central",
+                        class:selected?"mark96":""},i+1);
+      put("circle",group,{cx:loc.x,cy:loc.y,r:8,fill:"transparent"});
+    }
+    group.onclick=e=>{
+      const box=svg.getBoundingClientRect(), u=e.clientX-box.left, v=e.clientY-box.top;
+      let found=i, best=Infinity;
+      for (const p of circles) {
+        const d=Math.hypot(p.x-u,p.y-v);
+        if (d<best && d<=Math.max(p.r,8)) {found=p.i;best=d;}
+      }
+      select96(found,true);
+    };
+  }
+}
+const spinLabel96=$("spinGuide93").textContent;
+function setup96() {
+  $("jump96").onclick=()=>$("endPanel96").scrollIntoView({block:"start"});
+  $("back96").onclick=()=>$("drawing").closest(".workspace").scrollIntoView({block:"center"});
+  $("endEdit96").onclick=()=>{
+    if ($("show93").getAttribute("aria-pressed")==="true") $("show93").click();
+    draw();
+    choose94(current.face96.ends[1],"edge",true);
+    $("edit94").scrollIntoView({block:"center"});
+    $("value94").focus({preventScroll:true});$("value94").select();
+  };
+  new ResizeObserver(draw96).observe($("face96"));
+  if (!original96.length) return;
+  if (frameText94) {
+    const axis=JSON.parse($("frame94").textContent)[1];
+    const ref=Math.abs(axis[0])/Math.hypot(...axis)>.9000000005?"Y":"X";
+    $("faceHelp96").textContent="U 沿世界 "+ref+" 轴在端面上的投影，V 为轴向叉乘 U。点孔号定位，孔径不随半径切换。";
+  }
+  // The gallery normally saves just the profile. A flange also needs all independent holes.
+  window.copyEdits=()=>clone({rows:state.rows,holes:state.holes});
+  window.restoreEdits=snapshot=>{
+    try {
+      const {rows,holes}=clone(snapshot);
+      if (!same(rows.map(r=>r.length),base.map(r=>r.length)) ||
+          !same(holes.slice(0,2),original96.slice(0,2)) ||
+          holes[2].length!==original96[2].length) throw Error();
+      initialRows(rows);checked96(rows,holes);
+      commit({...state,rows,holes},0,0,true);
+    } catch {notify("草稿与原剖面或端面孔不符，未恢复。");}
+  };
+}
+
 function setup() {
   base=initialRows();
   frameText94=readFrame94();
@@ -1486,7 +1806,9 @@ function setup() {
   }
   $("save94").onclick=save94;
   original=base?geometry(base,true):null;
-  state={rows:clone(base||presets[2][1]),closed:true,name:"回转件",material:""};
+  original96=checked96(base,JSON.parse($("holes96").textContent));
+  state={rows:clone(base||presets[2][1]),closed:true,name:"回转件",material:"",holes:clone(original96)};
+  setup96();
   $("presets").hidden=$("editTools").hidden=$("part").hidden=!!base;
   $("drawGuide").hidden=$("arcGuide").hidden=!!base;
   $("revision").hidden=$("reset").hidden=$("oldKey").hidden=!base;
@@ -1497,8 +1819,9 @@ function setup() {
     $("save94").title="另存当前完整剖面，使用通用名称“回转件”，不含原名称和材料";
     $("copyGuide").textContent="请将改动应用到导出本页时的那一轮作业，先用 client.py -- --next 上轮目录 --do \"…\" 离线预览。";
     $("guideTitle").textContent="修改已有回转剖面";
+    if (original96.length) $("revision").textContent="从已有剖面续改 · 顶点、经点和端面孔编号固定。橙色虚线保留原剖面。";
   } else {
-    for (const [title,rows] of presets) {
+    for (const [title,rows,holes=[]] of presets) {
       const button=put("button",$("presets"));
       icon(button,rows);
       put("span",button,{},title);
@@ -1506,7 +1829,7 @@ function setup() {
       button.onclick=()=>{
         const arc=rows.findIndex(p=>p.length===4);
         $("nz").value=$("nr").value="";
-        commit({...state,rows:clone(rows),closed:!!rows.length},arc>=0?arc:rows.length-1,arc>=0?2:0,true);
+        commit({...state,rows:clone(rows),holes:clone(holes),closed:!!rows.length},arc>=0?arc:rows.length-1,arc>=0?2:0,true);
       };
     }
   }
@@ -1519,7 +1842,7 @@ function setup() {
   }
   $("undo").onclick=()=>restore(back,forward);
   $("redo").onclick=()=>restore(forward,back);
-  $("reset").onclick=()=>{if(base) commit({...state,rows:clone(base)},0,0,true)};
+  $("reset").onclick=()=>{if(base) commit({...state,rows:clone(base),holes:clone(original96)},0,0,true)};
   $("fit").onclick=()=>{windowBox=lens94=null;draw()};
   setup94();
   $("help").onclick=()=>$("guide").showModal();
@@ -1635,7 +1958,7 @@ catch (error) {
     }
     gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
   }
-  function build(q){
+  function build(q,cap){
     const n=q.length;
     if(n<3||n>10000)throw Error("points");
     const lo=Math.min(...q.map(p=>p[0])),hi=Math.max(...q.map(p=>p[0]));
@@ -1652,8 +1975,9 @@ catch (error) {
     });
     const sign=v>=0?1:-1;
     const m=Math.min(112,Math.max(20,Math.floor(22000/n)*4));
-    const slices=half?m*3/4:m,start=half?Math.PI:0;
-    const data=new Float32Array((n*(6*slices+2)+n*(slices+1))*6);
+    const split=half&&!cap, slices=split?m*3/4:m,start=split?Math.PI:0;
+    const holes=cap?.holes||[], sides=64, ends=[];
+    const data=new Float32Array((n*(6*slices+2)+n*(slices+1)+holes.length*sides*8)*6);
     let count=0;
     function put(i,j,d){
       const angle=start+TAU*j/m,c=Math.cos(angle),s=Math.sin(angle);
@@ -1669,20 +1993,43 @@ catch (error) {
       const a=flat?add(prev,cur):cur,b=dot(cur,next)>.994?add(cur,next):cur;
       if(!flat&&q[i][1]>0)rings.push(i);
       if(q[i][1]===0&&q[k][1]===0)continue;
+      if(cap&&cap.ends.some(id=>{
+        const e=currentShape.edges[id];
+        return q[i][0]===e.a[0]&&q[i][1]===e.a[1]&&q[k][0]===e.b[0]&&q[k][1]===e.b[1];
+      }))ends.push({z:q[i][0],first:count,rims:[]});
       for(let j=0;j<slices;j++){
         put(i,j,a);put(k,j,b);put(k,j+1,b);
         put(i,j,a);put(k,j+1,b);put(i,j+1,a);
       }
     }
+    // Each through hole has an inward-facing bore wall. Clip the end faces
+    // independently so both rims and the far side remain visible obliquely.
+    function wall(z,[u,v,d],j){
+      const a=TAU*j/sides,c=Math.cos(a),s=Math.sin(a),o=count++*6;
+      data[o]=(z-mid)/unit;data[o+1]=(u+d*c/2)/unit;data[o+2]=(v+d*s/2)/unit;
+      data[o+3]=0;data[o+4]=-c;data[o+5]=-s;
+    }
+    if(cap){
+      if(ends.length!==2)throw Error("ends");
+      const [a,b]=cap.z;
+      for(const hole of holes)for(let j=0;j<sides;j++){
+        wall(a,hole,j);wall(b,hole,j);wall(b,hole,j+1);
+        wall(a,hole,j);wall(b,hole,j+1);wall(a,hole,j+1);
+      }
+    }
     const faces=count;
-    if(half)for(const j of [0,slices])for(let i=0;i<n;i++)put(i,j,dirs[i]);
+    for(const end of ends)for(const hole of holes){
+      end.rims.push(count);
+      for(let j=0;j<sides;j++)wall(end.z,hole,j);
+    }
+    if(split)for(const j of [0,slices])for(let i=0;i<n;i++)put(i,j,dirs[i]);
     const lines=[];
     for(const i of rings){
       lines.push(count);
       for(let j=0;j<=slices;j++)put(i,j,dirs[i]);
     }
     gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,6*count),gl.STATIC_DRAW);
-    return {n,faces,lines,slices,length:length/unit,radius:radius/unit};
+    return {n,faces,lines,slices,split,ends,sides,length:length/unit,radius:radius/unit};
   }
   function draw(){
     if(!gl||!running||gl.isContextLost())return;
@@ -1695,14 +2042,27 @@ catch (error) {
     if(!shape)return;
     const a=Math.cos(heading),b=Math.sin(heading),p=Math.cos(pitch),s=Math.sin(pitch);
     gl.uniform3f(vp.across,a,b,0);gl.uniform3f(vp.up,-s*b,s*a,p);gl.uniform3f(vp.viewer,p*b,-p*a,s);
-    const {n,faces,lines,slices,length,radius}=shape;
+    const {n,faces,lines,slices,length,radius,split,ends,sides}=shape;
     const span=t=>Math.abs(t)*length+2*Math.sqrt(Math.max(0,1-t*t))*radius;
     const k=scale*1.68*Math.min(w/span(a),h/span(s*b));
     gl.uniform2f(vp.zoom,k/w,k/h);
     gl.uniform1f(vp.layer,0);
     gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);
-    gl.drawArrays(gl.TRIANGLES,0,faces);
-    if(half){
+    let first=0;
+    for(const end of ends){
+      gl.drawArrays(gl.TRIANGLES,first,end.first-first);
+      gl.enable(gl.STENCIL_TEST);gl.clear(gl.STENCIL_BUFFER_BIT);
+      gl.colorMask(false,false,false,false);gl.disable(gl.DEPTH_TEST);
+      gl.stencilFunc(gl.ALWAYS,1,1);gl.stencilOp(gl.KEEP,gl.KEEP,gl.REPLACE);
+      for(const index of end.rims)gl.drawArrays(gl.TRIANGLE_FAN,index,sides);
+      gl.enable(gl.DEPTH_TEST);gl.colorMask(true,true,true,true);
+      gl.stencilFunc(gl.EQUAL,0,1);gl.stencilOp(gl.KEEP,gl.KEEP,gl.KEEP);
+      gl.drawArrays(gl.TRIANGLES,end.first,6*slices);
+      gl.disable(gl.STENCIL_TEST);
+      first=end.first+6*slices;
+    }
+    gl.drawArrays(gl.TRIANGLES,first,faces-first);
+    if(split){
       // Stencil parity fills concave sections without closing across an internal bore.
       gl.uniform1f(vp.layer,1);gl.enable(gl.STENCIL_TEST);
       for(const first of [faces,faces+n]){
@@ -1718,7 +2078,8 @@ catch (error) {
     }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.uniform1f(vp.layer,2);
-    if(half)for(const first of [faces,faces+n])gl.drawArrays(gl.LINE_LOOP,first,n);
+    if(split)for(const first of [faces,faces+n])gl.drawArrays(gl.LINE_LOOP,first,n);
+    for(const end of ends)for(const index of end.rims)gl.drawArrays(gl.LINE_LOOP,index,sides);
     for(const i of lines)gl.drawArrays(gl.LINE_STRIP,i,slices+1);
   }
   function schedule(){
@@ -1728,12 +2089,12 @@ catch (error) {
     if(!running)return;
     shape=null;
     const msg=el("spinMsg93");
-    if(!currentShape?.closed||currentShape.message){
+    if(!currentShape?.closed||currentShape.message||currentShape.face96?.issue){
       msg.hidden=false;msg.textContent="请先闭合剖面并修正尺寸";schedule();return;
     }
     try{
       if(!gl||!program)setup();
-      shape=build(sampleProfile(currentShape.rows,96));
+      shape=build(sampleProfile(currentShape.rows,96),currentShape.face96);
       msg.hidden=true;
     }catch(error){
       msg.hidden=false;

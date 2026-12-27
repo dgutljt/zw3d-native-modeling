@@ -41,6 +41,19 @@ def design(record):
         if len(p)==4:
             text.append("弧经"+_pair(p[2:])+("至" if i+1<len(rows) else ""))
     result="零件回转件;回转剖面"+frame+"".join(text)+"闭合"
+    if record.get("holes"):
+        from flange_math96 import basis, stations
+        holes=record["holes"]
+        u,v=basis([round(c,12) for c in d])
+        if any(math.dist(src,dst)>1.e-8 for src,dst in [(record["u"],u),(record["v"],v)]):
+            raise ValueError("重建可能改变孔位角度，请保留原件")
+        start,end,i,j=stations(rows,holes)
+        if (start,end,i,j)!=(record["start"],record["end"],record["start_index"],record["end_index"]):
+            raise ValueError("端面与孔口不一致，无法自动恢复孔位")
+        for hole in holes:
+            if any(c!=round(c,6) or abs(c)>=100000 for c in [*hole["center"],hole["d"]]):
+                raise ValueError("孔心或直径超出六位坐标范围")
+            result+=";端面孔Z"+_number(start)+"到"+_number(end)+_pair(hole["center"])+"D"+_number(hole["d"])
     if len(result)>4096:
         raise ValueError("单件回转指令超过 4096 字，请保留原件并选择较少的边")
     return result
@@ -66,13 +79,21 @@ def _extract(data,folder,entry="turn"):
     try:
         return step_axis94.extract(whole)
     except ValueError as problem:
-        if entry!="auto" or "个实体" in str(problem):
+        if "个实体" in str(problem) or "128 面" in str(problem):
             raise
+        import step_flange96
+        try:
+            return step_flange96.extract(whole)
+        except ValueError as err:
+            if entry!="auto":
+                raise ValueError(f"回转件未匹配（{str(problem)[:60]}），端面孔未匹配（{str(err)[:60]}）") from err
+            hole_issue=str(err)
         import step_profile95
         try:
             return step_profile95.extract(whole)
         except ValueError as plate:
-            raise ValueError(f"回转件未匹配（{str(problem)[:70]}），等截面板未匹配（{str(plate)[:70]}）。请保留原件，或用普通导入") from plate
+            raise ValueError(f"无法确认回转件（{str(problem)[:45]}）、端面孔（{hole_issue[:45]}）"
+                             f"或等截面板（{str(plate)[:50]}）。请保留原件，或用普通导入") from plate
 
 
 def _worker():

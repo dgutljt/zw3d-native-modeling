@@ -8,6 +8,7 @@ import lathe93
 from sketch88 import _bounds, _edges, _n, INK, FAINT, RULE, THROUGH, BLIND
 
 _TEMPLATE = Path(__file__).resolve().parent.parent/"assets"/"lathe.html"
+_HOLES = b'<script type="application/json" id="holes96">[]</script>'
 _FRAME = b'<script type="application/json" id="frame94">[]</script>'
 _INITIAL = b'<script type="application/json" id="initial">null</script>'
 
@@ -15,6 +16,10 @@ _INITIAL = b'<script type="application/json" id="initial">null</script>'
 def render(spec, *, html=False):
     lathe93.validate(spec)
     rows = spec["operations"][0]["points"]
+    layout=None
+    if len(spec["operations"])>1:
+        from diagram96 import data96
+        layout=data96(spec)
     if html:
         # validate() rejects non-finite data, text, booleans and unbound dimensions.
         require(all(abs(v)<=100000 and round(v,6)==v for p in rows for v in p),
@@ -35,6 +40,12 @@ def render(spec, *, html=False):
             frame=[frame[0],[round(x/length,12) for x in frame[1]]]
             raw=json.dumps(frame,separators=(",",":"),allow_nan=False).encode("ascii")
             page=page.replace(_FRAME,_FRAME.replace(b"[]",raw))
+        if layout:
+            require(page.count(_HOLES)==1,"请使用支持端面孔的回转画布")
+            require(all(abs(x)<100000 and round(x,6)==x for h in layout[2] for x in h),
+                    "端面孔画布最多 6 位小数，请改用 SVG 核对")
+            raw=json.dumps(layout,separators=(",",":"),allow_nan=False).encode("ascii")
+            page=page.replace(_HOLES,_HOLES.replace(b"[]",raw))
         return page.replace(_INITIAL,_INITIAL.replace(b"null",data))
     edges = _edges(rows)
     z0,r0,z1,r1 = _bounds(edges)
@@ -69,8 +80,8 @@ def render(spec, *, html=False):
         return " ".join(f"{x:.13g}" for x in xy(p))
 
     line("M40 82H1120 M40 658H1120 M774 108V632")
-    text(40,55,"回转剖面"+(" · 局部 Z/R" if "axis" in spec["operations"][0] else ""),27,bold=True)
-    text(180,55,"Z / R",19,THROUGH,bold=True)
+    text(40,55,"回转剖面",27,bold=True)
+    text(180,55,"局部 Z / R" if "axis" in spec["operations"][0] else "Z / R",19,THROUGH,bold=True)
     text(1120,54,f"轴向长 {_n(length)}　 最大外径 Ø{_n(2*r1)} mm",19,anchor="end")
     d = "M"+pos(edges[0].a)
     for e in edges:
@@ -171,6 +182,9 @@ def render(spec, *, html=False):
     text(40,706,"● 顶点",15,THROUGH,bold=True)
     text(136,706,"◆ 弧经点沿用起点编号",15,BLIND,bold=True)
     text(352,706,"虚线为镜像，坐标与尺寸单位均为 mm",15,FAINT)
-    text(1120,706,"仅供剖面核对",15,FAINT,"end")
+    text(1120,706,"上图为基体，孔位见下图" if layout else "仅供剖面核对",15,FAINT,"end")
+    if layout:
+        from diagram96 import append96
+        append96(svg,rows,layout,r1,text,line)
     svg.append("</svg>")
     return "".join(svg).encode("utf8")

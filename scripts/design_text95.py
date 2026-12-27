@@ -9,7 +9,7 @@ def check(text,*,allow_plate):
             "请提供 4096 字以内的一条完整建模句")
     piece=re.fullmatch(r"零件[\w-]{1,40}[;；](?:材料[\w.+-]{1,40}[;；])?(.+)",text)
     require(piece,"请核对设计文件中的零件名和第一条建模句")
-    if re.fullmatch(r"回转剖面[^;；。]+闭合",piece[1]):
+    if re.fullmatch(r"回转剖面[^;；。]+闭合(?:[;；]端面孔[Zz][^;；。]+){0,64}",piece[1]):
         return "turn"
     if allow_plate:
         ops=re.split("[;；]",piece[1])

@@ -36,13 +36,14 @@ def frame_note(op):
 
 def build(part, clauses):
     from profile87 import _outline
-    require(len(clauses)==1, "回转剖面只给一个闭合环，内外轮廓按顺序连成一圈")
+    require(clauses,"请给回转剖面")
     text = unicodedata.normalize("NFKC",clauses[0]).replace("−","-")
     path = text.removeprefix("回转剖面").removeprefix(":")
     frame,path=frame94(path)
     require(path.startswith("("), "请写 回转剖面(0,0)(0,12)(20,9)(20,0)闭合，坐标为(Z,半径)")
     # Every editable point must come directly from the command, with stable numbering.
     points = _outline(path,split=False)
+    numeric = [row[:] for row in points] if len(clauses)>1 else None
     for i,row in enumerate(points,1):
         for j,value in enumerate(row):
             axis = "ZR"[j%2]
@@ -55,18 +56,24 @@ def build(part, clauses):
                 part.labels[name+"半径"] = part.labels[name+"R"] = key
             row[j] = "="+key
     part.doc["features"]["回转剖面"] = [part.add("revolve",points=points,**frame)]
+    if numeric:
+        import flange96
+        flange96.build(part,numeric,clauses[1:])
 
 
-def validate(spec):
+def validate(spec,doc=None):
     from freeform import _section
     from profile87_outline import loop
     ops = spec["operations"]
-    require(len(ops)==1 and ops[0].get("kind")=="revolve" and not ops[0].get("drive"),
+    require(ops and ops[0].get("kind")=="revolve" and not ops[0].get("drive"),
             "回转剖面只接受单个设计回转工序")
     rows = ops[0]["points"]
     require(3<=len(rows)<=128 and rows[-1][:2]!=rows[0][:2],
             "回转剖面需要 3 至 128 个不同顶点，首末顶点不能重合")
-    loop(_section(rows,True))
+    edges = loop(_section(rows,True))
+    if len(ops)>1:
+        import flange96
+        flange96.validate(ops,doc,edges=edges)
 
 
 def prepare(words,before):
@@ -77,6 +84,8 @@ def prepare(words,before):
     result,outer,paired = [],set(),{}
     for clause in clauses:
         s = re.sub(r"回转剖面(?=顶点|经点)","剖面",clause)
+        if len(before["operations"])>1:
+            s = re.sub(r"端面孔(?=[1-9]\d*)","孔",s)
         if "边" in s:
             from meridian93 import expand
             ends=expand(s,before["operations"][0]["points"],paired)
@@ -129,9 +138,15 @@ def dimensions(rows):
 def summary(spec, generation, focus):
     from point90 import point_list
     rows,name = spec["operations"][0]["points"],spec["name"]
+    extra = ""
+    if len(spec["operations"])>1:
+        import flange96
+        if focus and (text:=flange96.summary(spec,focus)):
+            return text
+        extra = "，"+flange96.note(spec)+"，查孔1"
     if not focus or focus in ("结构","回转剖面","剖面","轮廓"):
         query = "查剖面边 / 查剖面顶点"+(" / 查剖面经点" if any(len(p)==4 for p in rows) else "")
-        return f"{name} 第{generation}轮设计  "+dimensions(rows)+frame_note(spec["operations"][0])+"，"+query+" (Z,半径)"
+        return f"{name} 第{generation}轮设计  "+dimensions(rows)+frame_note(spec["operations"][0])+"，"+query+" (Z,半径)"+extra
     if "边" in focus:
         from meridian93 import describe
         label = describe(rows,focus)

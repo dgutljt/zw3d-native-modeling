@@ -88,3 +88,5 @@ python -B "$S/scripts/zw3d.py" pair .\pair.json --out .\plan01
 - [STEP 转回转剖面](turn94.md)　--turn-step 原位提取单件，--turn-file 直接接一行文字。
 
 - [从单件 STEP 新建](from_step95.md)　--from-step 自动选择等截面板或完整回转件，--design-file 接收图上保存的设计。
+
+- [法兰与轮毂](flange96.md)　同层端面孔、孔号、整圈分布圆与倾斜回转轴。

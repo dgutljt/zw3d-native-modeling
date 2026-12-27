@@ -95,10 +95,14 @@ def main(argv):
         doc = items[-1][1]
         if args.final_only and (doc.get("labels",{}).get("轮廓厚度")=="profileT" or lathe93.active(doc)):
             touched = list(dict.fromkeys(k for row in revisions_for_preview for k in row[3]))
-            dims = "、".join(f"{design.cn.label(doc,k)}{doc['parameters'][k]:.12g}{design.cn.unit(doc,k)}"
-                            for k in touched[:4])
-            if len(touched)>4:
-                dims += f"等{len(touched)}项"
+            if "端面孔" in doc.get("features",{}):
+                from flange_circle96 import short
+                dims = short(doc,items[-1][2],touched)
+            if not dims:
+                dims = "、".join(f"{design.cn.label(doc,k)}{doc['parameters'][k]:.12g}{design.cn.unit(doc,k)}"
+                                for k in touched[:4])
+                if len(touched)>4:
+                    dims += f"等{len(touched)}项"
         print("预览 "+line+("；"+dims if dims else ""))
         return 0
     dest=(args.out or Path(time.strftime("zw_%Y%m%d_%H%M%S"))).absolute()

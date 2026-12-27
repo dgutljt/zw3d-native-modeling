@@ -84,7 +84,7 @@ def resolve(doc):
         from profile87_outline import validate
         validate(spec)
     if lathe93.active(doc):
-        lathe93.validate(spec)
+        lathe93.validate(spec,doc)
     return spec
 
 
@@ -96,9 +96,14 @@ def revise(doc,words,previous=(),*,history=False):
         words=words.replace("外轮廓顶点","轮廓顶点").replace("外轮廓经点","轮廓经点")
         doc=bind(doc,words)
     outer,paired = set(),{}
-    if words and lathe93.active(doc):
+    turning = words and lathe93.active(doc)
+    if turning:
         words,outer,paired=lathe93.prepare(words,before)
-    changes,guards=cn.parse(doc,words,previous) if words else ({},{})
+    if turning and len(before["operations"])>1:
+        from flange_circle96 import parse
+        changes,guards=parse(doc,before,words,previous)
+    else:
+        changes,guards=cn.parse(doc,words,previous) if words else ({},{})
     linked={}
     if "grid1First" in doc["parameters"] and doc["labels"].get("轮廓厚度")=="profileT":
         from grid89 import follow
@@ -242,10 +247,15 @@ def run(args):
     native=direct_target(doc,before,spec,edits) if state and not args.fields else {}
     method="原生改值" if native else ("关联重建" if edits else "新建")
     generation=gen+int(bool(edits))
-    words="、".join(f"{cn.label(new,k)} {a:.12g}→{b:.12g}{cn.unit(new,k)}" for k,(a,b) in edits.items())
+    words=""
     if len(edits)>1 and lathe93.active(doc):
         from meridian93 import short_changes
-        words=short_changes(edits) or words
+        words=short_changes(edits)
+        if not words and len(spec["operations"])>1:
+            from flange_circle96 import short
+            words=short(new,spec,edits,before)
+    if not words:
+        words="、".join(f"{cn.label(new,k)} {a:.12g}→{b:.12g}{cn.unit(new,k)}" for k,(a,b) in edits.items())
     note=("，联动"+"、".join(touched[:4])) if touched else ""
     line=f"{spec['name']} 第{generation}轮{method}  "+(words or f"{len(job['steps'])} 步")+note
     if not args.execute:

@@ -124,6 +124,7 @@ references/exchange.md
 references/feature_fields.md
 references/features.md
 references/fit.md
+references/flange96.md
 references/from_step95.md
 references/gear.md
 references/grid89.md
@@ -194,6 +195,7 @@ scripts/d3d.py
 scripts/design.py
 scripts/design_cn.py
 scripts/design_text95.py
+scripts/diagram96.py
 scripts/differential.py
 scripts/direct_edit.py
 scripts/do85.py
@@ -218,6 +220,9 @@ scripts/fit_joints.py
 scripts/fit_protect.py
 scripts/fit_recode.py
 scripts/fit_solver.py
+scripts/flange96.py
+scripts/flange_circle96.py
+scripts/flange_math96.py
 scripts/flow86.py
 scripts/freeform.py
 scripts/from_drawing.py
@@ -323,6 +328,7 @@ scripts/step_axis94.py
 scripts/step_bore.py
 scripts/step_compare.py
 scripts/step_extract.py
+scripts/step_flange96.py
 scripts/step_frames.py
 scripts/step_prepare.py
 scripts/step_probe.py

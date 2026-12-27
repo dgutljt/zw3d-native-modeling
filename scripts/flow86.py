@@ -246,6 +246,9 @@ def _compact_prefix(args, initial, prefix):
     if args.execute or done==1:
         return False
     detail = compact_model.disk_summary(doc)
+    if "端面孔" in doc.get("features",{}):
+        from flange_circle96 import short
+        detail = short(doc,spec,touched)
     if not detail:
         detail = "、".join(f"{design.cn.label(doc,k)}{doc['parameters'][k]:.12g}{design.cn.unit(doc,k)}"
                           for k in list(touched)[:4])
