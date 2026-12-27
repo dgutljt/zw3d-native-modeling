@@ -74,3 +74,30 @@ class BatchTests(TestCase):
             with self.assertRaisesRegex(RuntimeError,"close failure"):
                 batch98.main(self.real[1:]+self.tasks)
         self.assertFalse((self.root/"batch98.json").exists())
+
+    def test_batch_final_is_not_a_json_session_option(self):
+        cmd = ["--do","原生参数板80×60×8","--then","板厚加2","--final-only"]
+        with self.assertRaises((ValueError,RuntimeError)):
+            session.request({"argv":cmd})
+        with self.assertRaises((ValueError,RuntimeError)):
+            session.request({"argv":cmd,"batch_final":True})
+        self.assertEqual(session.request({"argv":cmd},batch_final=True),(cmd,None))
+        for args in [cmd[:-1], cmd+["--final-only"],cmd+["--execute"],cmd+["--name","甲"],
+                     ["--do","甲","--then","--execute","--final-only"],
+                     ["--dxf","local.dxf",*cmd[2:]],["--next","x",*cmd],
+                     ["--do","甲","--then=乙","--final-only"],cmd+["--step","--step"]]:
+            with self.subTest(args=args),self.assertRaises((ValueError,RuntimeError)):
+                session.request({"argv":args},batch_final=True)
+
+    def test_preset_family_and_user_revision(self):
+        with patch.object(session,"Session",side_effect=AssertionError):
+            quick.main(["--batch","--example","10.2","--then","孔1沉孔直径改为14",
+                        "--also","--example","9.3","--also","--example","30.4"])
+        self.assertIn("预览 3 件",self.log.getvalue())
+        self.assertIn("沉孔直径14",self.log.getvalue())
+        self.assertIn("仅建末版",self.log.getvalue())
+
+    def test_family_is_not_an_independent_part(self):
+        with patch.object(session,"Session",side_effect=AssertionError),self.assertRaisesRegex(ValueError,"第2件"):
+            quick.main(self.real+["--example","10","--also","--do","零件衬套;材料45钢;轴套内径20、30壁厚4长30"])
+        self.assertFalse(self.root.exists())

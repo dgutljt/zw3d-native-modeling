@@ -7,13 +7,13 @@
 
 ![中望原生建模导出的三个示例。斜耳支座、偏置方圆过渡件和带端面环槽的止口盘](docs/examples.png)
 
-**[画回转件](https://dgutljt.github.io/zw3d-native-modeling/lathe.html) · [画孔板](https://dgutljt.github.io/zw3d-native-modeling/plate.html) · [试改导向底座](https://dgutljt.github.io/zw3d-native-modeling/#18) · [下载离线三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.8/ZW3D-examples_v9.8.html)**　30 个零件，102 个状态，其中 94 个可以在图上改尺寸并下载 STEP。示例三维几何来自实际导出的 STEP，编辑后可复制参数到本机生成新版。
+**[画回转件](https://dgutljt.github.io/zw3d-native-modeling/lathe.html) · [画孔板](https://dgutljt.github.io/zw3d-native-modeling/plate.html) · [试改导向底座](https://dgutljt.github.io/zw3d-native-modeling/#18) · [下载离线三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-examples_v9.9.html)**　30 个零件，102 个状态，其中 94 个可以在图上改尺寸并下载 STEP。示例三维几何来自实际导出的 STEP，编辑后可复制参数到本机生成新版。
 
-> **初次使用**　[下载 V9.8 一体包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.8/ZW3D-Starter_v9.8.zip) · [校验文件](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.8/ZW3D-Starter_v9.8.zip.sha256)。完整解压到新目录，打开 **ZW3D-Starter/START.html**。可先浏览离线示例、画零件，再切换到自己的客户端，复制一次试改请求。运行目录是其中的 `zw3d-native-modeling` 子目录。已有环境只需[精简运行包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.8/zw3d-native-modeling_v9.8.zip)。
+> **初次使用**　[下载 V9.9 一体包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-Starter_v9.9.zip) · [校验文件](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-Starter_v9.9.zip.sha256)。完整解压到新目录，打开 **ZW3D-Starter/START.html**。可先浏览离线示例、画零件，再切换到自己的客户端，复制一次试改请求。运行目录是其中的 `zw3d-native-modeling` 子目录。已有环境只需[精简运行包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/zw3d-native-modeling_v9.9.zip)。
 >
 > [沉孔板](https://dgutljt.github.io/zw3d-native-modeling/#10) · [双耳定位板](https://dgutljt.github.io/zw3d-native-modeling/#9) · [倾斜板](https://dgutljt.github.io/zw3d-native-modeling/#7) · [六孔法兰](https://dgutljt.github.io/zw3d-native-modeling/#30) · [导向底座](https://dgutljt.github.io/zw3d-native-modeling/#18)　手头只有 STEP 时，可[重建单件](references/from_step95.md)，改[单侧沉孔和盲腔](references/recess97.md)、[法兰分布圆](references/flange96.md)、回转剖面或通槽。读取 STEP 需要本地 OCP。
 >
-> **V9.8**　[一次做多件](references/batch98.md)。点示例库的“多件试做”，用一条请求传给 Codex、WorkBuddy 或 DSH。2 至 12 件独立零件共用一次中望后台启动，分别保存，可单独续改。只做一件时[按编号](references/examples97.md)预览 `--example 10.2 --then "孔1沉孔直径改为14"`，无需加载 OCP。
+> **V9.9**　[一次做多种规格](references/batch98.md)。打开[六孔法兰](https://dgutljt.github.io/zw3d-native-modeling/#30)，点“多件试做”再点“只选本件各原版”，也可加入图上修改的版本。2 至 12 件共用一次后台启动，分别保存。用 `--example 10.2 --then "孔1沉孔直径改为14"` 可[单独试改](references/examples97.md)。
 
 ## 先试一条指令
 
@@ -199,7 +199,7 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 ~~~powershell
 & $Py -I -B -X utf8 .\tools\offline_ci.py
 & $Py -I -B -X utf8 .\tools\package_skill.py --audit
-& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v9.8.zip
+& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v9.9.zip
 ~~~
 
 打包只收录[清单](tools/runtime-files.txt)中的运行文件，另写 SHA-256。请勿提交工具配置、SDK、插件、私有模型或日志。详见[隐私与问题反馈](PRIVACY.md)和[发布范围](NOTICE.md)。

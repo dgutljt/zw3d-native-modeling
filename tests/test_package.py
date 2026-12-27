@@ -210,6 +210,9 @@ class ReleaseTests(unittest.TestCase):
         run("dsh","--","--example","9.3","--sketch","example.html")
         self.assertTrue((cwd/"example.html").is_file())
         self.assertIn("预览 3 件",run("dsh","--","--brief","--batch","--example","10","--also","--example","9","--also","--example","30"))
+        family=run("workbuddy","--","--brief","--batch","--example","10.2","--then","孔1沉孔直径改为14","--also","--example","9.3")
+        self.assertIn("沉孔直径14",family)
+        self.assertIn("腔2深7",family)
         for module in ("step_recess97","import_recess97","pocket_circle97"):
             self.assertTrue((root/"scripts"/(module+".py")).is_file())
         run("dsh","--","--dxf","panel.dxf","--thickness","14","--outline-layer","OUTLINE",

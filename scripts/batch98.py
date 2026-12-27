@@ -13,6 +13,32 @@ import brief85
 _ERRORS = (OSError, ValueError, RuntimeError, SystemExit, KeyError, TypeError, IndexError)
 
 
+def merged99(argv):
+    """Only an independent design with explicit edits and one final build."""
+    import example97
+    import flow86
+    args = list(argv)
+    if args[-1:] == ["--execute"]:
+        require(len(args)>=3 and args[-3]=="--out" and not args[-2].startswith("-"),
+                "多件批次输出必须由控制器指定")
+        args = args[:-3]
+    if args[-1:] == ["--step"]:
+        args.pop()
+    require(args[-1:]==["--final-only"] and "--then" in args,
+            "一件只能在当前批次生成末版")
+    i = args.index("--then")
+    base,edits = args[:i],args[i:-1]
+    if base[:1]==["--dxf"]:
+        require(base in (example97.expand(["--example","6"]),example97.expand(["--example","9"])),
+                "批次只允许内置 DXF 示例")
+    else:
+        require(len(base)==2 and base[0]=="--do" and not base[1].startswith("-"),
+                "批次只允许独立的新件")
+    require(len(edits)%2==0 and all(k=="--then" for k in edits[::2]) and
+            all(not v.startswith("-") for v in edits[1::2]),"批次改型只支持 --then 加一条改动")
+    flow86.validate_then(edits[1::2])
+
+
 def _detail(log, error):
     text = brief85.receipt(log.getvalue(), error=str(error) or type(error).__name__)
     return text.removeprefix("ERR ")[:280]
@@ -23,7 +49,14 @@ def _preview(argv, i):
     import session
     log = StringIO()
     try:
-        session.request({"argv":argv})
+        session.request({"argv":argv},batch_final="--then" in argv)
+        if argv[0]=="--do" and "轴套" in argv[1]:
+            import do85
+            import compact_model
+            source = do85.create(argv[1].strip().rstrip("。"))
+            if source[0]=="--compact":
+                require(len(compact_model._compile(source[1])[0])==1,
+                        "此项会生成多件，请拆成单件并用 --also 分隔")
         with redirect_stdout(log), redirect_stderr(log):
             result = quick.main(argv)
         require(result in (None,0),"未通过预览")
@@ -38,7 +71,8 @@ def _one(controller, argv, destination, step):
     start = time.monotonic()
     try:
         request = {"argv":[*argv,"--out",str(destination),"--execute"]}
-        session.invoke(controller,"auto",request,capture)
+        flags = {"batch_final":True} if "--then" in argv else {}
+        session.invoke(controller,"auto",request,capture,**flags)
         pack = destination/"pack"
         require(controller.jobs>0 and (destination/"verified.json").is_file() and pack.is_dir(),
                 "没有原生回读或交付目录")
@@ -55,7 +89,7 @@ def _one(controller, argv, destination, step):
 def main(argv):
     if list(argv) in (["-h"],["--help"]):
         print('独立 2 至 12 件。--batch --example 10 --also --example 30。'
-              '可用 --do、--from-step、--design-file。--step、--out 新目录 --execute 放在 --batch 后、第一件前。')
+              '每件可加 --then 只建末版。可用 --do、--from-step、--design-file。--step、--out 新目录 --execute 放在 --batch 后、第一件前。')
         return 0
     out,execute,step,items = batch_args98.prepare(argv)
     options = ["--step"] if step else []
