@@ -187,6 +187,9 @@ def main(argv=None):
     else:
         status = "文件已定位" if report["located"] else "缺项 " + "、".join(report["missing"])
         print(f'{report["host"]} {report["version"]} {report["require"]} {status}｜{report["entry"]}')
+        if report["located"] and report["host"] in HOSTS and (
+                report["installed"][report["host"]] != report["version"]):
+            print("当前入口可用，未确认客户端加载本版。可直接使用上方入口")
         if report["tools"]:
             t = report["tools"]
             print("工具来源", t["source"], t["config"] or "ZW3D_HOME + ZW3D_ZIG")

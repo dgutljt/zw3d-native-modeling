@@ -9,10 +9,17 @@ import re
 import sys
 import unicodedata
 
-try:
-    import pymupdf as pdf
-except ImportError:
-    import fitz as pdf
+
+def _pdf():
+    """Existing views.json indexes can be queried with the standard library."""
+    try:
+        import pymupdf as pdf
+    except ImportError:
+        try:
+            import fitz as pdf
+        except ImportError as exc:
+            raise ValueError("矢量 PDF 需要本机 PyMuPDF，已有索引可用 --from 查询") from exc
+    return pdf
 
 
 NUM = r"(?:\d+(?:\.\d+)?|\.\d+)"
@@ -101,6 +108,7 @@ def center(box):
 
 def fragments(page):
     """Project spans onto their own baseline, including rotated dimensions."""
+    pdf = _pdf()
     raw = page.get_text("dict", flags=pdf.TEXTFLAGS_DICT & ~pdf.TEXT_PRESERVE_IMAGES)
     bins = defaultdict(list)
     for b in raw["blocks"]:
@@ -137,6 +145,7 @@ def fragments(page):
 
 
 def read_records(spans, page, frames):
+    pdf = _pdf()
     offsets = [s for s in spans if re.fullmatch(DEV, normalize(s["text"]))]
     used, rows = set(), []
     for s in spans:
@@ -300,6 +309,7 @@ def diameter_rows(records, page):
 
 
 def read_views(path, page=None, box=None):
+    pdf = _pdf()
     raw = Path(path).read_bytes()
     data = dict(sha256=hashlib.sha256(raw).hexdigest(), candidate_only=True,
                 pages=[], records=[], tables=[], circles=[], groups=[], warnings=[])
@@ -408,7 +418,10 @@ def main():
         data=json.loads((args.folder/"views.json").read_text(encoding="utf-8"))
     else:
         if not args.out:parser.error("Use --out with --pdf")
-        data = read_views(args.pdf,args.page,args.box)
+        try:
+            data = read_views(args.pdf,args.page,args.box)
+        except ValueError as exc:
+            parser.error(str(exc))
         args.out.mkdir(parents=True,exist_ok=False)
         (args.out/"views.json").write_text(json.dumps(data,ensure_ascii=False,allow_nan=False,indent=2),encoding="utf-8")
     result=lookup(data,args.find) if args.find is not None else summary(data)

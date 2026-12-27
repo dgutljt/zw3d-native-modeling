@@ -90,7 +90,8 @@ def main(argv):
     if args.final_only:
         line=f'{specs[-1]["name"]} R{first_round}→R{end_round}，仅建末版，共 {len(jobs[-1]["steps"])} 步'
     if not args.execute:
-        print("预览 "+line)
+        dims = compact_model.disk_summary(items[-1][1]) if args.compact else ""
+        print("预览 "+line+("；"+dims if dims else ""))
         return 0
     dest=(args.out or Path(time.strftime("zw_%Y%m%d_%H%M%S"))).absolute()
     require(not dest.exists() and dest.resolve()==dest,"请指定未使用的作业目录")

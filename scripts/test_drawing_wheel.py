@@ -1,14 +1,9 @@
 """Different synthetic gear and diagram fragments. No existing design or CAD required."""
 import math as M
 import unittest
-from importlib.util import find_spec
-
-
-_HAS_PDF = find_spec("pymupdf") is not None or find_spec("fitz") is not None
-if _HAS_PDF:
-    from drawing_views import lookup,ring_pairs
-    from from_drawing import edit,brief
-    from wheel_math import solve
+from drawing_views import lookup,ring_pairs
+from from_drawing import edit,brief
+from wheel_math import solve
 
 
 def fixture():
@@ -26,7 +21,6 @@ def fixture():
         thread_pitch=1.25,thread_depth=15,drill=19,pin_depth=14,pin_c=.25,pin_d=12)
 
 
-@unittest.skipUnless(_HAS_PDF, "PDF drawing tests require PyMuPDF")
 class Inference(unittest.TestCase):
     def test_two_changes(self):
         p=fixture()

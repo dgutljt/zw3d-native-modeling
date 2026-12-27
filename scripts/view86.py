@@ -1,4 +1,4 @@
-"""Optional, local single-part STEP preview. Never start CAD or install imports."""
+"""Optional, local STEP preview and same-frame revision comparison. Never start CAD or install imports."""
 import argparse
 import hashlib
 from itertools import islice
@@ -82,16 +82,30 @@ def image(raw, angles, ocp_dir):
             import view86_render
         except (ImportError, OSError) as exc:
             raise ValueError("看图需 OCP、NumPy、Pillow。已有可信 OCP 可指定 --ocp-dir 绝对父目录") from exc
-        return view86_render.render(raw, *angles)
+        if isinstance(raw,tuple):
+            import review87
+            output,measurements = review87.build(raw,angles,view86_render)
+        else:
+            measurements = [{}]
+            output = view86_render.render(raw,*angles,info=measurements[0])
+        for info in measurements:
+            if not info["coarsened"]:
+                continue
+            print(f"复杂曲面已粗化至 {info['angular_rad']:.2f} rad，"
+                  f"网格弦差目标 {info['linear_mm']:.3g} mm，"
+                  f"最大记录值 {info['max_deflection_mm']:.3g} mm，仅供观察，不能用于量测。", file=sys.stderr)
+        return output
     finally:
         sys.path[:] = paths
 
 
 def main(argv):
     p = argparse.ArgumentParser(prog="quick.py --view", allow_abbrev=False,
-        description="可信、自包含的单实体 STEP → PNG。仅看几何，不启动中望。需 OCP、NumPy、Pillow。")
+        description="可信、自包含的单实体 STEP → PNG 或交互式 HTML。复杂曲面最多粗化一次，仅供观察，不能用于量测。"
+                    "不启动中望。需 OCP、NumPy、Pillow。")
     p.add_argument("source", type=Path, help="单件 STEP（最多 8 MiB）或含 STEP 的单件作业目录")
-    p.add_argument("--out", type=Path, required=True, help="新的 PNG 文件，不覆盖")
+    p.add_argument("--out", type=Path, required=True, help="新的 .png 或 .html 文件，不覆盖")
+    p.add_argument("--before", type=Path, help="可选的旧版 STEP 或单件作业，HTML 内嵌前后两个网格")
     opt = p.add_mutually_exclusive_group()
     opt.add_argument("--back", action="store_true", help="从相反方向看")
     opt.add_argument("--angle", type=float, nargs=2, metavar=("方位角", "仰角"),
@@ -101,10 +115,15 @@ def main(argv):
     angles = args.angle or ((135, -34) if args.back else (-45, 34))
     require(all(map(math.isfinite, angles)) and abs(angles[1]) <= 90, "角度应为有限数，仰角限 ±90 度")
     out = args.out
-    require(out.suffix.casefold() == ".png" and ":" not in out.name and out.parent.is_dir() and _plain(out)
-            and not os.path.lexists(out), "请在已有目录下指定未使用的 .png 文件")
-    png = image(source(args.source), angles, args.ocp_dir)
+    web = out.suffix.casefold()==".html"
+    require((web or out.suffix.casefold()==".png") and ":" not in out.name and out.parent.is_dir() and _plain(out)
+            and not os.path.lexists(out), "请在已有目录下指定未使用的 .png 或 .html 文件")
+    require(web or not args.before, "--before 仅用于 HTML 改型对照")
+    new = source(args.source)
+    payload = ((source(args.before),new) if args.before else (new,)) if web else new
+    content = image(payload,angles,args.ocp_dir)
     with out.open("xb") as stream:
-        stream.write(png)
-    print(f"几何预览 | {out}")
+        stream.write(content)
+    label = "含两版网格" if args.before else "含显示网格" if web else ""
+    print(f"几何预览{label} | {out}")
     return 0

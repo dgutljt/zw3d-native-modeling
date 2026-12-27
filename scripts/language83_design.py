@@ -79,17 +79,23 @@ def _expand(doc, part):
     return [key + "改为" + value]
 
 
+def expand(doc, text: str) -> str:
+    """Use the same bracket aliases for a planned design and a verified job."""
+    if not ({"倾角", "耳孔直径"} <= doc["labels"].keys()
+            and re.search(r"倾角|耳孔|" + _MOUNT, text)):
+        return text
+    parts = cn.clauses(text)
+    result = [clause for part in parts for clause in _expand(doc, part)]
+    return text if result == parts else "，".join(result)
+
+
 def rewrite(root: Path, text: str) -> list[str] | None:
     if not re.search(r"倾角|耳孔|" + _MOUNT, text):
         return None
     doc, _, _, previous = design.load_previous(root)
-    if not {"倾角", "耳孔直径"} <= doc["labels"].keys():
+    words = expand(doc, text)
+    if words == text:
         return None
-    parts = cn.clauses(text)
-    result = [clause for part in parts for clause in _expand(doc, part)]
-    if result == parts:
-        return None
-    words = "，".join(result)
     # Re-evaluate linked formulas, including indirect movement through plate size.
     design.revise(doc, words, previous)
     return ["--next", str(root), "--say", words]

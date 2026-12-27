@@ -3,15 +3,26 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
 from importlib.util import find_spec
 
+import drawing_views as dv
 
 _HAS_PDF = find_spec("pymupdf") is not None or find_spec("fitz") is not None
-if _HAS_PDF:
-    import drawing_views as dv
+
+
+class TestIndex(unittest.TestCase):
+    def test_lookup_without_site_packages(self):
+        with tempfile.TemporaryDirectory() as folder:
+            data = dict(tables=[], records=[dict(id="P1T1", text="M12")])
+            (Path(folder)/"views.json").write_text(json.dumps(data), "utf-8")
+            out = subprocess.check_output([sys.executable, "-I", "-B", "-S", "-X", "utf8",
+                                           dv.__file__, "--from", folder, "--find", "M12"])
+            self.assertEqual(json.loads(out), {"hits": 1, "items": [["P1T1", "M12"]]})
 
 
 @unittest.skipUnless(_HAS_PDF, "PDF drawing tests require PyMuPDF")
@@ -20,7 +31,7 @@ class TestViews(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / "sample.pdf"
-        self.doc = dv.pdf.open()
+        self.doc = dv._pdf().open()
         self.addCleanup(self.doc.close)
         self.p = self.doc.new_page(width=640, height=400)
 
@@ -86,7 +97,7 @@ class TestViews(unittest.TestCase):
         for i in range(6):
             ang = math.radians(10+60*i)
             p.draw_circle((190+80*math.cos(ang),190-80*math.sin(ang)),6)
-        p.draw_oval(dv.pdf.Rect(360,200,420,310))
+        p.draw_oval(dv._pdf().Rect(360,200,420,310))
         result = self.read()
         self.assertEqual(len(result["circles"]),8)
         self.assertFalse(result["records"])

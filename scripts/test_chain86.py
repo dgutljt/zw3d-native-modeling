@@ -152,6 +152,32 @@ class Chain86Tests(unittest.TestCase):
         self.assertEqual(design.load_previous(seed.src)[2],1)
         self.assertIn("安装孔",chain86.summary(dest))
 
+    def test_final_only_from_scratch_keeps_editable_handoff(self):
+        argv = ["--do",SUPPORT,"--then",ROW,"--name","定位孔",
+                "--then","顶面 局部(0,6) D2盲孔深1","--name","工艺孔",
+                "--then","筋数改为4","--then","工艺孔深度改为2",
+                "--final-only","--out",str(self.job),"--step","--execute"]
+        calls = []
+        def build(specs,path,execute,**kw):
+            self.assertEqual(kw["step"],"none")
+            self.seed(path,specs[0],b"final base")
+        def append(args,req,*,replay):
+            ctx,item,final = replay
+            chain86.check_plan(item,geometry.resolve(req,plate()))
+            calls.append((args.name,req["depth"],args.step))
+            key = digest(args.part/"pack"/self.part)
+            self.materialize(args.out,key,ctx,args.say,req,args.name,item,args.part,final)
+        with patch.object(model_job,"build",side_effect=build) as built, \
+             patch.object(append85,"run",side_effect=append), patch("native.resolve_tools"), \
+             patch("native._session",object()),contextlib.redirect_stdout(StringIO()):
+            self.assertEqual(quick.main(argv),0)
+        self.assertEqual(built.call_count,1)
+        self.assertEqual(calls,[("定位孔",0.,False),("工艺孔",2.,True)])
+        self.export()
+        self.assertIn("深度2→3",self.run_text("工艺孔深度改为3"))
+        self.assertIn("直径3→3.5",self.run_text("定位孔孔径改为3.5"))
+        self.assertIn("4→3根",self.run_text("筋数改为3"))
+
     def test_final_only_rebuilds_once_and_replays_named_features(self):
         self.append()
         parent = self.job

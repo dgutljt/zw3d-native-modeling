@@ -65,6 +65,14 @@ class ClientTests(unittest.TestCase):
                 run.assert_called_with(command)
             self.assertEqual(run.call_count, len(client.HOSTS))
 
+    def test_portable_check_is_not_a_host_load_test(self):
+        with TemporaryDirectory() as home:
+            buf = StringIO()
+            with patch.object(Path, "home", return_value=Path(home)), \
+                 patch.object(Path, "cwd", return_value=Path(home)), redirect_stdout(buf):
+                self.assertEqual(client.main(["--host","workbuddy","--check","--require","offline"]),0)
+            self.assertIn("未确认客户端加载", buf.getvalue())
+
     def test_check_cannot_execute(self):
         with patch.object(quick, "main", side_effect=AssertionError), redirect_stderr(StringIO()):
             for argv in (["--host", "dsh", "--check", "--", "--execute"],

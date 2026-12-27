@@ -47,6 +47,13 @@ def _key(doc,name,previous):
     if name not in names:
         if name+"直径" in names:name+="直径"
         elif name+"厚度" in names:name+="厚度"
+        elif (names.get("圆盘直径")=="disk" and names.get("盘厚")=="t"
+              and name not in doc["parameters"]):
+            # Preserve explicitly bound names and restrict shorthand to compact disks.
+            aliases = {"外径":"圆盘直径","厚":"盘厚","厚度":"盘厚","中心孔径":"中心孔直径",
+                       "分度圆":"孔圈直径","分度圆直径":"孔圈直径"}
+            if aliases.get(name) in names:
+                name = aliases[name]
     return resolve_key(doc["parameters"],name,names)
 
 

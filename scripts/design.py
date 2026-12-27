@@ -79,6 +79,9 @@ def resolve(doc):
                     "须选正向孔组，孔或沉孔间距应足够")
             op["centers"]=xy
     for routes in doc.get("features",{}).values():_select(spec,routes)
+    if labels.get("轮廓厚度")=="profileT":
+        from profile87_outline import validate
+        validate(spec)
     return spec
 
 

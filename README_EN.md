@@ -6,7 +6,7 @@ Build parts from dimensional requests in Chinese, edit a group of holes on a STE
 
 ![Actual STEP geometry of a bracket, a lofted transition and a pilot flange](docs/examples.png)
 
-[Download the interactive examples](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v8.6.1/ZW3D-examples_v8.6.1.html). Open the file locally to orbit three real STEP meshes, switch between eight design states and copy their preview commands. No installation or network connection is needed to explore the examples.
+[Download the interactive examples](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v8.7/ZW3D-examples_v8.7.html). Open the file locally to orbit five STEP-derived parts, switch between fourteen design states and copy their preview commands. No installation or network connection is needed to explore the examples.
 
 ## Try a preview
 
@@ -39,7 +39,9 @@ The first command creates three separate revisions in one background session. Th
 
 Use [`--final-only`](references/batches86.md) for supported parameter changes when intermediate files are unnecessary. Use [`--live --brief`](references/live84.md) when each decision depends on the preceding result. An imported STEP file carries geometry, and recovery of an original feature tree is outside the scope of this project. Automatic assembly proposals require review.
 
-To inspect a trusted single-solid STEP file without opening CAD, use `--view part.stp --out part.png` after the client separator. This [optional renderer](references/view86.md) requires matching OCP, NumPy and Pillow packages. Add `--back` for the opposite view.
+To inspect a trusted single-solid STEP file without opening CAD, use `--view part.stp --out part.png` after the client separator. This [optional renderer](references/view86.md) requires matching OCP, NumPy and Pillow packages. Add `--back` for the opposite view. For a rotating local comparison, use `--view new.stp --before old.stp --out review.html`. The file includes both display meshes. Share it only with authorized recipients.
+
+[Planar profiles](references/profile87.md) support lines and three-point arcs in any specified workplane, through-holes, and through or blind slots. Use the [link plate and angled arm](examples/README.md) as starting points. Each profile must have one closed outer loop.
 
 ## Development
 

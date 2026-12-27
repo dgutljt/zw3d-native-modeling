@@ -41,7 +41,7 @@ def _disk(text):
 
 
 def create(text):
-    if re.match(r"零件[^;；\n]+[;；\n]\s*材料",text):
+    if re.match(r"零件[^;；\n]+[;；\n]\s*(?:材料|(?:闭合)?轮廓|平面原点)",text):
         return ["--compact",text]
     if re.search("入口|进口",text) and "出口" in text and "壁厚" in text:
         return ["--hybrid","--say",text]
@@ -80,6 +80,17 @@ def _locate(text):
 
 def _addition(text):
     return bool(re.search(r"倒角|圆角|长圆槽|长圆孔|矩形槽|矩形凸台|圆凸台|圆槽|环槽|环形槽|斜面|(?:沉孔|沉头)(?=\s*(?:[DdØΦφ]|直径)\d)|局部\s*[(（]|(?:顶面|底面|端面|平面|面上|面).*(?:均布|通孔|盲孔|镜像|阵列|开槽|凸台)",text))
+
+
+def _profile_job(root):
+    """A typed profile slot is a design parameter, not a recovered radial slot."""
+    path = root/"design.json"
+    if not path.is_file() or path.is_symlink() or path.stat().st_size > 4_000_000:
+        return False
+    from edit_plan import _read
+    doc = _read(path)[0]
+    labels = doc.get("labels") if isinstance(doc,dict) else None
+    return isinstance(labels,dict) and labels.get("轮廓厚度")=="profileT"
 
 
 def select(job,text,opts):
@@ -150,7 +161,8 @@ def route(argv):
     if attached and a.name is None:
         if (root/"module.json").is_file() or (root/"design.json").is_file():
             if "--step" in options:options.remove("--step")
-        if (root/"input.json").is_file() and not (root/"module.json").exists() and re.search("槽的?深",text):
+        if ((root/"input.json").is_file() and not (root/"module.json").exists()
+                and re.search("槽的?深",text) and not _profile_job(root)):
             return ["--derived-seat",str(root),text,*options]
         return ["--next",str(root),"--say",text,*options]
     if a.name is not None:

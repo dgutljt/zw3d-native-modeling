@@ -15,8 +15,9 @@ HOSTS = ("codex", "workbuddy", "dsh")
 PIN = "local-tools.json"
 MANIFEST = Path(__file__).absolute().with_name("runtime-files.txt")
 # Update only when reviewing a new release. SHA-256 over sorted "digest  relative/path\n".
-CURRENT = "18ab9f312d6bea6b657ff4d404a648ea60a622dd693ae1f50d44ce6e94cb7f08"
-KNOWN = {CURRENT: "V8.6.1",
+CURRENT = "f675cfccdb438a0bddde84c3463ba3e4d031ff65ed5f07760d439bc01c96583e"
+KNOWN = {CURRENT: "V8.7",
+         "18ab9f312d6bea6b657ff4d404a648ea60a622dd693ae1f50d44ce6e94cb7f08": "V8.6.1",
          "d9afb2bca986cc5992df11e21b7100dbee7a5a5dd9c7a6442f821e566fe3685a": "V8.6",
          "fad672d88059e7b9db49898ae1d59020aec12e19c1273e2c3cd62399838a47b5": "V5"}
 DIRS = {"scripts", "assets", "agents", "references"}

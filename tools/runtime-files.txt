@@ -136,6 +136,7 @@ references/modeling.md
 references/modules82.md
 references/pair.md
 references/path83.md
+references/profile87.md
 references/quick.md
 references/reducer.md
 references/rename.md
@@ -170,6 +171,7 @@ scripts/client.py
 scripts/client_config.py
 scripts/compact_model.py
 scripts/compare_resume84.py
+scripts/compose87.py
 scripts/config82.py
 scripts/continuity.py
 scripts/d3d.py
@@ -236,6 +238,8 @@ scripts/patterns.py
 scripts/pinion.py
 scripts/plain_cn.py
 scripts/plate_cn.py
+scripts/profile87.py
+scripts/profile87_outline.py
 scripts/profile_edges.py
 scripts/quick.py
 scripts/quick_batch.py
@@ -250,6 +254,7 @@ scripts/rename.py
 scripts/replies86.py
 scripts/resume84.py
 scripts/resume_state84.py
+scripts/review87.py
 scripts/review_drawing.py
 scripts/runtime83.py
 scripts/runtime_check.py

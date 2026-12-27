@@ -7,13 +7,13 @@
 
 ![中望原生建模导出的三个示例。斜耳支座、偏置方圆过渡件和带端面环槽的止口盘](docs/examples.png)
 
-**[下载可旋转的三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v8.6.1/ZW3D-examples_v8.6.1.html)**　保存到本地后用浏览器打开。对比三个零件的八个状态，旋转、缩放，复制对应的建模指令。无需联网或安装 CAD。几何来自实际导出的 STEP。也可按[示例](examples/README.md)从头复现。
+**[下载可旋转的三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v8.7/ZW3D-examples_v8.7.html)**　保存到本地后用浏览器打开。对比五个零件的十四个状态，旋转、缩放，复制对应的建模指令。无需联网或安装 CAD。几何来自实际导出的 STEP。也可按[示例](examples/README.md)从头复现。
 
-> **V8.6.1** · 例如先做一个斜耳支座，在底面排三个孔，在斜面上打一个盲孔。再说“倾角改为 24 度，筋数改为 4，安装槽位置不动”。程序对着新模型重新找面和孔，之后还可以单独改盲孔深度。
+> **V8.7** · 新增[直线与圆弧轮廓](references/profile87.md)。可在倾斜平面画弯臂，连续改孔径、板厚和槽长。也能把建支座、排孔、改斜耳和加深盲孔合成[一次末版建模](references/batches86.md)，保留两组孔名供以后续改。
 
 ## 先试一条指令
 
-1. 从 [Releases](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) 下载 `zw3d-native-modeling_v8.6.1.zip` 和同名 `.sha256`。可用 PowerShell 的 `Get-FileHash` 对照校验值。把 ZIP 解压到新目录，进入包含 `SKILL.md` 和 `scripts` 的那一层。使用源码时直接进入仓库根目录。
+1. 从 [Releases](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) 下载 `zw3d-native-modeling_v8.7.zip` 和同名 `.sha256`。可用 PowerShell 的 `Get-FileHash` 对照校验值。把 ZIP 解压到新目录，进入包含 `SKILL.md` 和 `scripts` 的那一层。使用源码时直接进入仓库根目录。
 2. 准备可信的 64 位 Python 3.11+。把下面的解释器路径改成本机实际值。基础预览只用标准库，无需安装中望或编译器。
 3. 在 PowerShell 运行以下命令。`--host` 可换成 `workbuddy` 或 `dsh`，不传时自动识别。客户端参数放在 `--` 前，建模参数放在后面。
 
@@ -69,16 +69,20 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 
 ## 看一眼建模结果
 
-有 OCP、NumPy 和 Pillow 的环境可以直接从 STEP 生成 [PNG 预览](references/view86.md)，无需再启动中望。用 `--back` 看背面，或用 `--angle 0 90` 看顶面。
+有 OCP、NumPy 和 Pillow 的环境可以直接从 STEP 生成 [PNG 或可旋转的离线 HTML](references/view86.md)，无需再启动中望。用 `--back` 看背面，或用 `--angle 0 90` 看顶面。
 
 ~~~powershell
 & $Py -I -B -X utf8 $entry -- --view .\盘A --out .\止口盘.png
+& $Py -I -B -X utf8 $entry -- --view .\盘A --out .\止口盘.html
 ~~~
+
+对比两版时加 `--before 旧作业目录`，保持同一视角切换。HTML 内嵌几何数据，只分享给有权查看模型的人。
 
 ## 选一个适合的入口
 
 | 当前需要 | 入口 |
 |---|---|
+| 沿直线和圆弧画连杆、斜面弯臂 | [中文轮廓、通孔与长圆槽](references/profile87.md) |
 | 已知多步，或只想建最后一版 | [`--then` 和 `--final-only`](references/batches86.md) |
 | 做一步看一步，少传重复内容 | [`--live --brief`](references/brief85.md) · [查结构和逐句续改](references/live84.md) |
 | 选中一组孔，命名后继续改 | [几何选改](references/select84.md) · [中文短句](references/do85.md) |
@@ -99,7 +103,7 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 ~~~powershell
 & $Py -I -B -X utf8 .\tools\offline_ci.py
 & $Py -I -B -X utf8 .\tools\package_skill.py --audit
-& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v8.6.1.zip
+& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v8.7.zip
 ~~~
 
 打包只收录[清单](tools/runtime-files.txt)中的运行文件，另写 SHA-256。请勿提交工具配置、SDK、插件、私有模型或日志。详见[隐私与问题反馈](PRIVACY.md)和[发布范围](NOTICE.md)。

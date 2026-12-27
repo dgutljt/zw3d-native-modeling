@@ -56,10 +56,22 @@ def _addition(text):
     return True
 
 
+def _disk_change(profile, current, text, root=None):
+    import drive83 as drive
+    from language83_drive import assignments, _LABELS
+    prefix = "hub" if profile == "compact" else "pilot"
+    labels = dict(_LABELS, 止口直径=prefix+"D", 止口高度=prefix+"H")
+    params = drive.drivers(current)
+    doc = dict(model={"name": drive.filename(profile)}, parameters=params,
+               labels={s:k for s,k in labels.items() if k in params})
+    patch = assignments(root, doc, current, text)
+    fields = drive.parse([patch[patch.index("--set")+1]],profile)
+    return drive.validate({**current, **fields},profile)
+
+
 def _disk(first, following, root, options, final):
     """Compose relative changes in memory. Only explicit --final-only can skip models."""
     import drive83 as drive
-    from language83_drive import assignments, _LABELS
     if root:
         profile, original, _, _ = drive.previous(root)
         current = original.copy()
@@ -70,15 +82,8 @@ def _disk(first, following, root, options, final):
         current = drive.DEFAULTS[profile].copy()
         changes = following
     for step,text in enumerate(changes, 1 if root else 2):
-        prefix = "hub" if profile == "compact" else "pilot"
-        labels = dict(_LABELS, 止口直径=prefix+"D", 止口高度=prefix+"H")
-        params = drive.drivers(current)
-        doc = dict(model={"name": drive.filename(profile)}, parameters=params,
-                   labels={s:k for s,k in labels.items() if k in params})
         try:
-            patch = assignments(root, doc, current, text)
-            fields = drive.parse([patch[patch.index("--set")+1]],profile)
-            current = drive.validate({**current, **fields},profile)
+            current = _disk_change(profile,current,text,root)
         except ValueError as exc:
             raise ValueError(f"第 {step} 步，{exc}") from exc
     diff = {k:v for k,v in current.items() if original.get(k)!=v}
@@ -126,7 +131,7 @@ def _bindings(args):
     from select84 import selection_name
     from select84_names import HOLE_ROLES
     from geometry85 import parse
-    require(not args.final_only, "命名需要逐轮保存，请去掉 --final-only")
+    require(not args.final_only or not (args.on or args.next), "已有作业新增命名请去掉 --final-only")
     bound = {}
     for index, flag, value in args.names:
         if flag == "--then-name":
@@ -169,7 +174,7 @@ def _parse(argv):
     require(1<=len(args.then)<=15 and all(v.strip() and "--" not in v and v.isprintable()
             and len(v)<=512 for v in args.then), "每批 1 至 15 条简短后续操作")
     require(not args.execute or args.out,"执行请指定 --out 新目录")
-    if args.names:
+    if args.names or args.final_only:
         flags = [v.partition("=")[0] for v in argv]
         require(flags.count("--do")==1 and flags.index("--do")<flags.index("--then"),
                 "批次请先给一个 --do，再按顺序使用 --then")
@@ -206,6 +211,49 @@ def _final(args, first, options):
     return series82.main(cmd + ["--final-only", "--step", export] + [a for a in options if a!="--step"])
 
 
+def _compact_prefix(args, initial, prefix):
+    """Only validate known single-part revisions before the first measured edit."""
+    import compact_model
+    import design
+    import language83_design
+    import model_job
+    specs,doc = compact_model._compile(initial)
+    if not doc:
+        return False
+    model_job.plan(specs)
+    previous, touched = {}, {}
+    done = 1
+    for step, raw in enumerate(prefix,2):
+        text = raw.strip().rstrip("。")
+        # These go to --index or measured seat recovery, not to design.revise.
+        if (text in ("查看上轮","查结构","看结构","索引")
+                or (re.search("槽的?深",text) and doc["labels"].get("轮廓厚度")!="profileT")):
+            break
+        try:
+            words = language83_design.expand(doc,text)
+            new,_,spec,changes,_ = design.revise(doc,words,previous)
+            require(changes,"尺寸未变，逐轮保存需要实际改动")
+            model_job.plan([spec])
+        except ValueError as exc:
+            raise ValueError(f"第 {step} 步，{exc}") from exc
+        previous = {k:[doc["parameters"][k],v] for k,v in changes.items()}
+        touched.update(changes)
+        doc, done = new, step
+    if args.execute or done==1:
+        return False
+    detail = compact_model.disk_summary(doc)
+    if not detail:
+        detail = "、".join(f"{design.cn.label(doc,k)}{v:.12g}{design.cn.unit(doc,k)}"
+                          for k,v in list(touched.items())[:4])
+        if len(touched)>4:
+            detail += f"等{len(touched)}项"
+    remaining = len(args.then)+1-done
+    header = (f"前 {done} 步参数已预检，余下 {remaining} 步待实测定位{_summary(args.names)}"
+              if remaining else f"预览 {done} 步，分别保存，末版")
+    print(f"{header} | {specs[0]['name']} {detail}")
+    return True
+
+
 def _preview_prefix(args):
     """Check certain dimensions even before a later step needs measured geometry.
 
@@ -216,7 +264,7 @@ def _preview_prefix(args):
         return False
     import do85
     first = do85.create(args.do.strip().rstrip("。"))
-    if first[0] not in ("--parametric", "--hybrid"):
+    if first[0] not in ("--parametric", "--hybrid", "--compact"):
         return False
     prefix = []
     for step, text in enumerate(args.then,2):
@@ -225,6 +273,8 @@ def _preview_prefix(args):
         prefix.append(text)
     if not prefix:
         return False
+    if first[0]=="--compact":
+        return _compact_prefix(args,first[1],prefix)
     full = len(prefix)==len(args.then)
     buf = StringIO()
     with redirect_stdout(buf):
@@ -258,9 +308,12 @@ def sequence(argv):
     if args.step:
         options += ["--step"]
     if args.final_only:
-        require(not any(_addition(p) for p in ([args.do] if args.next else []) + args.then),
-                "追加特征需按实测几何定位，请去掉 --final-only 逐轮保存")
         first=do85.create(args.do.strip().rstrip("。")) if not args.next and not args.on else []
+        if any(_addition(p) for p in ([args.do] if args.next else []) + args.then):
+            require(first and first[0] in ("--compact","--parametric"),
+                    "此类追加需逐轮定位，请去掉 --final-only")
+            from compose87 import create
+            return create(args,first,options)
         return _final(args,first,options)
     if _preview_prefix(args):
         return 0

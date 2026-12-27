@@ -296,9 +296,13 @@ def _compile(text):
         require(len(clauses)==1,"系列轴套单独成批，不能附加其他工序")
         return _sleeves(name[1],material,clauses[0]),None
     part = _Part(name[1],material)
-    part.base(clauses[0])
-    for clause in clauses[1:]:
-        part.feature(clause)
+    if clauses[0].startswith(("轮廓","闭合轮廓","平面原点")):
+        from profile87 import build
+        build(part,clauses)
+    else:
+        part.base(clauses[0])
+        for clause in clauses[1:]:
+            part.feature(clause)
     doc = part.finish()
     return [design.resolve(doc)],doc
 
@@ -308,6 +312,23 @@ def compile_text(text):
     specs,_ = _compile(text)
     model_job.plan(specs)
     return specs
+
+
+def disk_summary(doc):
+    """Echo parsed dimensions so a short preview distinguishes different parts."""
+    if not doc or doc["labels"].get("圆盘直径") != "disk":
+        return ""
+    p = doc["parameters"]
+    dims = [f"外径Ø{p['disk']:.12g}", f"盘厚{p['t']:.12g}"]
+    if "hole" in p:
+        dims.append(f"中心孔Ø{p['hole']:.12g}")
+    if "boss" in p:
+        dims.append(f"凸台Ø{p['boss']:.12g}×{p['lift']:.12g}")
+    if "pcd" in p:
+        dims.append(f"PCD{p['pcd']:.12g} {p['n']:g}×Ø{p['drill']:.12g}")
+    if "cb" in p:
+        dims.append(f"沉孔Ø{p['cb']:.12g}深{p['depth']:.12g}")
+    return "，".join(dims)
 
 
 def main(argv=None):
@@ -325,6 +346,15 @@ def main(argv=None):
     title = jobs[0]["name"] if doc else jobs[0]["name"]+" 至 "+jobs[-1]["name"]
     line = f"{title}  {len(jobs)} 件，共 {sum(len(j['steps']) for j in jobs)} 步"
     if not args.execute:
+        dimensions = disk_summary(doc)
+        if dimensions:
+            line += "；" + dimensions
+        if doc and doc["labels"].get("轮廓厚度")=="profileT":
+            base,*cuts=specs[0]["operations"]
+            n=sum(len(p)==4 for p in base["points"])
+            holes=sum(len(op.get("centers",())) for op in cuts)
+            slots=sum(op["kind"]=="plane_extrude" for op in cuts)
+            line+=f"；厚{base['length']:g}，{len(base['points'])}边含{n}弧，{holes}孔{slots}槽"
         print("预览  "+line)
         return 0
     display = args.out or Path(time.strftime("zw_%Y%m%d_%H%M%S"))

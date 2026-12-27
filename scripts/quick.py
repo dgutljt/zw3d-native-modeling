@@ -193,15 +193,15 @@ def run_native(items, args, run):
     return result
 
 
-GUIDE = """以下命令接在 client.py -- 或 quick.py 后。默认预览，前置 --brief 可缩短回执。
-新建  --do "外径120的法兰盘，厚18，中心孔40"
-追加  --on 单件.stp --do "顶面 局部(18,0) D5通孔" --name 定位孔
-续改  --next 上轮 --do "定位孔孔径改为5.5"
-连改  --do "新建原生止口盘" --then "中心孔改为34"
-混合  --hybrid --say "入口160×100，出口直径90，长180，壁厚3"
-看图  --view 单件.stp --out 预览.png
-保留完整作业目录。查结构用 --index 上轮，混合接头用 --next 上轮。
-详见 --do -h、--append -h、--hybrid -h。"""
+GUIDE = """接 client.py --，默认预览。
+新建 --do "外径120的法兰盘，厚18，中心孔40"
+追加 --on 单件.stp --do "顶面 局部(18,0) D5通孔" --name 定位孔
+续改 --next 上轮 --do "定位孔孔径改为5.5"
+连改 --do "新建原生止口盘" --then "中心孔改为34" --final-only
+混合 --hybrid --say "入口160×100，出口直径90，长180，壁厚3"
+轮廓 --do "零件吊板;轮廓厚8 (0,0)(60,0)(60,24)弧经(30,54)至(0,24)闭合"
+看图 --view 新作业 --before 旧作业 --out 对照.html
+查参 --index 上轮，追加语法 --append -h"""
 
 
 def main(argv=None):

@@ -127,6 +127,17 @@ class ReleaseTests(unittest.TestCase):
                 self.assertIn("轴套", preview)
                 self.assertIn("42", preview)
                 self.assertEqual(list(cwd.iterdir()), [])
+        link = run("codex","--","--brief","--do",
+                   "零件吊板;轮廓厚8 (0,0)(60,0)(60,24)弧经(30,54)至(0,24)闭合",
+                   "--then","厚度改为12","--final-only")
+        self.assertIn("仅建末版",link)
+        flange = run("workbuddy","--","--brief","--do","新建原生止口盘",
+                     "--then","盘厚加2，六孔改八孔，沉孔跟随",
+                     "--then","顶面 以D32孔为中心 环槽外径46内径38深2","--final-only")
+        self.assertIn("1 个基版和 1 项追加",flange)
+        self.assertIn("--before",run("dsh","--","--view","-h"))
+        self.assertTrue((root / "scripts/review87.py").is_file())
+        self.assertFalse(list(cwd.iterdir()))
         self.assertEqual(sorted(f.relative_to(self.work).as_posix() for f in root.rglob("*") if f.is_file()),
                          names)
         self.assertEqual(pkg.build(root), data)

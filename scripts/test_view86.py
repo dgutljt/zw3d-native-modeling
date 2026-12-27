@@ -1,11 +1,12 @@
 """No CAD, optional packages or real geometry required for these entry tests."""
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 import hashlib
 from io import StringIO
 import json
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -58,6 +59,53 @@ class View86Tests(TestCase):
         with self.assertRaisesRegex(ValueError, "批次"):
             view86.source(self.root)
 
+    def test_html_selects_one_or_pairs_old_then_new(self):
+        old = self.root/"old.stp"
+        before = RAW.replace(b"'A'", b"'B'")
+        old.write_bytes(before)
+        with patch("view86.image", side_effect=AssertionError):
+            with self.assertRaisesRegex(ValueError, "HTML"):
+                self.call(self.job, "--before", str(old))
+        self.out = self.root/"compare.html"
+        with patch("view86.image", return_value=b"html") as render:
+            self.assertEqual(self.call(self.job, "--before", str(old)), 0)
+            render.assert_called_once_with((before,RAW), (-45,34), None)
+            self.assertEqual(self.out.read_bytes(), b"html")
+            self.out = self.root/"one.html"
+            self.assertEqual(self.call(self.part), 0)
+            render.assert_called_with((RAW,), (-45,34), None)
+        self.out = self.root/"missing.html"
+        with patch("view86.image", side_effect=AssertionError):
+            self.part.write_bytes(RAW+b" ")
+            with self.assertRaisesRegex(ValueError, "摘要"):
+                self.call(old, "--before", str(self.job))
+        self.assertFalse(self.out.exists())
+
+    def test_portable_html_minimal_mesh_and_shared_frame(self):
+        try:
+            import numpy as np
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Requires optional preview dependencies")
+        from base64 import b64decode
+        import review87
+        def mesh(raw, info, extents):
+            info.update(extent=[2, 1, .5])
+            return (np.array([[0.,0,0],[2.,0,0],[0.,1,0]])+[int(raw),0,0],
+                    np.array([[0.,0,1]]*3), np.array([[0,1,2]]))
+        r = SimpleNamespace(_mesh=mesh, _raster=lambda *a:(None,None),
+                            _shade=lambda *a: Image.new("RGB",(4,4)))
+        html, _ = review87.build((b"0",b"3"),(-45,34),r)
+        self.assertNotIn(b"__MODEL__",html)
+        self.assertIn(b"Content-Security-Policy",html)
+        self.assertNotIn(b"<script src",html)
+        doc = json.JSONDecoder().raw_decode(html.split(b"const data=",1)[1].decode())[0]
+        xyz = [np.frombuffer(b64decode(p["v"]),"<i2").reshape(-1,3) for p in doc["items"]]
+        self.assertLess(xyz[0][:,0].max(),xyz[1][:,0].min())
+        self.assertEqual(doc["items"][0]["extent"],[2,1,.5])
+        with self.assertRaisesRegex(ValueError, "相距过远"):
+            review87.build((b"0",b"9999"), (0,0), r)
+
     def test_never_overwrite_or_write_partial(self):
         def raced(*args):
             self.out.write_bytes(b"keep")
@@ -89,6 +137,43 @@ class View86Tests(TestCase):
             self.call(self.part, "--ocp-dir", "OCP")
         self.assertEqual(before, sys.path)
         self.assertFalse(self.out.exists())
+
+    def test_coarse_notice_only_on_retry(self):
+        for retry in (False, True):
+            def render(raw, az, el, info):
+                info.update(coarsened=retry, angular_rad=.23, linear_mm=.11, max_deflection_mm=.14)
+                return b"png"
+            with patch.dict(sys.modules, view86_render=SimpleNamespace(render=render)), redirect_stderr(StringIO()) as log:
+                self.assertEqual(view86.image(RAW, (20, 10), None), b"png")
+            if retry:
+                self.assertRegex(log.getvalue(), r"0\.23 rad.*0\.11 mm.*0\.14 mm.*不能用于量测")
+            else:
+                self.assertEqual(log.getvalue(), "")
+
+    def test_optional_real_mesh_retries_only_on_overflow(self):
+        try:
+            import view86_render as renderer
+            from OCP.BRepPrimAPI import BRepPrimAPI_MakeCylinder
+        except ImportError:
+            self.skipTest("Requires optional preview dependencies")
+
+        def mesh():
+            info = {}
+            faces = renderer._meshed_faces(BRepPrimAPI_MakeCylinder(1., 10.).Shape(), .02, info)
+            self.assertEqual(len(faces), 3)
+            self.assertEqual(info["linear_mm"], .02)
+            return info, sum(t.NbTriangles() for _, _, t in faces), sum(t.NbNodes() for _, _, t in faces)
+
+        info, triangles, nodes = mesh()
+        self.assertFalse(info["coarsened"])
+        for limit, total in (("MAX_TRIANGLES", triangles), ("MAX_NODES", nodes)):
+            with patch.object(renderer, limit, total-1):
+                reduced, nt, nv = mesh()
+                self.assertTrue(reduced["coarsened"])
+                self.assertLess(nt, triangles)
+                self.assertLess(nv, nodes)
+            with patch.object(renderer, limit, 1), self.assertRaisesRegex(ValueError, "曲面过于复杂"):
+                mesh()
 
     def test_external_assembly_size_and_angle_rejected_before_import(self):
         with patch("view86.image", side_effect=AssertionError):

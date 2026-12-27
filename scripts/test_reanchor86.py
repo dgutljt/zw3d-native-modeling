@@ -63,6 +63,13 @@ class ReanchorTests(TestCase):
         self.assertEqual((req["width"],req["length"],req["depth"]),(46,38,2))
         confirm(r,r["frame"])
 
+    def test_new_jobs_and_known_86_handoffs(self):
+        for source in ("V8.6", "V8.6.1", "V8.7"):
+            self.assertTrue(compatible(source, "V8.7", "append", True))
+        self.assertFalse(compatible("V8.7", "V8.6.1", "design"))
+        self.assertFalse(compatible("V8.6.2", "V8.7", "design"))
+        self.assertFalse(compatible("V8.5", "V8.7", "append", True))
+
     def test_known_handoffs_only(self):
         self.assertTrue(compatible("V8.6","V8.6.1","append",True))
         self.assertTrue(compatible("V8.5","V8.6.1","design"))

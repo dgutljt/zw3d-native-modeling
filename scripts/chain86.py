@@ -247,9 +247,11 @@ def check_plan(item, plan):
     if not item:
         return
     import reanchor86
-    prior, frame = item["frame"], plan["frame"]
+    frame = plan["frame"]
+    # New final-only steps have a design direction but no previous measured frame.
+    normal = item["_direction"] if "_direction" in item else item["frame"]["normal"]
     reanchor86.confirm(item,frame)
-    require(_frame(frame) and sum(a*b for a, b in zip(prior["normal"], frame["normal"])) > .0,
+    require(_frame(frame) and sum(a*b for a, b in zip(normal, frame["normal"])) > .0,
             "支持面方向已反转或无法确认，请重新选择基准")
     req = item["request"]
     expected = req.get("count") or (2 if req.get("mirror") else item["count"])
@@ -554,7 +556,6 @@ def _combine(items, following):
 
 
 def revise(root, text, options, *, following=()):
-    import append85
     job = Bundle(root)
     job.inspect()
     root = job.root
@@ -593,6 +594,15 @@ def revise(root, text, options, *, following=()):
     dest = requested.absolute()
     require(not os.path.lexists(dest) and dest.resolve() == dest and dest.name.casefold() != "pack"
             and not dest.is_relative_to(root), "请选择原作业外的普通新目录")
+    _build_chain(dest,items,options,change,seed=seed,revision=record["revision"],
+                 prefix=prefix,skipped=skipped)
+    print(f"{job.name} {line}，已重开 | {requested/'pack'}")
+    return 0
+
+
+def _build_chain(dest, items, options, change, *, seed=None, revision=0, prefix=None, skipped=0):
+    """Shared execution path for checked replays and new final-only designs."""
+    import append85
     hist = dest / "_replay"
     count = len(items) - skipped + int(bool(change))
     import native
@@ -604,7 +614,7 @@ def revise(root, text, options, *, following=()):
             change(hist / "b")
             seed = Seed(hist / "b")
         path = prefix or seed.src
-        ctx = seed, dict(format=1, revision=record["revision"], seed=seed.info, items=items[:skipped])
+        ctx = seed, dict(format=1, revision=revision, seed=seed.info, items=items[:skipped])
         for num, step in enumerate(items[skipped:], skipped+1):
             final = num == len(items)
             out = dest if final else hist / str(num)
@@ -617,5 +627,3 @@ def revise(root, text, options, *, following=()):
             path = out
     final_job = Bundle(dest)
     final_job.inspect()
-    print(f"{job.name} {line}，已重开 | {requested/'pack'}")
-    return 0

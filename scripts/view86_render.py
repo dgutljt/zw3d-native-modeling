@@ -6,6 +6,7 @@ from OCP.BRep import BRep_Tool
 from OCP.BRepBndLib import BRepBndLib
 from OCP.BRepLib import BRepLib_ToolTriangulatedShape
 from OCP.BRepMesh import BRepMesh_IncrementalMesh
+from OCP.BRepTools import BRepTools
 from OCP.Bnd import Bnd_Box
 from OCP.IFSelect import IFSelect_RetDone
 from OCP.STEPControl import STEPControl_Reader
@@ -19,9 +20,41 @@ from PIL import Image, ImageFilter
 from assembly import require
 
 WIDTH, HEIGHT = 1280, 1024
+MAX_TRIANGLES, MAX_NODES = 180_000, 240_000
 
 
-def _mesh(raw):
+def _meshed_faces(shape, linear_mm, info=None):
+    """Count before expanding vertices. Retry only on budget overflow, once."""
+    for retry, angle in enumerate((.13, .23)):
+        if retry:
+            # OCC otherwise reuses the finer triangulations even on a coarser request.
+            BRepTools.Clean_s(shape)
+        mesh = BRepMesh_IncrementalMesh(shape, linear_mm, False, angle, False)
+        require(mesh.IsDone(), "STEP 曲面离散失败")
+        faces = []
+        triangles = nodes = 0
+        it = TopExp_Explorer(shape, TopAbs_FACE)
+        while it.More():
+            face, loc = TopoDS.Face_s(it.Current()), TopLoc_Location()
+            t = BRep_Tool.Triangulation_s(face, loc)
+            require(t is not None and t.NbTriangles(), "存在无法预览的面")
+            triangles += t.NbTriangles()
+            nodes += t.NbNodes()
+            if triangles > MAX_TRIANGLES or nodes > MAX_NODES:
+                break
+            faces.append((face, loc, t))
+            it.Next()
+        else:
+            require(faces, "没有可预览的面")
+            if info is not None:
+                info.update(coarsened=bool(retry), angular_rad=angle, linear_mm=linear_mm,
+                            max_deflection_mm=max(t.Deflection() for _, _, t in faces))
+            return faces
+        faces.clear()
+    raise ValueError("曲面过于复杂，降低角度精度后仍超出预览预算，请选较小的单件")
+
+
+def _mesh(raw, info=None, *, extents=False):
     reader = STEPControl_Reader()
     require(reader.ReadStream("part.stp", BytesIO(raw)) == IFSelect_RetDone
             and reader.NbRootsForTransfer() == 1 and reader.TransferRoots() == reader.NbShapes() == 1,
@@ -36,17 +69,16 @@ def _mesh(raw):
     box = bounds.Get()
     span = math.dist(box[:3], box[3:])
     require(math.isfinite(span) and span > 0, "几何尺寸无效")
-    mesh = BRepMesh_IncrementalMesh(shape, span/5200, False, .13, False)
-    require(mesh.IsDone(), "STEP 曲面离散失败")
+    if extents and info is not None:
+        # The mesh may miss circular extrema. Use the imported shape for the readout.
+        exact = Bnd_Box()
+        BRepBndLib.AddOptimal_s(shape, exact, False, False)
+        limits = exact.Get()
+        lengths = [limits[i+3]-limits[i] for i in range(3)]
+        require(all(math.isfinite(v) and v > 0 for v in lengths), "包围盒无效")
+        info["extent"] = lengths
     vertices, normals, triangles = [], [], []
-    it = TopExp_Explorer(shape, TopAbs_FACE)
-    while it.More():
-        face = TopoDS.Face_s(it.Current())
-        loc = TopLoc_Location()
-        t = BRep_Tool.Triangulation_s(face, loc)
-        require(t is not None and t.NbTriangles(), "存在无法预览的面")
-        require(len(triangles)+t.NbTriangles() <= 180_000 and len(vertices)+t.NbNodes() <= 240_000,
-                "曲面过于复杂，请选较小的单件")
+    for face, loc, t in _meshed_faces(shape, span/5200, info):
         BRepLib_ToolTriangulatedShape.ComputeNormals_s(face, t)
         offset = len(vertices)-1
         triangles.extend(tuple(k+offset for k in t.Triangle(i).Get()) for i in range(1,t.NbTriangles()+1))
@@ -59,8 +91,6 @@ def _mesh(raw):
                 normal.Transform(tr)
             vertices.append(pos.Coord())
             normals.append((normal.Reversed() if rev else normal).Coord())
-        it.Next()
-    require(triangles, "没有可预览的面")
     return np.asarray(vertices), np.asarray(normals), np.asarray(triangles)
 
 
@@ -148,8 +178,8 @@ def _shade(z, n):
     return Image.fromarray(rgb).resize((960,768), Image.Resampling.LANCZOS)
 
 
-def render(raw, azimuth, elevation):
-    z, n = _raster(*_mesh(raw), azimuth, elevation)
+def render(raw, azimuth, elevation, info=None):
+    z, n = _raster(*_mesh(raw, info), azimuth, elevation)
     buf = BytesIO()
     _shade(z,n).save(buf, "PNG")
     return buf.getvalue()
