@@ -145,6 +145,11 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("外半径22mm",run("workbuddy","--","--brief","--do",link,
                                      "--then","孔2外半径改为22，孔位不变"))
         self.assertTrue((root/"scripts/lean89.py").is_file())
+        canvas = (root / "assets/plate.html").read_text("utf-8")
+        self.assertIn("三维预览",canvas)
+        self.assertIn("connect-src 'none'",canvas)
+        self.assertFalse(any(token in canvas for token in ("https:", "fetch(", "XMLHttpRequest", "innerHTML", "<script src")))
+        self.assertFalse(pkg.eligible("assets/unreviewed.html"))
         self.assertFalse(list(cwd.iterdir()))
         gen = [sys.executable, "-I", "-B", "-S", "-X", "utf8",
                str(root / "scripts/make_rocker.py"), "rocker.dxf"]
@@ -182,6 +187,9 @@ class ReleaseTests(unittest.TestCase):
         run("workbuddy","--","--do",'原生参数板168×120×14，四角R12，居中孔阵4列4行，孔距42×28，D10，中心孔D30，定位孔(70,0)D8，材料Q235，命名联动孔板',
             "--then",'中心孔直径改为32，孔2右移3，孔阵孔径加2，孔距不变',"--sketch","mixed.html")
         self.assertIn("孔阵孔径",(cwd/"mixed.html").read_text("utf-8"))
+        run("dsh","--","--do","原生参数板140×100×12，长圆通槽(-16,12)总长44宽10沿X",
+            "--then","槽移到(15,-13)，槽长改为50，槽宽改为12","--sketch","slot.html")
+        self.assertIn("槽中心X",(cwd/"slot.html").read_text("utf-8"))
         run("dsh","--","--dxf","panel.dxf","--thickness","14","--outline-layer","OUTLINE",
             "--holes-layer","HOLES","--window-layer","WINDOWS","--pocket-layer","POCKETS",
             "--pocket-depth","4","--then","窗1右移2，腔2左移2","--sketch","drag.html")

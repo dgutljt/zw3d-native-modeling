@@ -92,6 +92,10 @@ class ReanchorTests(TestCase):
         for source in ("V8.6","V8.6.1","V8.7","V8.8","V8.9","V9.0","V9.1"):
             self.assertTrue(compatible(source,"V9.1","design"))
             self.assertEqual(compatible(source,"V9.1","plate90"),source in ("V9.0","V9.1"))
+            self.assertTrue(compatible(source,"V9.2","design"))
+            self.assertEqual(compatible(source,"V9.2","plate90"),source in ("V9.0","V9.1"))
+        self.assertTrue(compatible("V9.2","V9.2","plate90"))
+        self.assertFalse(compatible("V9.2","V9.1","plate90"))
         self.assertFalse(compatible("V9.1","V9.0","plate90"))
         self.assertFalse(compatible("V9.1","V9.0","design"))
         self.assertFalse(compatible("V9.0.1","V9.1","design"))

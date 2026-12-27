@@ -121,7 +121,7 @@ static int plateDepth90() {
     return 0;
 }
 
-#if PLATE90_HOLES > 0
+#if PLATE90_HOLES > 0 || defined(PLATE92_SLOT)
 static int plateBindDiameter90(szwEntityHandle& dim,double diameter,const char* key) {
     int id=0;
     CHECK(ZwEntityIdGet(1,&dim,&id));
@@ -130,14 +130,14 @@ static int plateBindDiameter90(szwEntityHandle& dim,double diameter,const char* 
     const bool radial=fabs(current.Value-diameter/2)<1e-6;
     if(!radial && fabs(current.Value-diameter)>1e-6)return 1;
     char expr[64]={};snprintf(expr,sizeof expr,"%s%s",key,radial?"/2":"");
-    LOG("plate_hole_dimension\t%s\t%.16g\n",expr,current.Value);
+    LOG("%s\t%s\t%.16g\n",!strcmp(key,"slotW")?"plate_slot_dimension":"plate_hole_dimension",expr,current.Value);
     return sectionBind(&dim,expr);
 }
 
 static int plateBoreDiameter90(szwEntityHandle circle,double diameter,const char* key) {
     szwEntityHandle dim={};
     int n=0;
-#ifdef PLATE90_GRID
+#if defined(PLATE90_GRID) || defined(PLATE92_SLOT)
     // Resolve each circle's automatic radial dimension before adding ANY
     // linear dimensions. Equal numeric values do not identify a dimension.
     szwEntityHandle *dims=nullptr;
@@ -256,6 +256,76 @@ static int plateGrid90() {
 }
 #endif
 
+#ifdef PLATE92_SLOT
+// A single closed capsule. One straight side fixes the direction. End
+// arcs of equal radius tangent to both lines imply the other parallel
+// side, so constraining its direction again would overconstrain the slot.
+static int plateSlot92() {
+    const bool vertical=slotAxis==1;
+    const double half=(slotL-slotW)/2,r=slotW/2;
+    const double dx=vertical?0:half,dy=vertical?half:0;
+    const double ux=vertical?0:r,uy=vertical?r:0;
+    if(!(half>0 && r>0))return 1;
+    svxPoint2 p[]={{slotX-dx+uy,slotY-dy-ux},{slotX+dx+uy,slotY+dy-ux},
+                   {slotX+dx-uy,slotY+dy+ux},{slotX-dx-uy,slotY-dy+ux}};
+    svxPoint2 farTip={slotX+dx+ux,slotY+dy+uy},nearTip={slotX-dx-ux,slotY-dy-uy};
+    svxMatrix plane={};plane.xx=plane.yy=plane.zz=1;
+    int sk=0,ids[4]={},base=0,datum=0;
+    CHECK(cvxPartSkNew(&plane,&sk));
+    CHECK(cvxSkLine2pt(p,p+1,ids));
+    CHECK(cvxSkArc3pt(p+1,p+2,&farTip,ids+1));
+    CHECK(cvxSkLine2pt(p+2,p+3,ids+2));
+    CHECK(cvxSkArc3pt(p+3,p,&nearTip,ids+3));
+    CHECK(cvxSkAutoAddCoinCons(-1));
+    svxPoint2 zero={0,0},lower={-plateL/2,-plateW/2};
+    CHECK(cvxSkPnt(&zero,&base));
+    CHECK(cvxSkPnt(&lower,&datum));
+    svxConsGeom g[2]={};
+    g[0].critPnt=g[1].critPnt=VX_NO_POINT;
+    g[0].idEntity=base;
+    CHECK(cvxSkAddGeomCons(VX_SK_CONS_FIX,0,1,g,NULL,NULL));
+    g[0].idEntity=ids[0];
+    CHECK(cvxSkAddGeomCons(vertical?VX_SK_CONS_VER:VX_SK_CONS_HOR,0,1,g,NULL,NULL));
+    for(int i=0;i<=2;i+=2)for(int j=1;j<=3;j+=2) {
+        g[0].idEntity=ids[i];g[1].idEntity=ids[j];
+        CHECK(cvxSkAddGeomCons(VX_SK_CONS_TANG,0,2,g,NULL,NULL));
+    }
+    CHECK(sectionStatus(false));
+    struct Points {
+        szwSketchDimensionPoint v[4]={};
+        int n=0;
+        ~Points(){while(n)ZwEntityHandleFree(&v[--n].entityHandle);}
+    } points;
+    int ref[]={base,datum,ids[3],ids[1]};
+    auto &pt=points.v;
+    for(int i=0;i<4;i++) {
+        CHECK(ZwEntityIdTransfer(1,&ref[i],&pt[i].entityHandle));
+        points.n++;
+        pt[i].pointType=i<2?ZW_SKETCH_DIMENSION_START_POINT:ZW_SKETCH_DIMENSION_ARC_CENTER;
+        if(i>=2)CHECK(plateBoreDiameter90(pt[i].entityHandle,slotW,"slotW"));
+    }
+    const SectionEdge a={-plateL/2,-plateW/2,"plateL/2","plateW/2",""};
+    const SectionEdge b={slotX-dx,slotY-dy,
+        vertical?"plateL/2+slotX":"plateL/2+slotX-(slotL-slotW)/2",
+        vertical?"plateW/2+slotY-(slotL-slotW)/2":"plateW/2+slotY",""};
+    const SectionEdge c={slotX+dx,slotY+dy,"","",""};
+    CHECK(sectionDimension(a,0,0,a.dz,pt[0],pt[1],false));
+    CHECK(sectionDimension(a,0,1,a.dr,pt[0],pt[1],false));
+    CHECK(sectionDimension(b,1,0,b.dz,pt[1],pt[2],false));
+    CHECK(sectionDimension(b,1,1,b.dr,pt[1],pt[2],false));
+    CHECK(sectionDimension(c,2,vertical?1:0,"slotL-slotW",pt[2],pt[3],false));
+    CHECK(sectionStatus(true));
+    CHECK(cvxSkActivate(0,0));
+    svxExtrudeData cut={};CHECK(cvxPartExtrudeInit(&cut));
+    cut.idProfile=sk;cut.Combine=VX_BOOL_REMOVE;cut.Start=0;
+    cut.EndType=VX_BY_THROUGH_ALL;
+    int shape=0;
+    CHECK(cvxPartExtrude(&cut,&shape));
+    LOG("plate_slot_cut\t%s\t%.16g\t%.16g\n",vertical?"Y":"X",slotL,slotW);
+    return 0;
+}
+#endif
+
 static int ring83() {
     CHECK(plateDepth90());
     CHECK(ZwEntityAutoRegen(ZW_REGEN_FOR_HISTORY,1));
@@ -269,6 +339,9 @@ static int ring83() {
 #endif
 #ifdef PLATE90_GRID
     CHECK(plateGrid90());
+#endif
+#ifdef PLATE92_SLOT
+    CHECK(plateSlot92());
 #endif
     return 0;
 }

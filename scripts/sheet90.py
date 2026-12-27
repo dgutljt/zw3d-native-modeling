@@ -29,10 +29,11 @@ def describe(spec, doc):
         if grouped:
             nx,ny = params["gridCols"], params["gridRows"]
             singles = int("holeX" in params)+int("hole2X" in params)
-            require(type(nx) is int and type(ny) is int and nx>=2 and ny>=2 and nx*ny==len(rows)-singles<=16
-                    and all(label.startswith("孔") for label,*_ in rows), "居中孔阵数量与图形不符")
+            count = len(rows) - int("slotAxis" in params)
+            require(type(nx) is int and type(ny) is int and nx>=2 and ny>=2 and nx*ny==count-singles<=16
+                    and all(label.startswith("孔") for label,*_ in rows[:count]), "居中孔阵数量与图形不符")
             card("孔阵",f"居中 {nx} 列 × {ny} 行，共 {nx*ny} 个通孔。孔距与直径整组联动。",
-                 range(singles+1,len(rows)+1),kind="grid")
+                 range(singles+1,count+1),kind="grid")
             cards[-1].update(cols=nx,rows=ny)
             field("pitchX","X 孔距","X孔距")
             field("pitchY","Y 孔距","Y孔距")
@@ -70,6 +71,15 @@ def describe(spec, doc):
             field(f"hullR{n}","外半径",prefix+"外半径")
         elif label.startswith("槽"):
             card(label,note,[i],kind="slot")
+            if native:
+                require(n==1 and params.get("slotAxis") in (0,1), "请核对长圆通槽")
+                axis = params["slotAxis"]
+                cards[-1].update(axis=axis, note=note+"　沿"+"XY"[axis]+"，总长包含两端圆弧。")
+                field("slotL","总长","槽总长")
+                field("slotW","宽度","槽宽")
+                for letter in "XY":
+                    field("slot"+letter,"中心 "+letter,"槽中心"+letter,mode="signed")
+                continue
             for suffix,caption in (("L","长度"),("W","宽度"),("D","深度")):
                 field(f"slot{n}"+suffix,caption,label+caption)
             for axis in "UV":

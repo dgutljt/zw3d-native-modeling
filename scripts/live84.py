@@ -8,9 +8,10 @@ import re
 import sys
 import threading
 
-from assembly import require
+from assembly import digest, require
 
 START = ("--do", "--on", "--append", "--plate", "--parametric", "--path", "--select", "--locate", "--next", "--dxf")
+MAX_ROUNDS = 20
 
 
 def merged(argv):
@@ -104,9 +105,45 @@ def continuation(last, phrase, step=False, *, unified=False):
     return [command,str(last),"--say",phrase]+(["--step"] if step else [])
 
 
+def _proof(job):
+    path=job/"verified.json"
+    require(path.resolve(strict=True)==path.absolute() and path.is_file(),"作业记录位置有误")
+    return digest(path)
+
+
+def _restore(saved, index):
+    """Only reselect a completed round from this process, never a user path."""
+    import json
+    from itertools import islice
+    require(index in saved,"请用 :history 查看本会话已保存的轮次")
+    job,_,stamp=saved[index]
+    proof,pack=job/"verified.json",job/"pack"
+    require(_proof(job)==stamp and proof.stat().st_size<=8_000_000
+            and not os.path.lexists(job/"sequence86.json")
+            and pack.resolve(strict=True)==pack.absolute() and pack.is_dir(),"作业记录已变更")
+    data=json.loads(proof.read_text("utf-8-sig"))
+    require(isinstance(data,dict) and data.get("passed",True) is True,"作业未通过核验")
+    hashes=data.get("files_sha256")
+    require(isinstance(hashes,dict) and 1<=len(hashes)<=256,"缺少交付摘要")
+    files=list(islice(pack.iterdir(),len(hashes)+1))
+    require({f.name for f in files}==hashes.keys()
+            and any(f.suffix.lower()==".z3prt" for f in files)
+            and all(f.resolve(strict=True)==f.absolute() and f.is_file()
+                    and digest(f)==hashes[f.name] for f in files),"交付文件已变更")
+    return job
+
+
+def _history(saved, current):
+    if not saved:
+        return "INFO 本会话尚无已保存版本"
+    labels=[f"R{n}"+(f"←{parent}" if parent else "") for n,(_,parent,_) in saved.items()]
+    where=f"当前 R{current}" if current else "尚未选定交付版"
+    return "INFO "+"、".join(labels)+" | "+where
+
+
 def main(argv, host=None):
     cli=argparse.ArgumentParser(allow_abbrev=False,prog="quick.py --live",
-        description="--out 新目录 --execute -- 首条指令。每次等回执，再发一行中文，:q 结束。")
+        description="--out 新目录 --execute -- 首条指令。每次等回执，直接改或 :try 试改，:history 查版本，:help 帮助，:q 结束。")
     cli.add_argument("--host",choices=("codex","dsh","workbuddy"))
     cli.add_argument("--idle",type=int,default=120)
     cli.add_argument("--brief",action="store_true",help="每轮一行 UTF-8 纯文本回执")
@@ -140,10 +177,14 @@ def main(argv, host=None):
     reason="limit"
     last=None
     completed=None
+    draft=None
+    saved={}
+    current=None
+    restored=False
     from replies86 import Replies
     replies=Replies()
     try:
-        for number in range(1,21):
+        for number in range(1,MAX_ROUNDS+1):
             dest=opts.out/f"r{number:02d}"
             response=StringIO()
             if number>1:
@@ -180,7 +221,39 @@ def main(argv, host=None):
                         else:
                             print(str(err),flush=True)
                     continue
+                if phrase.startswith((":","：")):
+                    use=re.fullmatch(r":use ([0-9]{1,2})",phrase)
+                    if phrase==":history":
+                        note=_history(saved,current if completed else None)
+                    elif phrase==":back" or use:
+                        draft=None
+                        target=saved[current][1] if completed else current
+                        if use:
+                            target=int(use[1])
+                        try:
+                            last=completed=replies.last=_restore(saved,target)
+                            current=target
+                            restored=True
+                            note=f"INFO 当前 R{current}，接着改将另存一版"
+                        except (ValueError,OSError,RuntimeError):
+                            if completed and target==current:
+                                completed=None
+                            note=("ASK 不能切换，请核对 :history 轮次及该版交付文件"
+                                  if target is not None else "ASK 没有更早的已保存版本")
+                    else:
+                        from live_try92 import command
+                        line=phrase
+                        draft,phrase,note=command(line,draft,last,step,unified,final=number==MAX_ROUNDS)
+                        if line==":help":
+                            note+="，:history 查版本，:back 退一版，:use 3 选第3轮"
+                    if note:
+                        if opts.brief:
+                            brief85.send(f"R{number} "+note)
+                        else:
+                            print(note.partition(" ")[2],flush=True)
+                        continue
                 # An unresolved edit must not make the previous model look current.
+                draft=None
                 completed=None
                 if not (phrase and len(phrase)<=512 and "--" not in phrase and phrase.isprintable()):
                     msg="请重新输入一条简短修改要求，或 :q 退出"
@@ -218,6 +291,9 @@ def main(argv, host=None):
             last=dest
             if not ask and (dest/"verified.json").is_file() and (dest/"pack").is_dir():
                 completed=dest
+                saved[number]=(dest,current,_proof(dest))
+                current=number
+                restored=False
             if number==1:
                 threading.Thread(target=session.read_lines,args=(sys.stdin.fileno(),inbox),daemon=True).start()
     except (Exception,SystemExit) as exc:
@@ -234,11 +310,20 @@ def main(argv, host=None):
             raise
     if not failed and completed is not None:
         from flow86 import save_latest
-        save_latest(opts.out,completed,live=True)
+        try:
+            if restored:
+                require(_restore(saved,current)==completed==replies.last,"选版与交付记录不符")
+            save_latest(opts.out,completed,live=True)
+        except (ValueError,OSError,RuntimeError) as exc:
+            if not opts.brief:raise
+            failed=True
+            reason="failure"
+            brief85.send("ERR "+str(exc))
     if opts.brief:
         if failed or completed is None:
             replies.last = None
         brief85.send(replies.closed(reason))
     else:
-        print("会话已结束",flush=True)
+        suffix=" | "+str(completed/"pack") if restored and completed else ""
+        print("会话已结束"+suffix,flush=True)
     return int(failed)

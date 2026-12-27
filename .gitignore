@@ -16,6 +16,7 @@
 !/assets/*.cs
 !/assets/*.hlsl
 !/assets/*.json
+!/assets/plate.html
 !/references/
 !/references/*.md
 !/scripts/

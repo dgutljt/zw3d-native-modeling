@@ -63,6 +63,7 @@ assets/path83.json
 assets/path83_body.inc
 assets/path83_ends.inc
 assets/pinion.json
+assets/plate.html
 assets/plate90.inc
 assets/plugin.cpp
 assets/quick_batch.inc
@@ -101,6 +102,7 @@ references/batches86.md
 references/bearing.md
 references/bevel.md
 references/brief85.md
+references/canvas92.md
 references/catalog.md
 references/change_review.md
 references/clients.md
@@ -155,6 +157,7 @@ references/select84.md
 references/semantic_edges.md
 references/session.md
 references/sheet90.md
+references/slot92.md
 references/spatial.md
 references/spline.md
 references/standards.md
@@ -234,6 +237,7 @@ scripts/lean89.py
 scripts/library83.py
 scripts/linkage.py
 scripts/live84.py
+scripts/live_try92.py
 scripts/local_rebuild.py
 scripts/locate83.py
 scripts/make_panel.py

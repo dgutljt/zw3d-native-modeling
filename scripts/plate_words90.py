@@ -10,6 +10,7 @@ from assembly import require
 _SIZE = r"(?:\d{1,6}(?:\.\d{1,3})?|\.\d{1,3})"
 _SIGNED = r"[+-]?"+_SIZE
 _CORNER = r"(?:[四4](?:个)?角(?:均为|均|统一)?(?:倒?圆角|倒圆)?|圆角)(?:半径)?"
+_SLOT = r"(?:长圆通槽|长圆槽|长圆孔|腰形通槽|腰形槽)"
 _START = re.compile(r"^(?:请)?(?:建|创建|新建|生成|画|做)?(?:一块|一个|一件)?(?:原生)?参数(?:化)?(?:矩形)?板")
 _AXES = {"右":("X",1),"左":("X",-1),"上":("Y",1),"下":("Y",-1)}
 
@@ -71,6 +72,18 @@ def create(text):
             require("--corner" not in cmd, "四角共用一个半径，只指定一次")
             cmd += ["--corner", corner[3]]
             continue
+        slot = re.fullmatch(rf"(水平|横向|竖直|竖向|纵向)?{_SLOT}(?:中心)?\(({_SIGNED}):({_SIGNED})\)"
+                            rf"(?:总)?长({_SIZE})宽({_SIZE})(?:沿([XxYy]))?", token)
+        if slot:
+            orient,x,y,length,width,axis = slot.groups()
+            direction = "X" if orient in ("水平","横向") else "Y" if orient else ""
+            require((axis or direction) and not (axis and direction and axis.upper()!=direction),
+                    "长圆通槽需明确沿 X 或 Y，不能同时给出相反方向")
+            require("--slot" not in cmd, "参数板最多一条长圆通槽")
+            cmd += ["--slot",x,y,length,width,(axis or direction).upper()]
+            continue
+        if re.match(rf"(?:水平|横向|竖直|竖向|纵向)?{_SLOT}",token):
+            raise ValueError("请给通槽中心、总长、宽及方向，如 长圆通槽(0,45)总长52宽10沿X")
         center = re.fullmatch(rf"中心(?:大|通)?孔(?:[DdØφΦ⌀]|直径)({_SIZE})(?:mm|毫米)?",token)
         hole = re.fullmatch(rf"(?:定位|独立)?(?:通)?孔\(({_SIGNED}):({_SIGNED})\)(?:[DdØφΦ⌀]|直径)({_SIZE})(?:mm|毫米)?",token)
         named = re.fullmatch(r"(材料|材质|命名)([\w.-]{1,40})",token)
@@ -92,6 +105,10 @@ def revised(v, phrase):
     aliases={}
     for key,names in (("plateL","长 长度 板长"),("plateW","宽 宽度 板宽"),("plateT","厚 厚度 板厚")):
         aliases.update({s:key for s in names.split()})
+    if "slotAxis" in v:
+        aliases.update({"槽长":"slotL","槽总长":"slotL","槽长度":"slotL","槽总长度":"slotL",
+                        "槽宽":"slotW","槽宽度":"slotW","槽中心X":"slotX","槽中心Y":"slotY",
+                        "槽X":"slotX","槽Y":"slotY"})
     if "cornerR" in v:
         aliases["四角R"] = "cornerR"
     grid = "gridCols" in v
@@ -129,6 +146,10 @@ def revised(v, phrase):
         changes[key]=float(val)
     for word in clauses(clean(phrase)):
         word=re.sub(r"(?<=\d)(?:毫米|[mM]{2})(?=$|改|设)", "", word)
+        slot = re.match(rf"(?:{_SLOT}|(?:通)?槽)(?:1(?!\d))?",word)
+        if slot:
+            require("slotAxis" in v,"上轮无长圆通槽，增加通槽请新建参数板")
+            word = "槽"+word[slot.end():]
         corner = re.match(rf"{_CORNER}[Rr]?(?=从|改|设|增|减|加|保持|不)", word)
         if corner:
             require("cornerR" in v, "上轮为直角板，增加四角圆角请新建参数板")
@@ -139,7 +160,12 @@ def revised(v, phrase):
         if keep:
             scope=keep[1]
             target=re.fullmatch(r"(?:通)?孔([12])(?:位置|孔位|中心)",scope)
-            if scope in ("孔位","孔径") and (grid or "holeX" in v):
+            if slot and scope in ("槽","槽位","槽中心","槽位置","槽尺寸"):
+                if scope == "槽":
+                    guards.update(("slotX","slotY","slotL","slotW"))
+                else:
+                    guards.update(("slotL","slotW") if scope=="槽尺寸" else ("slotX","slotY"))
+            elif scope in ("孔位","孔径") and (grid or "holeX" in v):
                 keys = ("pitchX","pitchY","holeX","holeY","hole2X","hole2Y") if scope=="孔位" else ("holeD","hole2D","gridD")
                 guards.update(k for k in keys if k in v)
             elif scope=="孔距" and grid:
@@ -162,20 +188,22 @@ def revised(v, phrase):
                 set_one("pitchX", double[1])
                 set_one("pitchY", double[2])
                 continue
-        pair=re.fullmatch(rf"(?:通)?孔([12]?)(?:中心|位置)?(?:移动到|移到|移至|改为|设为)\(({_SIGNED}):({_SIGNED})\)",word)
+        pair=re.fullmatch(rf"(?:(?:通)?孔([12]?)|槽)(?:中心|位置)?(?:移动到|移到|移至|改为|设为)\(({_SIGNED}):({_SIGNED})\)",word)
         if pair:
-            key=hole(pair[1])
+            key="slot" if slot else hole(pair[1])
             set_one(key+"X",number(pair[2]))
             set_one(key+"Y",number(pair[3]))
             continue
-        move=re.fullmatch(rf"(?:通)?孔([12]?)(?:向)?([上下左右])(?:移动|移|平移)({_SIZE})",word)
+        move=re.fullmatch(rf"(?:(?:通)?孔([12]?)|槽)(?:整体)?(?:向|往)?([上下左右])(?:移动|移|平移)({_SIZE})",word)
         if move:
             axis,sign=_AXES[move[2]]
-            key=hole(move[1])+axis
+            key=("slot" if slot else hole(move[1]))+axis
             set_one(key,Decimal(str(v[key]))+sign*Decimal(move[3]))
             continue
-        symbol = "[Rr]" if corner else "[DØφΦ]"
-        match=re.fullmatch(rf"(.+?)(?:从({_SIGNED}))?(改为|改成|改到|设为|增加|加|减小|减少|减){symbol}?({_SIGNED})",word)
+        symbol = "[Rr]?" if corner else "" if slot else "[DØφΦ]?"
+        match=re.fullmatch(rf"(.+?)(?:从({_SIGNED}))?(改为|改成|改到|设为|增加|加|减小|减少|减){symbol}({_SIGNED})",word)
+        if slot:
+            require(match and match[1] in aliases, "通槽可改总长、宽或中心，如 槽长改为52，槽移到(0,45)")
         if mixed and match and match[1] in ("孔径","孔直径","通孔直径"):
             raise ValueError("有独立孔和孔阵，请指定孔1直径、孔阵孔径等")
         if corner:
@@ -212,6 +240,9 @@ def edit(root,text,options):
 def summary(root,focus=""):
     import plate90
     _,v,path,_=plate90.previous(root)
+    if focus in ("槽","槽1","通槽","通槽1"):
+        require("slotAxis" in v, "上轮无长圆通槽")
+        return f"{path.stem} {plate90.describe_slot(v)}，底面中心 XY mm"
     if focus and focus not in ("结构","全部","孔位","孔"):
         hit=re.fullmatch("(?:通)?孔([1-9][0-9]?)",focus)
         require(hit and "hole"+hit[1] in plate90.holes(v),"没有该孔号，请查结构")
@@ -258,6 +289,8 @@ def sequence(args,first,options):
     req=["--size",*(f"{v[k]:.3f}" for k in plate90.DIMS)]
     if "cornerR" in v:
         req+=["--corner",f"{v['cornerR']:.3f}"]
+    if "slotAxis" in v:
+        req+=["--slot",*(f"{v[k]:.3f}" for k in plate90.SLOT[:-1]),"XY"[v["slotAxis"]]]
     if "gridCols" in v:
         req+=["--grid",str(v["gridCols"]),str(v["gridRows"]),*(f"{v[k]:.3f}" for k in plate90.grid_keys(v)[2:])]
     for keys in plate90.HOLES:
@@ -286,6 +319,12 @@ def sketch(v):
     for u,w,radius in plate90.holes(v).values():
         operations.append(dict(frame,kind="plane_holes",origin=[0,0,-1],length=t+2,
                                centers=[[u,w]],d=2*radius))
+    if "slotAxis" in v:
+        (u,w,r),(a,b,_) = plate90.slot_ends(v).values()
+        dx,dy = (0.,r) if v["slotAxis"] else (r,0.)
+        points = [[u+dy,w-dx],[a+dy,b-dx,a+dx,b+dy],
+                  [a-dy,b+dx],[u-dy,w+dx,u-dx,w-dy]]
+        operations.append(dict(frame,kind="plane_extrude",origin=[0,0,-1],length=t+2,cut=True,points=points))
     return dict(operations=operations), dict(native_plate=True,parameters=v,labels={})
 
 

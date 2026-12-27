@@ -6,7 +6,9 @@ Build parts from dimensional requests in Chinese, edit a group of holes on a STE
 
 ![Actual STEP geometry of a bracket, a lofted transition and a pilot flange](docs/examples.png)
 
-[Download the interactive examples](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.1/ZW3D-examples_v9.1.html). Orbit 16 STEP-derived parts in 55 states, all offline. In 47 states you can adjust dimensions on a 2D drawing and copy preview arguments. The 3D viewer shows the original exported geometry. Generate your edited part locally to see the new solid.
+[Download the interactive examples](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.2/ZW3D-examples_v9.2.html). Orbit 18 STEP-derived parts in 62 states, all offline. In 54 states you can adjust dimensions on a 2D drawing and copy preview arguments. The 3D viewer shows the original exported geometry. Generate your edited part locally to see the new solid.
+
+[Sketch a plate](https://dgutljt.github.io/zw3d-native-modeling/plate.html) in your browser or open `assets/plate.html` from the ZIP. Move bores, adjust a pattern or add one horizontal or vertical through slot. Rotate the schematic and check its calculated volume before copying the Chinese request. The [machine-side walkthrough](examples/guide.md) shows how to try edits and return to saved versions.
 
 Try [a rounded plate with 18 holes](https://dgutljt.github.io/zw3d-native-modeling/#16) or [an irregular plate with windows and pockets](https://dgutljt.github.io/zw3d-native-modeling/#14). The first uses native variables for the two independent bores, the rectangular pattern and the plate itself. The second rebuilds from the saved design, including moved vertices and points on arcs. [Reproduce the edits](examples/interactive.md).
 

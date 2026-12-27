@@ -7,9 +7,9 @@
 
 ![中望原生建模导出的三个示例。斜耳支座、偏置方圆过渡件和带端面环槽的止口盘](docs/examples.png)
 
-**[拖动窗和外形](https://dgutljt.github.io/zw3d-native-modeling/#14) · [试改 18 孔板](https://dgutljt.github.io/zw3d-native-modeling/#16) · [下载离线三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.1/ZW3D-examples_v9.1.html)**　16 个零件，55 个状态。几何来自中望实际导出的 STEP，其中 47 个状态可以打开平面图改尺寸，生成自己的预览参数。浏览器即可试用。
+**[从空白画一块孔板](https://dgutljt.github.io/zw3d-native-modeling/plate.html) · [试改导向底座](https://dgutljt.github.io/zw3d-native-modeling/#18) · [下载离线三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.2/ZW3D-examples_v9.2.html)**　18 个零件，62 个状态，其中 54 个可以直接在图上改尺寸。示例三维几何来自实际导出的 STEP，编辑后可复制参数到本机生成新版。
 
-> **V9.1**　[圆角孔板](references/plate90.md)可以把中心孔、独立定位孔和居中孔阵放进同一张孔草图。在中望里直接改变量。复杂板件可[拖动顶点、弧经点和整片窗腔](references/points91.md)，再拿改好的指令在本机预览。网页三维展示原样件，新形状以本机生成结果为准。
+> **V9.2**　[孔板画布](references/canvas92.md)支持放孔、拖动孔阵和长圆槽。点“三维预览”可以转动草案并查看理论净体积。复制中文要求交给本机客户端，就能创建[可在中望中改变量的板件](references/plate90.md)。[逐句会话](references/live84.md)中可先试改，再应用或返回任一保存版。
 
 ## 先试一条指令
 
@@ -33,6 +33,10 @@ $entry = Join-Path $S 'scripts\client.py'
 
 先看当前入口、Python 和三端安装版号，再看止口盘预览的 **中心孔 Ø34、盘厚 16、8 个 Ø8 孔**。不会启动 CAD 或写入模型。想看支持哪些说法，可将 `--welcome` 换成 `-- --index`。后续示例中客户端参数放在 `--` 前，建模参数放在后面。
 
+## 用画布设计，选一版接着改
+
+浏览器打开运行包里的 `assets/plate.html`。点“导向底座”，拖动上方紫色槽，观察尺寸，切到三维预览。复制完整中文到本机，告诉客户端“按这句先离线预览”。只有获得授权后才执行建模。会话中 `:try 槽总长加4` 试改，`:apply` 应用。`:back` 回到上一版，`:history` 列出各版，`:use 3` 选回第 3 轮。[从启动到交接的实测步骤](examples/guide.md)
+
 ## 先试一块带孔阵的圆角板
 
 ~~~powershell
@@ -40,7 +44,7 @@ $mix = '原生参数板168×120×14，四角R12，居中孔阵4列4行，孔距4
 & $Py -I -B -X utf8 $entry -- --brief --do $mix --then '中心孔直径改为32，孔2右移3，孔阵孔径加2，孔距不变' --sketch .\孔板.html
 ~~~
 
-打开生成的孔板文件，点独立孔改直径和位置，点阵列孔改整组。此处孔 1 和孔 2 独立，孔 3～18 联动。[四次建模示例和实测耗时](examples/interactive.md)提供从初版到末版的完整命令。连续调整优先用 [逐句会话](references/live84.md)。偶尔只做一次，可在分隔符前加 [`--fast`](references/runtime.md) 加速原生启动。
+打开生成的孔板文件，点独立孔改直径和位置，点阵列孔改整组。此处孔 1 和孔 2 独立，孔 3～18 联动。[四个示例和实测耗时](examples/interactive.md)提供从初版到末版的完整命令。连续调整优先用 [逐句会话](references/live84.md)。偶尔只做一次，可在分隔符前加 [`--fast`](references/runtime.md) 加速原生启动。
 
 ## 直接在图上选改
 
@@ -167,7 +171,7 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 ~~~powershell
 & $Py -I -B -X utf8 .\tools\offline_ci.py
 & $Py -I -B -X utf8 .\tools\package_skill.py --audit
-& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v9.1.zip
+& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v9.2.zip
 ~~~
 
 打包只收录[清单](tools/runtime-files.txt)中的运行文件，另写 SHA-256。请勿提交工具配置、SDK、插件、私有模型或日志。详见[隐私与问题反馈](PRIVACY.md)和[发布范围](NOTICE.md)。

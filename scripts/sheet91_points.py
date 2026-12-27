@@ -37,6 +37,7 @@ STYLE = r"""
 #featurebar:not(.plain) #search{width:auto;flex:1}
 .legend .change:before{width:16px;height:0;border:0;border-top:2px dashed #bc4219;background:none;border-radius:0;vertical-align:4px}
 #trace{font-size:13px;padding:0 23px 14px;color:#864021}
+figure svg{touch-action:pinch-zoom}
 svg .pin{touch-action:none;cursor:grab}
 svg .pin:active{cursor:grabbing}
 figure g[data-part]:hover :is(path,circle){stroke:var(--blue);stroke-width:3}
@@ -206,10 +207,23 @@ function checkPlate(values){
     const [a,b,c]=holes[i],[x,y,z]=holes[j];
     if(Math.hypot(a-x,b-y)-c-z<.02-1e-9)return "两孔净距须至少为 0.02 mm。";
   }
-  for(const [x,y,h] of holes){
+  function fits(x,y,h){
     const u=L/2-Math.abs(x),v=W/2-Math.abs(y);
     const margin=u<r&&v<r?r-Math.hypot(r-u,r-v):Math.min(u,v);
-    if(h<.01||margin-h<.02-1e-9)return "孔径和孔到板边的净距须至少为 0.02 mm。";
+    return h>=.01&&margin-h>=.02-1e-9;
+  }
+  for(const [x,y,h] of holes)if(!fits(x,y,h))
+    return "孔径和孔到板边的净距须至少为 0.02 mm。";
+  if(values.has("slotL")){
+    const x=at("slotX"),y=at("slotY"),rad=at("slotW")/2,b=at("slotL")/2-rad;
+    const vertical=cards.find(c=>c.kind==="slot").axis===1;
+    const dx=vertical?0:b,dy=vertical?b:0;
+    if(b<.01-5e-10||rad<.01)return "槽宽和总长减去槽宽的差值须至少为 0.02 mm。";
+    if(!fits(x+dx,y+dy,rad)||!fits(x-dx,y-dy,rad))return "槽到板边的净距须至少为 0.02 mm。";
+    for(const [u,v,h] of holes){
+      const gap=Math.hypot(Math.max(0,Math.abs(x-u)-dx),Math.max(0,Math.abs(y-v)-dy));
+      if(gap-rad-h<.02-1e-9)return "孔到槽的净距须至少为 0.02 mm。";
+    }
   }
   return "";
 }

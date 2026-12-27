@@ -21,6 +21,14 @@ def _changes(out):
     if not isinstance(data, dict) or not data.get('previous') or not data.get('changes'):
         return ""
     rec = json.loads((out / "verified.json").read_text('utf-8-sig'))
+    if rec.get("plate90") and data.get("profile")=="plate90":
+        if not (rec.get("reopened") and rec.get("passed") and data.get("action")=="edit"
+                and rec["values"] == data["values"]
+                and all(rec["requested_mm"][k]==v for k,v in data["changes"].items())
+                and data["changes"] == {k:v for k,v in data["values"].items() if data["previous"][k]!=v}):
+            return ""
+        import plate90
+        return plate90.changed(data)
     if not (rec.get('drive83') and rec.get('reopened') and rec.get('passed')
             and rec['values'] == data['values']):
         return ""
@@ -61,7 +69,11 @@ class Replies:
             body = re.sub(r"[；。]1 次会话，(?:[0-9.]+ 秒，)?已重开$", "，已重开", body)
             body = body.replace("，原生局改，已重开", "，已重开")
             body = re.sub(r" 第\d+轮关联重建\s+", " 重建 ", body)
-            if body.startswith(("整件重建 ","原生改值 ")):
+            if body.startswith("原生改值参数板 "):
+                fields = _changes(out)
+                if fields:
+                    body = "原生改值 " + fields + "，已重开"
+            elif body.startswith(("整件重建 ","原生改值 ")):
                 changes = _changes(out)
                 if changes:
                     body = body.split(" ",1)[0] + " " + label + " " + changes + "，已重开"

@@ -53,7 +53,14 @@ function drawFeatures(layer,curr){
     const [cx,cy]=mapUV(u,v);
     pending.push(["circle",{cx,cy,r:d*px/2}]);
   }
+  function slot(u,v,len,w,angle){
+    const [cx,cy]=mapUV(u,v),width=len*px,height=w*px;
+    pending.push(["rect",{x:cx-width/2,y:cy-height/2,width,height,rx:height/2,ry:height/2,
+                          transform:"rotate("+(-angle)+" "+cx+" "+cy+")"}]);
+  }
   if(model.native){
+    if(["slotL","slotW","slotX","slotY"].some(key=>delta(key)))
+      slot(val("slotX"),val("slotY"),val("slotL"),val("slotW"),90*cards.find(c=>c.kind==="slot").axis);
     if(delta("plateL")||delta("plateW")||delta("cornerR")){
       const l=val("plateL"),w=val("plateW"),[x,y]=mapUV(-l/2,w/2);
       pending.push(["rect",{x,y,width:l*px,height:w*px,rx:px*(val("cornerR")||0)}]);
@@ -95,10 +102,7 @@ function drawFeatures(layer,curr){
       }else if(/^slot\d+L$/.test(k)){
         const s=k.slice(0,-1),fixed=extra.slots?.[Number(s.slice(4))];
         if(!["L","W","U","V","_deg"].some(a=>delta(s+a)))continue;
-        const [cx,cy]=mapUV(val(s+"U")??fixed?.[0],val(s+"V")??fixed?.[1]);
-        const angle=val(s+"_deg")??fixed?.[2],width=val(k)*px,height=val(s+"W")*px;
-        pending.push(["rect",{x:cx-width/2,y:cy-height/2,width,height,rx:height/2,ry:height/2,
-                              transform:"rotate("+(-angle)+" "+cx+" "+cy+")"}]);
+        slot(val(s+"U")??fixed?.[0],val(s+"V")??fixed?.[1],val(k),val(s+"W"),val(s+"_deg")??fixed?.[2]);
       }
     }
   }
