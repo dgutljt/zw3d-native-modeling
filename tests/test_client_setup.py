@@ -56,6 +56,98 @@ class FirstRun(unittest.TestCase):
         self.assertEqual(actual, status, output.getvalue())
         return json.loads(output.getvalue())
 
+    def test_setup_and_check_report_all_missing_files_together(self):
+        incomplete = self.project / "中望 2026"
+        incomplete.mkdir()
+        (incomplete / "zw3d.exe").write_bytes(b"fixture")
+        pair = ["--zw3d-home", incomplete, "--zig", self.project / "zig.exe"]
+        with patch.object(hashlib, "file_digest", side_effect=AssertionError):
+            for mode in ("--setup", "--check"):
+                message = " ".join(self.report(mode, *pair, status=2)["missing"])
+                for name in ("ZW3D.lib", "ZW3D_Remote.dll", "api/inc/VxApi.h", "zig.exe"):
+                    self.assertIn(name, message)
+                self.assertNotIn("zw3d.exe", message)
+            self.report("--check", *pair[:3], self.zig, status=2)
+        self.assertFalse(self.config.exists())
+
+    def test_trial_pair_is_one_call_only_for_all_clients(self):
+        pair = self.flags[1:]
+        command = ["--do", "新建原生止口盘", "--execute"]
+        before = dict(os.environ)
+        def build(argv):
+            self.assertEqual(argv, command)
+            self.assertEqual(native.resolve_tools(), (self.sdk, self.zig))
+            with client_config.tools(ROOT) as nested:
+                self.assertEqual(nested["source"], "arguments")
+                self.assertEqual(nested["zig_sha256"], hashlib.sha256(self.zig.read_bytes()).hexdigest())
+                self.assertEqual(os.environ["ZW3D_ZIG"], str(self.zig))
+            return 0
+        for host in client.HOSTS:
+            info = self.report(*pair, "--check", host=host)
+            self.assertTrue(info["located"])
+            self.assertEqual(info["tools"]["source"], "arguments")
+            self.assertIsNone(info["tools"]["config"])
+            with patch.object(quick, "main", side_effect=build):
+                self.assertEqual(client.main(["--host", host, *pair, "--", *command]), 0)
+            self.assertEqual(dict(os.environ), before)
+        with patch.object(quick, "main", side_effect=RuntimeError("interrupted")):
+            with self.assertRaisesRegex(RuntimeError, "interrupted"):
+                client.main([*pair, "--", *command])
+        self.assertEqual(dict(os.environ), before)
+        self.assertRaisesRegex(ValueError, "--setup", native.resolve_tools)
+        self.assertFalse(self.user.exists())
+
+    def test_trial_pair_never_overrides_or_weakens_existing_pins(self):
+        pair = self.flags[1:]
+        alt = self.project / "zig.exe"
+        alt.write_bytes(b"other fixture")
+        other = [*pair[:-1], str(alt)]
+        self.report(*self.flags, "--apply")
+        original = self.config.read_bytes()
+        self.assertEqual(self.report("--check", *pair)["tools"]["source"], "user")
+        with patch.object(quick, "main", side_effect=AssertionError("must not dispatch")):
+            with self.assertRaisesRegex(ValueError, "冲突"):
+                client.main([*other, "--", "--do", "x", "--execute"])
+            with patch.dict(os.environ, {"ZW3D_ZIG": str(alt)}):
+                self.assertIn("冲突", " ".join(self.report("--check", *pair, status=2)["missing"]))
+            self.zig.write_bytes(b"changed")
+            for flags in (pair, other):
+                self.assertIn("SHA-256", " ".join(self.report(*flags, "--check", status=2)["missing"]))
+                with self.assertRaisesRegex(ValueError, "SHA-256"):
+                    client.main([*flags, "--", "--do", "x", "--execute"])
+            self.assertEqual(self.config.read_bytes(), original)
+
+    def test_trial_invalid_options_and_env_stop_before_dispatch(self):
+        pair = self.flags[1:]
+        with patch.object(quick, "main", side_effect=AssertionError("must not dispatch")):
+            for args in (pair[:2], pair[2:], [*pair, "--config",str(self.config)],
+                         [*pair, "--apply"], [*pair, "--zig=" + str(self.zig)],
+                         [*pair, "--zw3d-home", str(self.sdk)], ["--", "--do", "x", *pair]):
+                with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as err:
+                    client.main([*args, "--", "--do", "x", "--execute"])
+                self.assertEqual(err.exception.code, 2)
+            for zig in ("zig.exe", str(self.project/".."/"zig.exe"), str(self.project/"missing.exe")):
+                self.assertRaises(ValueError, client.main, [*pair[:-1], zig, "--", "--do", "x", "--execute"])
+            with patch.dict(os.environ, {"ZW3D_HOME": str(self.sdk)}):
+                self.assertIn("ZW3D_ZIG", " ".join(self.report("--check", *pair, status=2)["missing"]))
+            with patch.dict(os.environ, {"ZW3D_HOME": str(self.sdk), "ZW3D_ZIG": str(self.zig)}):
+                self.assertEqual(self.report("--check", *pair)["tools"]["source"], "environment")
+        self.assertFalse(self.user.exists())
+
+    def test_portable_zig_lib_advisory_only(self):
+        portable = self.project/"zig-windows-x86_64-0.13.0"/"zig.exe"
+        portable.parent.mkdir()
+        portable.write_bytes(b"unexecuted")
+        flags = [*self.flags[1:-1], str(portable)]
+        self.assertNotIn("lib", " ".join(self.report("--check", *self.flags[1:])["fixes"]))
+        for mode in ("--setup", "--check"):
+            data = self.report(mode, *flags)
+            self.assertTrue(data["located"])
+            self.assertIn("lib", " ".join(data["fixes"]))
+        (portable.parent/"lib").mkdir()
+        self.assertNotIn("lib", " ".join(self.report("--check", *flags)["fixes"]))
+        self.assertFalse(self.user.exists())
+
     def test_preview_and_apply_share_one_pin_across_hosts(self):
         preview = self.report(*self.flags)
         self.assertFalse(preview["applied"])

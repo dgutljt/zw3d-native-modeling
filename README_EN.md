@@ -6,7 +6,13 @@ Build parts from dimensional requests in Chinese, edit a group of holes on a STE
 
 ![Actual STEP geometry of a bracket, a lofted transition and a pilot flange](docs/examples.png)
 
-[Download the interactive examples](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v8.8/ZW3D-examples_v8.8.html). Open the file locally to orbit six STEP-derived parts, switch between seventeen design states and copy their preview commands. No installation or network connection is needed to explore the examples.
+[Download the interactive examples](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v8.9/ZW3D-examples_v8.9.html). Open the file locally to orbit eight STEP-derived parts, switch between 25 design states and copy their preview commands. No installation or network connection is needed to explore the examples.
+
+## Start with dimensions
+
+Try a [rectangular hole array](https://dgutljt.github.io/zw3d-native-modeling/#8) or a [tangent profile](https://dgutljt.github.io/zw3d-native-modeling/#7). Enter the first hole centre, pitch, row count and column count, then change an individual bore. A pitch change preserves that bore's offset from the grid. The generated Z3PRT can combine adjacent equal holes into one cut. Retain the job directory to edit holes individually. The [timing example](examples/performance.md) includes the exact commands and measurement scope.
+
+For a one-off run, pass both `--zw3d-home` and `--zig` before the separator. This uses local tools for one invocation without saving a configuration. Add `--lean` in the same position to trim the pair of generated precompiled headers after a successful session with a new output directory.
 
 ## Turn a DXF outline into a part
 

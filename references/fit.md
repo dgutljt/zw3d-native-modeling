@@ -1,14 +1,18 @@
 # STEP 错位与散件试装
 
-大部分已装好时直接用 `--fit`。仅需保留原位、层级或原生拆件时用[导入](exchange.md)。
+拿到一份没装好的 STEP，直接用 `--fit` 试装，无需先执行导入。大部分已装好时用默认模式，确认全部散放才加 `--mode named`。仅需保留原位、层级或原生拆件时用[导入](exchange.md)。
+
+按[三端配置](clients.md)选定 `$Py` 和 `$S`。在同一解释器检查 NumPy 和 OCP，再预览原文件。检查只定位依赖，实际能否载入以预览为准。
 
 ~~~powershell
-$q = "$S/scripts/quick.py"
-python -B -X utf8 $q --fit .\input\main.step
-python -B -X utf8 $q --fit .\input\main.step --out .\repair01 --execute
+$entry = "$S/scripts/client.py"
+& $Py -I -B -X utf8 $entry --check --require fit
+& $Py -I -B -X utf8 $entry -- --fit .\input\main.step
 ~~~
 
 预览在临时目录拆分和分析，退出清理，不启动中望。已确定任务和执行授权时可直接执行。背景会话、短路径及新目录要求见[运行条件](runtime.md)。仅支持可信、自包含、有装配树、每种产品有实体的 STEP。支持常见公制单位和明确给出 SI 换算系数的长度单位。几何分析需要 NumPy 和 [OCP](step_study.md)，本轮环境为 Windows x64、Python 3.12、NumPy 2.5.0、OCP 7.9.3.1。缺库时先核对环境，不自行安装。旧编码产品名可加 `--encoding gbk`。
+
+确认模式、具备原生环境且获授权后，在试装命令末尾加 `--out .\repair01 --execute`，使用全新目录。交付前复核 `review.csv`，尤其是未决件和移动过的组件。
 
 | 选择 | 输入和用途 |
 |---|---|

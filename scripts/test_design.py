@@ -83,6 +83,32 @@ class DesignTests(unittest.TestCase):
         self.assertEqual(new["parameters"],dict(a_deg=25,t=17))
         with self.assertRaises(ValueError):design.revise(d,"倾角改为25毫米")
 
+    def test_direct_bore_respects_unified_step_request(self):
+        import live84
+        doc = disk()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)/"job"
+            part = root/"pack"/"盘件.Z3PRT"
+            part.parent.mkdir(parents=True)
+            part.write_bytes(b"fixture")
+            sha = digest(part)
+            nominal = dict(drivers_mm={"Bore":9},material="钢",features=4,
+                           bounds_mm=[-40,-40,0,40,40,8],volume_mm3=1200)
+            write_json(root/"input.json",[design.resolve(doc)])
+            write_json(root/"design.json",doc)
+            write_json(root/"design_state.json",dict(format=1,generation=0,changes={},
+                       sha256=sha,design_sha256=design.fingerprint(doc)))
+            write_json(root/"verified.json",dict(parts={"盘件":dict(nominal=nominal)},
+                       files_sha256={part.name:sha}))
+            for step in (False,True):
+                cmd = live84.continuation(root,"中心孔改为11",step,unified=True)
+                with patch.object(quick,"run_native",side_effect=RuntimeError("offline")) as invoke:
+                    with self.assertRaisesRegex(RuntimeError,"offline"):
+                        quick.main([*cmd,"--out",str(root.parent/"next"),"--execute"])
+                    items,args,_ = invoke.call_args.args
+                    self.assertEqual(items[0]["set_mm"],{"Bore":11})
+                    self.assertIs(args.step,step)
+
     def test_portable_and_stale(self):
         doc=disk()
         def fake(specs,run,execute,**kw):

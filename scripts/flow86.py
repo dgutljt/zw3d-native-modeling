@@ -247,8 +247,8 @@ def _compact_prefix(args, initial, prefix):
         return False
     detail = compact_model.disk_summary(doc)
     if not detail:
-        detail = "、".join(f"{design.cn.label(doc,k)}{v:.12g}{design.cn.unit(doc,k)}"
-                          for k,v in list(touched.items())[:4])
+        detail = "、".join(f"{design.cn.label(doc,k)}{doc['parameters'][k]:.12g}{design.cn.unit(doc,k)}"
+                          for k in list(touched)[:4])
         if len(touched)>4:
             detail += f"等{len(touched)}项"
     remaining = len(args.then)+1-done

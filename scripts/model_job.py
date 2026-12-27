@@ -70,7 +70,56 @@ def grouped(operations):
     return output
 
 
-def plan(specs):
+def _planar_batches(steps):
+    """Combine runs of 4+ disjoint, equal bores on a single extruded profile.
+
+    Work on validated native steps only. The input and its design keep the
+    individual axes, diameters and numbering. Never cross another feature.
+    """
+    if (len(steps)<5 or len(steps)>65 or steps[0]["kind"]!=9 or
+            any(s["kind"]!=10 or not s["cut"] or len(s["points"])!=2 for s in steps[1:])):
+        return steps
+    base=steps[0]
+    a=base["args"]
+    start=[v-n for v,n in zip(a[:3],a[3:6])]
+    if (len(base["points"])>129 or
+            any(s["points"][0]!=base["points"][0] or s["args"][3:6]!=a[3:6] or
+                math.dist(s["args"][:3],start)>1.e-8 or abs(s["args"][6]-a[6]-2)>1.e-8
+                for s in steps[1:])):
+        return steps
+    packed=[base]
+    batch=[]
+    def flush():
+        if len(batch)<4:
+            packed.extend(batch)
+        else:
+            head=batch[0]
+            pts=[head["points"][0]]+[s["points"][1] for s in batch]
+            packed.append(dict(head,points=pts,source_end=batch[-1]["source_index"]))
+        batch.clear()
+    for step in steps[1:]:
+        if batch and (batch[0]["args"]!=step["args"] or
+                      batch[0]["points"][0]!=step["points"][0] or
+                      any(math.dist(s["points"][1],step["points"][1])<=2*step["args"][7]+.001
+                          for s in batch)):
+            flush()
+        batch.append(step)
+    flush()
+    if len(steps)==len(packed):
+        return steps
+    # A lower-level job may contain an intentionally partial intersection.
+    # Keep its original steps unless every cut is a separate interior hole.
+    from profile87_outline import validate
+    try:
+        validate(dict(operations=[dict(points=base["points"][1:])] +
+                      [dict(kind="plane_holes",centers=s["points"][1:],d=2*s["args"][7])
+                       for s in steps[1:]]))
+    except ValueError:
+        return steps
+    return packed
+
+
+def plan(specs, *, pack_planes=True):
     require(isinstance(specs,list) and 1<=len(specs)<=32,"每批请指定 1 至 32 个独立新件")
     jobs=[]
     seen=set()
@@ -81,6 +130,8 @@ def plan(specs):
         from patterns import expand
         compact=grouped(expand(ops))
         info=ft.plan(dict(spec,operations=compact))
+        if pack_planes:
+            info["steps"]=_planar_batches(info["steps"])
         if len(info["steps"])>32:
             info["measure_at_end"]=True
         require(len(specs)==1 or not info["trial_mm"],"多件共建时请将试改另存为独立作业")
@@ -153,7 +204,7 @@ def _brief(job,record=None):
 def build(specs,out=None,execute=False,*,fields=False,quiet=False,step="all",
           checkpoint_every=None,resume_from=None):
     t=time.monotonic()
-    jobs=plan(specs)
+    jobs=plan(specs,pack_planes=not (fields or checkpoint_every is not None or resume_from is not None))
     recovery=None
     if checkpoint_every is not None or resume_from is not None:
         from resume84 import Recovery

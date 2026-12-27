@@ -7,13 +7,13 @@
 
 ![中望原生建模导出的三个示例。斜耳支座、偏置方圆过渡件和带端面环槽的止口盘](docs/examples.png)
 
-**[直接试用三角摇臂](https://dgutljt.github.io/zw3d-native-modeling/#6) · [下载离线三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v8.8/ZW3D-examples_v8.8.html)**　保存到本地后用浏览器打开。对比六个零件的十七个状态，旋转、缩放，复制对应的建模指令。无需联网或安装 CAD。几何来自实际导出的 STEP。也可按[示例](examples/README.md)从头复现。
+**[直接试用三角摇臂](https://dgutljt.github.io/zw3d-native-modeling/#6) · [下载离线三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v8.9/ZW3D-examples_v8.9.html)**　保存到本地后用浏览器打开。对比八个零件的二十五个状态，旋转、缩放，复制对应的建模指令。无需联网或安装 CAD。几何来自实际导出的 STEP。也可按[示例](examples/README.md)从头复现。
 
-> **V8.8** · 直接用 [DXF 外形和通孔层](references/dxf88.md)建厚板，也能用[直线和圆弧](references/profile87.md)描述斜面弯臂。先画一张标有孔号的轮廓图，再说“孔4移到(29,20)，通孔4直径改为32”。连续修改可以保留同一次后台会话。
+> **V8.9** · 在[三支点斜板](https://dgutljt.github.io/zw3d-native-modeling/#7)上移动孔心，外缘会按相切关系跟随。用一条[矩形孔阵列](https://dgutljt.github.io/zw3d-native-modeling/#8)排 48 孔，单独改第 25 孔后仍能调整整组间距。支持临时指定本机工具，试用时可不留配置。
 
 ## 先试一条指令
 
-1. 从 [Releases](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) 下载 `zw3d-native-modeling_v8.8.zip` 和同名 `.sha256`。可用 PowerShell 的 `Get-FileHash` 对照校验值。把 ZIP 解压到新目录，进入包含 `SKILL.md` 和 `scripts` 的那一层。使用源码时直接进入仓库根目录。
+1. 从 [Releases](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) 下载 `zw3d-native-modeling_v8.9.zip` 和同名 `.sha256`。可用 PowerShell 的 `Get-FileHash` 对照校验值。把 ZIP 解压到新目录，进入包含 `SKILL.md` 和 `scripts` 的那一层。使用源码时直接进入仓库根目录。
 2. 准备可信的 64 位 Python 3.11+。把下面的解释器路径改成本机实际值。基础预览只用标准库，无需安装中望或编译器。
 3. 在 PowerShell 运行以下命令。`--host` 可换成 `workbuddy` 或 `dsh`，不传时自动识别。客户端参数放在 `--` 前，建模参数放在后面。
 
@@ -26,6 +26,15 @@ $entry = Join-Path $S 'scripts\client.py'
 ~~~
 
 预览应显示末版 **中心孔 Ø34、盘厚 16、8 个 Ø8 孔**。不会启动 CAD 或写入模型。想看支持哪些说法，可用 `-- --index`。
+
+## 自己排一块 48 孔板
+
+~~~powershell
+$plate = '零件多孔板;材料Q355B;轮廓厚12(0,0)(168,0)(168,128)(0,128)闭合;孔阵列(14,14)8列6行列距20行距20D6'
+& $Py -I -B -X utf8 $entry -- --do $plate --then "孔25直径改为8，孔25右移2" --then "列距改为19，行距改为19" --sketch .\孔板.svg
+~~~
+
+只需 Python。打开新建的 `孔板.svg`，找第 4 行首孔。它应位于 (16,71)，比同列其他孔向右偏 2 mm。下一步见[改变基准孔径](examples/README.md#8矩形多孔板)。另有[同一块板三轮建模的计时与复现命令](examples/performance.md)，本机中位数从 26.74 秒降至 21.33 秒。
 
 ## 用自己的图纸试一件
 
@@ -68,7 +77,9 @@ $Zig = 'C:\Tools\zig-0.13.0\zig.exe'
 & $Py -I -B -X utf8 $entry --setup --zw3d-home $Zw --zig $Zig
 ~~~
 
-确认无误后新建当前用户的工具配置。已有文件会保留。三个客户端可共用该配置，也可用 [`--config`](references/clients.md) 分别指定。
+只试一次时，可用 `& $Py -I -B -X utf8 $entry --zw3d-home $Zw --zig $Zig --check`，执行时将同一对路径放在 `--` 之前。[详见示例](references/clients.md)。需要减少作业占用时可在分隔符前加 [`--lean`](references/runtime.md)，仅对本次新建并成功退出的会话生效。
+
+需要长期使用时，确认无误后新建当前用户的工具配置。已有文件会保留。三个客户端可共用该配置，也可用 [`--config`](references/clients.md) 分别指定。
 
 ~~~powershell
 & $Py -I -B -X utf8 $entry --setup --zw3d-home $Zw --zig $Zig --apply
@@ -103,6 +114,7 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 | 当前需要 | 入口 |
 |---|---|
 | 从 DXF 建板件、查图层、核对孔号 | [DXF 和离线 SVG](references/dxf88.md) |
+| 按孔位推导相切轮廓、批量排孔与改单孔 | [相切外形](references/hull89.md) · [矩形阵列](references/grid89.md) |
 | 沿直线和圆弧画连杆、斜面弯臂 | [中文轮廓、通孔与长圆槽](references/profile87.md) |
 | 已知多步，或只想建最后一版 | [`--then` 和 `--final-only`](references/batches86.md) |
 | 做一步看一步，少传重复内容 | [`--live --brief`](references/brief85.md) · [查结构和逐句续改](references/live84.md) |
@@ -124,7 +136,7 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 ~~~powershell
 & $Py -I -B -X utf8 .\tools\offline_ci.py
 & $Py -I -B -X utf8 .\tools\package_skill.py --audit
-& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v8.8.zip
+& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v8.9.zip
 ~~~
 
 打包只收录[清单](tools/runtime-files.txt)中的运行文件，另写 SHA-256。请勿提交工具配置、SDK、插件、私有模型或日志。详见[隐私与问题反馈](PRIVACY.md)和[发布范围](NOTICE.md)。

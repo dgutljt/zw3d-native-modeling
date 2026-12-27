@@ -77,11 +77,14 @@ def location(root, config=None):
 def validated(home, zig, expected=None):
     home = _absolute(home, "--zw3d-home")
     zig = _absolute(zig, "--zig")
-    for name in SDK:
-        if not _absolute(home/name, name).is_file():
-            raise ValueError(f"中望 2026 SDK 缺少 {name}，请核对 --zw3d-home")
+    missing = [name for name in SDK if not _absolute(home/name, name).is_file()]
+    issues = []
+    if missing:
+        issues.append("中望 2026 SDK 缺少 " + "、".join(missing) + "，请核对 --zw3d-home")
     if zig.name.casefold() != "zig.exe" or not zig.is_file() or not zig.stat().st_size:
-        raise ValueError("--zig 需要可信、非空的 zig.exe 文件，建议 Zig 0.13.0")
+        issues.append("--zig 需要可信、非空的 zig.exe 文件，建议 Zig 0.13.0")
+    if issues:
+        raise ValueError("。".join(issues))
     with zig.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
     if expected is not None and expected != digest:
@@ -126,7 +129,7 @@ def _read(path):
     return validated(data["home"], data["zig"], data["zig_sha256"])
 
 
-def select(root, config=None):
+def _current(root, config):
     active = _ACTIVE.get()
     if config is None and active is not None:
         return active.copy()
@@ -144,10 +147,42 @@ def select(root, config=None):
         source, path = "legacy", _absolute(root/"local-tools.json", "旧版配置")
         data = _read(path)
     else:
-        raise ValueError("未配置可信中望 SDK 和 Zig。请用 client.py --setup 核对工具，不自动使用 PATH 或项目配置")
+        return None
     ignored = [k for k, value in zip(KEYS, (data["home"], data["zig"]))
                if k in os.environ and os.environ[k] != value]
     return dict(source=source, config=str(path) if path else None, ignored_env=ignored, **data)
+
+
+def select(root, config=None, *, pair=None):
+    """A one-shot pair fills an unconfigured machine, never overrides an existing pin."""
+    if config is not None and pair is not None:
+        raise ValueError("--config 与本次 --zw3d-home、--zig 路径不能混用")
+    selected = _current(root, config)
+    if pair is None:
+        if selected is None:
+            raise ValueError("未配置可信中望 SDK 和 Zig。请用 client.py --setup 核对工具，不自动使用 PATH 或项目配置")
+        return selected
+    home, zig = pair
+    if selected is None:
+        return dict(source="arguments", config=None, ignored_env=[], **validated(home, zig))
+    # _current validated the binding (including its digest). Never silently
+    # replace it or fall back if it is missing, corrupt or stale.
+    if (selected.get("ignored_env") or _absolute(home, "--zw3d-home") != Path(selected["home"])
+            or _absolute(zig, "--zig") != Path(selected["zig"])):
+        raise ValueError("临时工具路径与已有配置或环境变量冲突。请核对 --check，另选工具请单独使用 --config")
+    return selected
+
+
+def zig_hint(zig):
+    """Advisory only. Other Zig layouts may intentionally use a separate lib tree."""
+    root = Path(zig).parent
+    if root.name.casefold() in ("zig-windows-x86_64-0.13.0", "zig-x86_64-windows-0.13.0", "zig-0.13.0"):
+        try:
+            if not _absolute(root / "lib", "Zig lib").is_dir():
+                return "未见 Zig 0.13.0 的 lib 目录。使用便携版请完整解压，保留与 zig.exe 同级的 lib"
+        except (OSError, ValueError):
+            pass
+    return ""
 
 
 @contextmanager
@@ -161,9 +196,9 @@ def selected_pair(selected):
 
 
 @contextmanager
-def tools(root, config=None):
+def tools(root, config=None, *, pair=None):
     """Scope both overrides together. Caller can now use native.resolve_tools()."""
-    selected = select(root, config)
+    selected = select(root, config, pair=pair)
     saved = {k: os.environ.get(k) for k in KEYS}
     with selected_pair(selected):
         try:

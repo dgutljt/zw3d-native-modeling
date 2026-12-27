@@ -1,5 +1,6 @@
 """Windows SDK actions. Fresh process by default, explicit local session when scoped."""
 from contextlib import contextmanager
+from contextvars import ContextVar
 import ctypes as c
 from ctypes import wintypes as w
 import hashlib
@@ -14,6 +15,7 @@ import time
 from runtime83 import Phases, child_environment, process_ids, session_status
 
 _session = None
+_lean = ContextVar("lean_pch", default=None)
 
 
 @contextmanager
@@ -131,10 +133,16 @@ def _session_pch(run, flags, invoke, log):
                 stream.write('#define WIN32_LEAN_AND_MEAN\n#include <windows.h>\n'
                              '#include <stdio.h>\n#include <string.h>\n#include <math.h>\n'
                              '#include <VxApi.h>\n#include <zwapi_entity.h>\n')
-            if invoke(flags + ["-x", "c++-header", "-c", str(header), "-o", str(pch)]):
+            trial = _lean.get()
+            private = trial.allocate(run) if trial else None
+            command = flags + ["-x", "c++-header", "-c", str(header), "-o", str(pch)]
+            rc = invoke(command, private) if private else invoke(command)
+            if rc:
                 log.write(b"sdk_pch=unavailable\n")
                 return []
             cache = _session._sdk_pch = (flags, pch, digest(pch))
+            if private:
+                trial.record(_session, private, cache[2])
             log.write(b"sdk_pch=created\n")
         elif cache:
             previous, pch, expected = cache
@@ -175,9 +183,10 @@ def _compile(run,z,zig,name,token,phases,*,host=False):
         k.SetProcessAffinityMask(current,c.c_size_t(first|(bits&-bits)))
     try:
         with (run/"compile.log").open('wb') as f:
-            def invoke(args):
+            def invoke(args, private=None):
                 f.flush()
-                return sp.run(args,cwd=run,env=env,stdout=f,stderr=sp.STDOUT,
+                child = dict(env, ZIG_LOCAL_CACHE_DIR=str(private)) if private else env
+                return sp.run(args,cwd=run,env=child,stdout=f,stderr=sp.STDOUT,
                               creationflags=sp.CREATE_NO_WINDOW,timeout=480).returncode
             phases.mark("prepare")
             pch = _session_pch(run, flags, invoke, f)

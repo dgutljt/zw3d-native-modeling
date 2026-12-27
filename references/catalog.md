@@ -4,7 +4,8 @@
 
 | 任务 | 入口 | 说明与样例 |
 |---|---|---|
-| 单件 STEP 或已完成作业转 PNG | quick.py --view | [看图](view86.md) |
+| 按孔位生成相切轮廓、排孔与单孔改型 | quick.py --do | [相切外形](hull89.md) · [矩形阵列](grid89.md) |
+| 单件 STEP 或已完成作业转 PNG 或 HTML | quick.py --view | [看图](view86.md) |
 | 新建与续改 | quick.py --do / --on / --next | [统一入口](do85.md) · [短回执](brief85.md) |
 | 单件追加孔槽、凸台、环槽、圆角 | quick.py --append | [定位和阵列](append85.md) |
 | Codex、WorkBuddy、DSH 本地检查与调用 | `client.py --check`、`client.py --` | [三端用法](clients.md) |

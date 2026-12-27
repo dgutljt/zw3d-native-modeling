@@ -108,12 +108,20 @@ def build(part, clauses):
     require(m,"例：轮廓厚8 (0,0)(40,0)(40,20)(0,20)闭合")
     part.bind("profileT","轮廓厚度",m[1])
     part.labels.update(厚度="profileT",板厚="profileT",厚="profileT")
-    part.add("plane_extrude", **frame, length="=profileT", points=_outline(m[2]))
+    envelope = m[2].startswith(("包络","外包络"))
+    part.add("plane_extrude", **frame, length="=profileT", points=[] if envelope else _outline(m[2]))
     part.doc["features"]["轮廓"] = [[0,"points"]]
     start = [p-n for p,n in zip(frame["origin"],frame["normal"])]
     through = dict(frame, origin=start)
-    holes = slots = total = 0
+    holes = slots = total = grids = 0
     for text in words:
+        if text.startswith(("孔阵列","矩形孔阵列","通孔阵列","矩形通孔阵列")):
+            import grid89
+            grids += 1
+            count = grid89.add(part,through,text,grids,holes+1,64-total)
+            holes += count
+            total += count
+            continue
         hole = re.fullmatch(rf"通孔(?:组)?((?:{POINT})+)(?:[DdØφΦ⌀]|直径){SIZE}",text)
         slot = re.fullmatch(rf"(?:长圆槽|腰形槽|长圆孔)({POINT})长{SIZE}宽{SIZE}"
                             rf"(沿[UuVvXxYy]|角度{NUM}[°度])(?:贯通|深{SIZE})?",text)
@@ -132,9 +140,14 @@ def build(part, clauses):
         else:
             raise ValueError("轮廓后请逐项给局部孔槽，如“通孔(12,8)D6”或“长圆槽(30,12)长16宽5沿U深2”")
         require(total<=64,"一个轮廓最多64处孔槽")
+    if grids==1:
+        grid89.aliases(part)
     if holes == 1:
         part.labels.update(孔径="bore1",通孔直径="bore1")
     if slots == 1:
         part.labels.update(槽长="slot1L",槽宽="slot1W")
         if "slot1D" in part.params:
             part.labels["槽深"]="slot1D"
+    if envelope:
+        from hull89 import bind
+        bind(part,m[2])

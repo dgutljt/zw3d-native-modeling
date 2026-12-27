@@ -130,6 +130,8 @@ def summary(spec, generation, focus=None, params=None):
             points=op["centers"]
             if len(points)==1:
                 rows.append(f"孔{groups} Ø{fmt(op['d'])}{xy(*points[0])}")
+                if params and f"hullR{groups}" in params:
+                    rows[-1] += " 外R"+fmt(params[f"hullR{groups}"])
             else:
                 detail=" ".join(xy(*p) for p in points[:5]) if item else ""
                 if item and len(points)>5:detail+=" …"
@@ -151,4 +153,8 @@ def summary(spec, generation, focus=None, params=None):
     total=len(rows)
     size=f"厚{fmt(base['length'])} " if not which else ""
     extra=f" …共{total}组，--focus 按号查" if total>5 else ""
+    if not which and params and "grid1First" in params:
+        from grid89 import summary as grids
+        count = sum(len(op.get("centers",())) for op in cuts)
+        return f"{spec['name']} R{generation} {size}局部UV mm {count}孔{slots}槽；{grids(params)}；按编号查实际尺寸"
     return f"{spec['name']} R{generation} {size}局部UV mm " + "、".join(rows[:5]) + extra

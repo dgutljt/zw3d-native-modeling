@@ -1,16 +1,15 @@
 # 交换文件自动导入与装配衔接
 
-需要调整位置时看[错位与散件试装](fit.md)。原位导入保持原有行为。
+用 `--import` 看产品树和原位拆件。已有错位会保留。需要调整位置时可直接[试装](fit.md)，无需先执行导入。`--on` 用于修改单件。
 
-给原文件路径即可。先看单位、原名、层级和已有位姿。只处理来源可信、自包含的输入。用 Windows x64、64 位 Python 3.11+、中望 3D 2026、同版 SDK 和 Zig 0.13.0。按[运行条件](runtime.md)配置。STEP 产品树分析使用 Python 标准库，执行用中望原生接口，无需安装 OCP。仅在需要独立几何分析时看[参考模型](step_study.md)。
+给原文件路径即可。只处理来源可信、自包含的输入。按[三端配置](clients.md)选定 `$Py` 和 `$S`，预览装配树统计只用 Python 标准库，无需中望或 OCP。
 
 ~~~powershell
-$q = "$S/scripts/quick.py"
-python -B -X utf8 $q --import .\input\main.step
-python -B -X utf8 $q --import .\input\main.step --out .\run01 --execute
+$entry = "$S/scripts/client.py"
+& $Py -I -B -X utf8 $entry -- --import .\input\main.step
 ~~~
 
-预览不打开中望，不写文件。已确认来源和执行意图时可直接执行，省去重复解析。中文原文件确为旧编码时，可加 `--encoding gbk` 或 `gb18030` 读取产品名。输出目录需全新、路径简短。不要将同名旧件放在输出目录里。已有会话、端口被占用或短路径不适用时，先解决对应问题。
+要生成原生件，请先按[运行条件](runtime.md)准备 Windows x64、中望 3D 2026、同版 SDK 和 Zig 0.13.0。获授权后在导入命令末尾加 `--out .\run01 --execute`。已确认来源和执行意图时可直接执行，省去重复解析。中文原文件确为旧编码时，可加 `--encoding gbk` 或 `gb18030` 读取产品名。输出目录需全新、路径简短。不要将同名旧件放在输出目录里。已有会话、端口被占用或短路径不适用时，先解决对应问题。
 
 ## 选择拆件方式
 

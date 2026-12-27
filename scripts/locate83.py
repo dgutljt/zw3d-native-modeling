@@ -67,7 +67,7 @@ def source(path):
         import exchange
         require(path.is_file() and not path.is_symlink() and path.stat().st_size,
                 "请指定独立 STEP 零件")
-        require(not exchange.index(path), "整机 STEP 请先用 --import 按定义拆件")
+        require(not exchange.index(path), "--on 仅改单件。整机 STEP 保留原位拆件用 --import 原文件。"+exchange.FIT_HINT)
         part = Path(exchange.step_extract._file(path.stem, 1, set())).with_suffix(".Z3PRT")
         return path.resolve(strict=True), digest(path), 0, part
     original, fingerprint, last = direct_edit.source(path)

@@ -76,6 +76,12 @@ class ReanchorTests(TestCase):
         self.assertFalse(compatible("V8.8","V8.7","design"))
         self.assertFalse(compatible("V8.7.3","V8.8","design"))
 
+    def test_89_handoff_predecessors(self):
+        for source in ("V8.6","V8.6.1","V8.7","V8.8","V8.9"):
+            self.assertTrue(compatible(source,"V8.9","design"))
+        self.assertFalse(compatible("V8.9","V8.8","design"))
+        self.assertFalse(compatible("V8.8.1","V8.9","design"))
+
     def test_known_handoffs_only(self):
         self.assertTrue(compatible("V8.6","V8.6.1","append",True))
         self.assertTrue(compatible("V8.5","V8.6.1","design"))

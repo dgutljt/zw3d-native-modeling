@@ -26,7 +26,7 @@ class Help86Tests(TestCase):
         with patch("flow86.latest", side_effect=AssertionError):
             guide = self.call("--index")
             self.assertLess(len(guide), 400)
-            for word in ("--name", "--on", "--next", "--then", "--hybrid", "--append"):
+            for word in ("--name", "--on", "--next", "--then", "--hybrid", "--append", "--import", "--fit"):
                 self.assertIn(word, guide)
             for cmd, word in (("--index","--then"), ("--do","--final-only"), ("--on","--append"),
                               ("--next","--do"), ("--hybrid","入口"), ("--append","平底沉孔")):

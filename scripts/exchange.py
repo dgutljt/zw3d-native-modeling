@@ -16,6 +16,8 @@ from assembly import require,digest
 
 FORMATS={'.stp':'STEP','.step':'STEP','.x_t':'PARASOLID','.igs':'IGES','.iges':'IGES',
          '.sat':'SAT','.sab':'SAT','.sldprt':'SOLIDWORKS'}
+FIT_HINT = ("有错位可直接试装。先用 client.py --check --require fit，"
+            "再用 client.py -- --fit 原文件，无需先执行导入")
 
 def write(path,data):
     with path.open("x",encoding="utf-8",newline="\n")as f:
@@ -89,7 +91,7 @@ def main(argv):
                 db,record,_,_=step_extract._index(data)
                 leaf=step_extract._leaves(db)
                 t=frames(db,record)
-                print(f"预览 STEP | {len(t['nodes'])} 个装配定义，{len(leaf)} 种零件，{sum(leaf.values())} 个实例，按原姿态固定")
+                print(f"预览 STEP | {len(t['nodes'])} 个装配定义，{len(leaf)} 种零件，{sum(leaf.values())} 个实例，按原姿态固定。"+FIT_HINT)
         else:print("预览 "+fmt+(" | 按闭合实体拆件" if a.split_bodies else " | 单零件原生化"))
         return 0
     require(a.out and not a.out.exists() and a.out.absolute()==a.out.resolve(),"请指定未使用的短目录 --out")

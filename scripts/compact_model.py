@@ -358,6 +358,11 @@ def main(argv=None):
             holes=sum(len(op.get("centers",())) for op in cuts)
             slots=sum(op["kind"]=="plane_extrude" for op in cuts)
             line+=f"；厚{base['length']:g}，{len(base['points'])}边含{n}弧，{holes}孔{slots}槽"
+            rims=[f"孔{k[5:]}R{v:g}" for k,v in doc["parameters"].items() if k.startswith("hullR")]
+            if rims:line+="；包络随孔心移动 "+"、".join(rims)
+            if "grid1First" in doc["parameters"]:
+                from grid89 import summary
+                line+="；"+summary(doc["parameters"])
         print("预览  "+line)
         return 0
     display = args.out or Path(time.strftime("zw_%Y%m%d_%H%M%S"))

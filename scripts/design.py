@@ -88,8 +88,12 @@ def resolve(doc):
 def revise(doc,words,previous=()):
     before=resolve(doc)
     changes,guards=cn.parse(doc,words,previous) if words else ({},{})
+    linked={}
+    if "grid1First" in doc["parameters"] and doc["labels"].get("轮廓厚度")=="profileT":
+        from grid89 import follow
+        linked=follow(doc,changes,words)
     changes={k:v for k,v in changes.items() if v!=doc["parameters"][k]}
-    new=dict(doc,parameters={**doc["parameters"],**changes})
+    new=dict(doc,parameters={**doc["parameters"],**changes,**linked})
     after=resolve(new)
     features=doc.get("features",{})
     touched=[k for k,paths in features.items() if _select(before,paths)!=_select(after,paths)]
@@ -98,7 +102,7 @@ def revise(doc,words,previous=()):
             moved=name in touched
         else:
             k=cn._key(doc,name,())
-            moved=k in changes
+            moved=k in changes or k in linked
         require(moved==follow,"联动或保持要求未满足 "+name)
     require(not changes or before!=after,"参数变化没有影响建模输入，请检查绑定")
     return new,before,after,changes,touched

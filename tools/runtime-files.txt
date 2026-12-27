@@ -121,8 +121,10 @@ references/feature_fields.md
 references/features.md
 references/fit.md
 references/gear.md
+references/grid89.md
 references/handoff83.md
 references/housing.md
+references/hull89.md
 references/hybrid.md
 references/language83.md
 references/linkage.md
@@ -207,9 +209,11 @@ scripts/freeform.py
 scripts/from_drawing.py
 scripts/gear.py
 scripts/geometry85.py
+scripts/grid89.py
 scripts/handoff83.py
 scripts/holes83.py
 scripts/housing.py
+scripts/hull89.py
 scripts/hybrid.py
 scripts/import_assembly.py
 scripts/inclined86.py
@@ -220,6 +224,7 @@ scripts/language83_config.py
 scripts/language83_design.py
 scripts/language83_drive.py
 scripts/language83_module.py
+scripts/lean89.py
 scripts/library83.py
 scripts/linkage.py
 scripts/live84.py

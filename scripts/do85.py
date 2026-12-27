@@ -163,8 +163,10 @@ def route(argv):
                         for file in ("append85.json", "verified.json")), "缺少追加工序记录，请使用完整作业")
     attached=a.next and not is_selected and not direct
     if attached and a.name is None:
-        if (root/"module.json").is_file() or (root/"design.json").is_file():
-            if "--step" in options:options.remove("--step")
+        # A design may use a direct driver edit. That path only exports STEP
+        # when the request reaches continuity and quick_batch with --step.
+        if (root/"module.json").is_file() and "--step" in options:
+            options.remove("--step")
         if ((root/"input.json").is_file() and not (root/"module.json").exists()
                 and re.search("槽的?深",text) and not _profile_job(root)):
             return ["--derived-seat",str(root),text,*options]

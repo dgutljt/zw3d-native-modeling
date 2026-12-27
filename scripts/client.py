@@ -36,7 +36,7 @@ def installation_roots(home, cwd):
     return roots
 
 
-def inspect(host, require, config=None):
+def inspect(host, require, config=None, *, pair=None):
     """Small task-specific check, without CAD, compiling or importing optional modules."""
     root = HERE.parent
     version = entry_version(root)
@@ -72,7 +72,7 @@ def inspect(host, require, config=None):
         elif not missing:
             try:
                 import native
-                with client_config.tools(root, config) as selected:
+                with client_config.tools(root, config, pair=pair) as selected:
                     home, _ = native.resolve_tools()
                 if selected.get("ignored_env"):
                     fixes.append("配置优先，已忽略不同值的 " + "、".join(selected["ignored_env"])
@@ -82,13 +82,17 @@ def inspect(host, require, config=None):
                     fixes.append("检查同版 SDK 中的 api/inc/zwapi_cmd_direct_edit.h")
             except ERRORS as exc:
                 missing.append(str(exc)[:200])
-                fixes.append(f"先用 {client_config.SETUP} 预览，确认来源后加 --apply，再用 --check")
-    elif config is not None:
+                fixes.append("请核对 SDK、Zig 路径和原有工具绑定。临时指定不会覆盖配置" if pair is not None else
+                             f"先用 {client_config.SETUP} 预览，确认来源后加 --apply，再用 --check")
+    elif config is not None or pair is not None:
         try:
-            selected = client_config.select(root, config)
+            selected = client_config.select(root, config, pair=pair)
         except ERRORS as exc:
             missing.append(str(exc)[:200])
-            fixes.append("请核对显式 --config 或省略它以单独检查离线依赖")
+            fixes.append("请核对工具路径，或省略它们以单独检查离线依赖" if pair is not None else
+                         "请核对显式 --config 或省略它以单独检查离线依赖")
+    if selected and (hint := client_config.zig_hint(selected["zig"])):
+        fixes.append(hint)
     return dict(host=host, version=version, root=str(root), python=sys.executable,
                 require=require, located=not missing, missing=missing,
                 entry=str(HERE / "client.py"), tools=selected, fixes=fixes,
@@ -104,6 +108,8 @@ def setup(args):
         report["config"] = str(client_config.location(root, args.config))
         report.update(client_config.setup(root, args.zw3d_home, args.zig, args.config, args.apply))
         report["located"] = True
+        if hint := client_config.zig_hint(report["zig"]):
+            report["fixes"] = [hint]
     except ERRORS as exc:
         report["missing"].append(str(exc)[:300])
         report["fixes"] = [client_config.SETUP]
@@ -116,6 +122,8 @@ def setup(args):
         print(("已新建" if report["applied"] else "仅预览，未写入") + " 三端共用配置 " + report["config"])
         print("中望 SDK", report["home"])
         print("Zig", report["zig"], "SHA-256", report["zig_sha256"])
+        for fix in report.get("fixes", ()):
+            print("提示", fix)
         if report["applied"]:
             print("请用 --check 核对。自定义 --config 在后续调用中仍须指定")
         elif report["existed"]:
@@ -125,16 +133,18 @@ def setup(args):
     return 0 if report["located"] else 2
 
 
-def dispatch(cli, args, command):
+def dispatch(cli, args, command, *, pair=None):
     # A few older subcommands allow argparse abbreviations. Require an explicit action.
     actions = ("--execute", "--compile")
     for token in command:
         opt = token.partition("=")[0]
+        if opt in ("--zw3d-home", "--zig", "--config"):
+            cli.error("工具参数请放在分隔符 -- 前")
         if (len(opt) > 2 and opt.startswith("--") and token not in actions
                 and any(action.startswith(opt) for action in actions)):
             cli.error("请完整写出 --execute 或 --compile")
-    needs_tools = args.config is not None or any(a in command for a in actions)
-    with (client_config.tools(HERE.parent, args.config) if needs_tools else nullcontext()):
+    needs_tools = pair is not None or args.config is not None or any(a in command for a in actions)
+    with (client_config.tools(HERE.parent, args.config, pair=pair) if needs_tools else nullcontext()):
         if command[0] == "--live":
             import live84
             return live84.main(command[1:], host=args.host)
@@ -151,9 +161,10 @@ def main(argv=None):
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--setup", action="store_true", help="预览三端共用配置，只验证文件")
+    cli.add_argument("--lean", action="store_true", help="成功退出后仅尝试精简本次会话新建的 SDK 预编译缓存")
     cli.add_argument("--config", help="受信私有 JSON 绝对路径，默认 ~/.zw3d-native-modeling/local-tools.json")
     cli.add_argument("--zw3d-home", help="含同版 SDK 的中望 2026 安装目录绝对路径")
-    cli.add_argument("--zig", help="可信 zig.exe 绝对路径")
+    cli.add_argument("--zig", help="可信 zig.exe 绝对路径。与 --zw3d-home 一起指定，仅本次有效。保存用 --setup --apply")
     cli.add_argument("--apply", action="store_true", help="仅和 --setup 同用，独占新建配置")
     cli.add_argument("--require", choices=("offline", "native", "direct", "pdf", "fit"))
     cli.add_argument("--json", action="store_true")
@@ -161,6 +172,12 @@ def main(argv=None):
     if argv and argv[0] in ("--index","--do","--on","--next","--append","--hybrid","--brief"):
         cli.error("建模命令前需加分隔符 --。示例见 client.py -- --index")
     args = cli.parse_args(argv[:split])
+    options = [v.partition("=")[0] for v in argv[:split]]
+    for flag in ("--zw3d-home", "--zig", "--config"):
+        if options.count(flag) > 1:
+            cli.error(flag + " 只可指定一次")
+    if args.lean and (args.setup or split == len(argv)):
+        cli.error("--lean 需要分隔符 -- 后的正式建模命令")
     if args.setup:
         if args.require or split < len(argv):
             cli.error("配置、检查和建模请分开")
@@ -171,17 +188,27 @@ def main(argv=None):
             else:
                 print("只读候选，未运行工具或写入配置。确认来源后指定路径。")
                 for k in hints:print(k, " | ".join(hints[k][:4]) or "未发现")
+                if not hints["zig"]:
+                    print("若尚未准备 Zig，请完整解压可信的 Windows x64 0.13.0 包，保留 zig.exe 和同级 lib 目录")
                 print(client_config.SETUP)
             return 0
         return setup(args)
-    if args.apply or args.zig is not None or args.zw3d_home is not None:
-        cli.error("--apply、--zig、--zw3d-home 只用于 --setup")
+    if args.apply:
+        cli.error("--apply 只用于 --setup")
+    pair = None
+    if args.zig is not None or args.zw3d_home is not None:
+        if not args.zig or not args.zw3d_home or args.config is not None:
+            cli.error("临时指定请同时给 --zw3d-home 和 --zig，不可与 --config 混用")
+        pair = (args.zw3d_home, args.zig)
     if split < len(argv):
         if args.check or args.require or args.json or split + 1 == len(argv):
             cli.error("检查和建模请分开。-- 后需要一项建模命令")
         # Forward argv intact. Do not shell out, reparse Chinese text or add --execute.
-        return dispatch(cli, args, argv[split+1:])
-    report = inspect(args.host, args.require or "native", args.config)
+        if args.lean:
+            import lean89
+            return lean89.run(argv[split+1:], lambda: dispatch(cli, args, argv[split+1:], pair=pair))
+        return dispatch(cli, args, argv[split+1:], pair=pair)
+    report = inspect(args.host, args.require or "native", args.config, pair=pair)
     if args.json:
         print(json.dumps(report, ensure_ascii=False))
     else:
@@ -192,7 +219,10 @@ def main(argv=None):
             print("当前入口可用，未确认客户端加载本版。可直接使用上方入口")
         if report["tools"]:
             t = report["tools"]
-            print("工具来源", t["source"], t["config"] or "ZW3D_HOME + ZW3D_ZIG")
+            if t["source"] == "arguments":
+                print("工具来源 本次指定，未写入配置。Zig SHA-256", t["zig_sha256"])
+            else:
+                print("工具来源", t["source"], t["config"] or "ZW3D_HOME + ZW3D_ZIG")
             print("中望 SDK", t["home"], "Zig", t["zig"])
         if report["mismatch"]:
             for n in report["mismatch"]:

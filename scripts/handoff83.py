@@ -46,6 +46,8 @@ def _leaf(name):
 
 def compatible(source, current, kind, tracked=False):
     """Explicit compatibility for known, validated v1 handoff kinds."""
+    if current == "V8.9" and source != "V8.9":
+        current = "V8.8"
     if current == "V8.8" and source != "V8.8":
         current = "V8.7"
     if current == "V8.7" and source != "V8.7":

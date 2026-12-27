@@ -137,6 +137,14 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("1 个基版和 1 项追加",flange)
         self.assertIn("--before",run("dsh","--","--view","-h"))
         self.assertTrue((root / "scripts/review87.py").is_file())
+        row = "零件孔板;轮廓厚12(0,0)(168,0)(168,128)(0,128)闭合;孔阵列(14,14)8列6行列距20行距20D6"
+        reply = run("dsh","--","--brief","--do",row,"--then","孔25直径改为8，孔25右移2",
+                    "--then","列距改为19，行距改为19","--then","阵列1基准孔径改为7","--final-only")
+        self.assertIn("通孔25直径9mm",reply)
+        link = "零件连杆;轮廓厚12包络孔1R16、孔2R16;通孔(0,0)D14;通孔(100,0)D12"
+        self.assertIn("外半径22mm",run("workbuddy","--","--brief","--do",link,
+                                     "--then","孔2外半径改为22，孔位不变"))
+        self.assertTrue((root/"scripts/lean89.py").is_file())
         self.assertFalse(list(cwd.iterdir()))
         gen = [sys.executable, "-I", "-B", "-S", "-X", "utf8",
                str(root / "scripts/make_rocker.py"), "rocker.dxf"]

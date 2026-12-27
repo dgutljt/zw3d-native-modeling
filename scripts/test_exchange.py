@@ -1,7 +1,10 @@
 """Offline Part 21 graph and local-frame checks, no CAD installation required."""
 import tempfile
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 import exchange
 import import_assembly
@@ -43,6 +46,22 @@ ENDSEC;
 END-ISO-10303-21;"""
 
 class ExchangeTest(unittest.TestCase):
+    def test_assembly_routes_explain_fit_without_loading_it(self):
+        import client
+        with tempfile.TemporaryDirectory() as d, patch("native.build", side_effect=AssertionError), \
+                patch.dict("sys.modules", {"fit": None, "OCP": None, "numpy": None}):
+            step = Path(d)/"样件.step"
+            step.write_bytes(DATA)
+            for rc, args in [(0, ["--import", str(step)]),
+                             (1, ["--on", str(step), "--do", "帮我装配这份STEP"])]:
+                with redirect_stdout(StringIO()) as out:
+                    self.assertEqual(client.main(["--", "--brief", *args]), rc)
+                self.assertIn("原位" if rc else "原姿态固定", out.getvalue())
+                self.assertIn("--check --require fit", out.getvalue())
+                self.assertIn("--fit 原文件", out.getvalue())
+            self.assertEqual(list(Path(d).iterdir()), [step])
+            self.assertEqual(step.read_bytes(), DATA)
+
     def test_declared_length_factor(self):
         units={17:b"#17=LENGTH_MEASURE_WITH_UNIT ( LENGTH_MEASURE (2.54E-2),#8);",
                8:b"#8=( LENGTH_UNIT ( ) NAMED_UNIT(*) SI_UNIT ( $, .METRE. ) );"}
