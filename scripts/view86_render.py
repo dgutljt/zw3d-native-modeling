@@ -54,16 +54,24 @@ def _meshed_faces(shape, linear_mm, info=None):
     raise ValueError("曲面过于复杂，降低角度精度后仍超出预览预算，请选较小的单件")
 
 
+def _single_solid(shape):
+    # A STEP export may also contain a sketch or the start wire of a through cut.
+    # Use only the material body for triangulation and the displayed extents.
+    solids = TopExp_Explorer(shape, TopAbs_SOLID)
+    require(solids.More(), "没有可预览的实体")
+    solid = solids.Current()
+    solids.Next()
+    require(not solids.More(), "含多个实体，请先拆件")
+    return solid
+
+
 def _mesh(raw, info=None, *, extents=False):
     reader = STEPControl_Reader()
     require(reader.ReadStream("part.stp", BytesIO(raw)) == IFSelect_RetDone
             and reader.NbRootsForTransfer() == 1 and reader.TransferRoots() == reader.NbShapes() == 1,
             "STEP 需为一个完整的几何根")
     shape = reader.OneShape()
-    solids = TopExp_Explorer(shape, TopAbs_SOLID)
-    require(solids.More(), "没有可预览的实体")
-    solids.Next()
-    require(not solids.More(), "含多个实体，请先拆件")
+    shape = _single_solid(shape)
     bounds = Bnd_Box()
     BRepBndLib.Add_s(shape, bounds)
     box = bounds.Get()

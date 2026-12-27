@@ -150,6 +150,30 @@ class View86Tests(TestCase):
             else:
                 self.assertEqual(log.getvalue(), "")
 
+    def test_view_extents_ignore_loose_construction_edges(self):
+        try:
+            import view86_render as renderer
+            from OCP.BRep import BRep_Builder
+            from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge
+            from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+            from OCP.TopoDS import TopoDS_Compound
+            from OCP.gp import gp_Pnt
+        except ImportError:
+            self.skipTest("Requires optional preview dependencies")
+        compound = TopoDS_Compound()
+        builder = BRep_Builder()
+        builder.MakeCompound(compound)
+        edge = BRepBuilderAPI_MakeEdge(gp_Pnt(0,0,-1),gp_Pnt(5,5,-1)).Edge()
+        builder.Add(compound,edge)
+        with self.assertRaisesRegex(ValueError, "没有可预览"):
+            renderer._single_solid(compound)
+        body = BRepPrimAPI_MakeBox(100,32,16).Shape()
+        builder.Add(compound,body)
+        self.assertTrue(renderer._single_solid(compound).IsSame(body))
+        builder.Add(compound,BRepPrimAPI_MakeBox(12,8,3).Shape())
+        with self.assertRaisesRegex(ValueError, "多个实体"):
+            renderer._single_solid(compound)
+
     def test_optional_real_mesh_retries_only_on_overflow(self):
         try:
             import view86_render as renderer

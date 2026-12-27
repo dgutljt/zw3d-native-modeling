@@ -62,6 +62,11 @@ class Preview87Tests(TestCase):
                     quick.main(["--do",DISK,*edits,"--then","顶面 局部(30,0) D4通孔",*flags])
                 self.assertFalse(self.new.exists())
 
+    def test_final_profile_echoes_the_changed_dimensions_once(self):
+        answer = self.preview(ARM,"--then","槽深改为5","--then","厚度改为14","--final-only")
+        self.assertIn("槽1深度5mm",answer)
+        self.assertIn("轮廓厚度14mm",answer)
+
     def test_stop_at_measured_step(self):
         result = self.preview(DISK,"--then","盘厚加2","--then","顶面 局部(30,0) D4通孔",
                               "--name","定位孔","--then","定位孔孔径改为4.5")

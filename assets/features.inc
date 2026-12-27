@@ -252,6 +252,7 @@ static int task(){
     CHECK(cvxFileSaveAs(prt));
 #ifndef ZW_SKIP_STEP
     svxSTEPData s={};CHECK(cvxFileExportInit(VX_EXPORT_TYPE_STEP,0,&s));s.OutPut=0;
+    s.ExcludeGeom |= VX_EXCLUDE_CURVE; // Exclude standalone construction wires from the part export.
     CHECK(cvxFileExport(VX_EXPORT_TYPE_STEP,step,&s));
 #endif
     CHECK(clearOwn());

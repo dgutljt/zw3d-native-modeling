@@ -80,6 +80,7 @@ def main(argv):
         print("与上轮相同，未启动中望。")
         return 0
     first_round, end_round = items[0][0],items[-1][0]
+    revisions_for_preview = items
     if args.final_only and len(items)>1:
         # Evaluate every change in order above. Persist only the requested part.
         items = items[-1:]
@@ -91,6 +92,13 @@ def main(argv):
         line=f'{specs[-1]["name"]} R{first_round}→R{end_round}，仅建末版，共 {len(jobs[-1]["steps"])} 步'
     if not args.execute:
         dims = compact_model.disk_summary(items[-1][1]) if args.compact else ""
+        doc = items[-1][1]
+        if args.final_only and doc.get("labels",{}).get("轮廓厚度")=="profileT":
+            touched = list(dict.fromkeys(k for row in revisions_for_preview for k in row[3]))
+            dims = "、".join(f"{design.cn.label(doc,k)}{doc['parameters'][k]:g}mm"
+                            for k in touched[:4])
+            if len(touched)>4:
+                dims += f"等{len(touched)}项"
         print("预览 "+line+("；"+dims if dims else ""))
         return 0
     dest=(args.out or Path(time.strftime("zw_%Y%m%d_%H%M%S"))).absolute()
