@@ -29,7 +29,7 @@ figure svg{width:100%;max-height:65vh;min-height:260px;overflow:hidden}
 figure text{pointer-events:none;user-select:none}
 figure g[data-part]{cursor:pointer}
 figure g.active :is(path,circle){stroke:var(--blue);stroke-width:2.7;fill:#cde7ff}
-figure g:hover :is(path,circle){stroke:var(--blue);stroke-width:3}
+
 .tools{padding:18px 24px 0;flex-wrap:wrap}
 #info{font-size:15px;font-weight:600}
 .tools button{padding:2px 9px;min-width:32px}
@@ -74,6 +74,27 @@ footer{margin-top:12px;color:#4b6679;font-size:12px}
 @media(max-width:930px){aside{padding:16px}main{padding:14px 0}.layout{grid-template-columns:minmax(0,1fr) 316px}.legend small{margin-left:0}}
 @media(max-width:760px){.layout{display:block}.top,main{width:95%}.top{min-height:54px}header small{display:none}aside{border-left:0;border-top:1px solid var(--line)}.legend{padding:8px 15px 13px;gap:10px}.legend small{margin-left:auto}figure{padding:0 4px}figure svg{max-height:49vh;min-height:190px}.tools{padding:12px 15px 0;gap:5px}#info{font-size:13px}.tools .row{gap:4px}.tools button{padding:2px 5px;min-width:26px}#picks{max-height:120px;margin:10px 0}#detail{padding-top:12px}.request{padding:14px}.request .row{gap:5px}.request button{font-size:13px;padding:6px 8px}#title,h1{font-size:18px}.legend small{display:none}}
 @media(max-width:390px){.tools{justify-content:center}#info{width:100%;text-align:center}.request h2{font-size:16px}.request .fit{align-items:flex-start}#count{display:block;margin-left:0}#picks button{flex-basis:53px;font-size:13px;padding:5px}.tag{padding:2px 6px}}
+
+[hidden]{display:none!important}
+#switch{display:flex;padding:3px;border-radius:9px;background:#ecf2f6;gap:2px}
+#switch button{flex:1;background:none;border-color:transparent;font-weight:600;padding:6px 4px}
+#switch button[aria-pressed=true]{color:#00665f;background:white;border-color:#d4e5e8;box-shadow:0 1px 3px #10425713}
+#scope,#search{border:1px solid #c2d1dc;border-radius:7px;background:#fcfdff;padding:7px 8px;color:var(--ink);font-size:14px;min-width:0}
+#scope{flex:1}
+#featurebar{margin-top:12px}
+#featurebar.plain{margin-top:0}
+#featurebar.plain h2{display:block}
+#featurebar.plain #search{width:48%}
+#featurebar:not(.plain) h2{display:none}
+#featurebar:not(.plain) #search{width:auto;flex:1}
+.legend .change:before{width:16px;height:0;border:0;border-top:2px dashed #bc4219;background:none;border-radius:0;vertical-align:4px}
+#trace{font-size:13px;padding:0 23px 14px;color:#864021}
+svg .pin{touch-action:none;cursor:grab}
+svg .pin:active{cursor:grabbing}
+figure g[data-part]:hover :is(path,circle){stroke:var(--blue);stroke-width:3}
+svg .pin:hover .dot,svg .pin:focus-visible .dot{stroke:#123048;stroke-width:2.8}
+@media(max-width:760px){#trace{padding:0 15px 12px}.legend{gap:8px}.legend span{font-size:12px}}
+
 </style></head><body>
 <header><div class="top"><h1><svg viewBox="0 0 32 32" width="29" height="29" aria-hidden="true"><path d="M6 5H26Q29 5 29 8V24Q29 27 26 27H6Q3 27 3 24V8Q3 5 6 5Z" fill="none" stroke="#8ce8db" stroke-width="2"/><circle cx="10" cy="11" r="2.2" fill="#fff"/><circle cx="22" cy="21" r="2.2" fill="#fff"/><path d="M16 8V24M7 16H25" stroke="#8ce8db" stroke-dasharray="2 2"/></svg>中望 3D　轮廓选改</h1><small>局部 U / V　 ·　毫米</small><span class="tag">离线预览</span></div></header>
 <main>
@@ -81,10 +102,12 @@ footer{margin-top:12px;color:#4b6679;font-size:12px}
 <div class="tools"><div id="info"></div>
 <div class="row"><button id="out" aria-label="缩小">−</button><output id="ratio">100%</output><button id="in" aria-label="放大">＋</button><button id="home">复位</button></div></div>
 <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 87 748 565" role="img" aria-label="局部轮廓，点击切口选择" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif"><title>局部轮廓预览</title><rect width="1120" height="720" fill="white"/><path d="M40 84H1080 M40 656H1080 M754 110V630" stroke="#d4e1e7" stroke-width="1" stroke-linejoin="round" fill="none"/><text x="40" y="55" text-anchor="start" font-size="26" font-weight="600" fill="#16364b">局部轮廓</text><text x="178" y="54" text-anchor="start" font-size="19" font-weight="600" fill="#006d71">U / V</text><text x="1080" y="53" text-anchor="end" font-size="19" font-weight="400" fill="#16364b">外形 200 × 108　厚度 14 mm</text><path d="M115.0 203.4V173.4 M695.0 203.4V173.4 M115.0 179.4H695.0 M109.0 209.4H77.0 M109.0 522.6H77.0 M83.0 209.4V522.6" stroke="#536f80" stroke-width="1" stroke-linejoin="round" fill="none"/><path d="M111.0 183.4l8 -8" stroke="#536f80" stroke-width="1.6" stroke-linejoin="round" fill="none"/><path d="M691.0 183.4l8 -8" stroke="#536f80" stroke-width="1.6" stroke-linejoin="round" fill="none"/><path d="M79.0 213.4l8 -8" stroke="#536f80" stroke-width="1.6" stroke-linejoin="round" fill="none"/><path d="M79.0 526.6l8 -8" stroke="#536f80" stroke-width="1.6" stroke-linejoin="round" fill="none"/><text x="405" y="171.4" text-anchor="middle" font-size="15" font-weight="400" fill="#536f80">200</text><text x="73" y="372" text-anchor="end" font-size="14" font-weight="400" fill="#536f80">108</text><path d="M56 574V616H98 M51 582L56 574L61 582 M90 611L98 616L90 621" stroke="#16364b" stroke-width="1.6" stroke-linejoin="round" fill="none"/><text x="56" y="564" text-anchor="middle" font-size="14" font-weight="400" fill="#16364b">V</text><text x="106" y="621" text-anchor="start" font-size="14" font-weight="400" fill="#16364b">U</text><path d="M236.8 522.6 L573.2 522.6 A34.8 34.8 0 0 0 608 487.8 L608 429.8 A17.4 17.4 0 0 1 625.4 412.4 L648.6 412.4 A46.4 46.4 0 0 0 648.6 319.6 L625.4 319.6 A17.4 17.4 0 0 1 608 302.2 L608 244.2 A34.8 34.8 0 0 0 573.2 209.4 L236.8 209.4 A34.8 34.8 0 0 0 202 244.2 L202 302.2 A17.4 17.4 0 0 1 184.6 319.6 L161.4 319.6 A46.4 46.4 0 0 0 161.4 412.4 L184.6 412.4 A17.4 17.4 0 0 1 202 429.8 L202 487.8 A34.8 34.8 0 0 0 236.8 522.6 Z" stroke="#16364b" stroke-width="2" stroke-linejoin="round" fill="#e0eef4"/><g data-part="1"><circle cx="161.4" cy="366" r="20.3" fill="white" stroke="#006d71" stroke-width="2"/></g><g data-part="2"><circle cx="648.6" cy="366" r="20.3" fill="white" stroke="#006d71" stroke-width="2"/></g><g data-part="3"><circle cx="245.5" cy="479.1" r="13.05" fill="white" stroke="#006d71" stroke-width="2"/></g><g data-part="4"><circle cx="564.5" cy="479.1" r="13.05" fill="white" stroke="#006d71" stroke-width="2"/></g><g data-part="5"><circle cx="564.5" cy="252.9" r="13.05" fill="white" stroke="#006d71" stroke-width="2"/></g><g data-part="6"><circle cx="245.5" cy="252.9" r="13.05" fill="white" stroke="#006d71" stroke-width="2"/></g><g data-part="7"><path d="M349.32 297.56 A11.6 11.6 0 0 0 358.6 302.2 L451.4 302.2 A11.6 11.6 0 0 0 460.68 297.56 L486.78 262.76 A11.6 11.6 0 0 0 477.5 244.2 L332.5 244.2 A11.6 11.6 0 0 0 323.22 262.76 L349.32 297.56 Z" stroke="#006d71" stroke-width="2" stroke-linejoin="round" fill="white"/></g><g data-part="8"><path d="M460.68 434.44 A11.6 11.6 0 0 0 451.4 429.8 L358.6 429.8 A11.6 11.6 0 0 0 349.32 434.44 L323.22 469.24 A11.6 11.6 0 0 0 332.5 487.8 L477.5 487.8 A11.6 11.6 0 0 0 486.78 469.24 L460.68 434.44 Z" stroke="#006d71" stroke-width="2" stroke-linejoin="round" fill="white"/></g><g data-part="9"><path d="M233.9 418.2 A17.4 17.4 0 0 0 251.3 435.6 L286.1 435.6 A17.4 17.4 0 0 0 296.54 432.12 L366.14 379.92 A17.4 17.4 0 0 0 366.14 352.08 L296.54 299.88 A17.4 17.4 0 0 0 286.1 296.4 L251.3 296.4 A17.4 17.4 0 0 0 233.9 313.8 L233.9 418.2 Z" stroke="#a35714" stroke-width="2" stroke-linejoin="round" fill="#ffe5c5"/></g><g data-part="10"><path d="M448.5 400.8 L497.8 400.8 A11.6 11.6 0 0 1 509.4 412.4 L509.4 424 A11.6 11.6 0 0 0 521 435.6 L564.5 435.6 A11.6 11.6 0 0 0 576.1 424 L576.1 308 A11.6 11.6 0 0 0 564.5 296.4 L521 296.4 A11.6 11.6 0 0 0 509.4 308 L509.4 319.6 A11.6 11.6 0 0 1 497.8 331.2 L448.5 331.2 A11.6 11.6 0 0 0 436.9 342.8 L436.9 389.2 A11.6 11.6 0 0 0 448.5 400.8 Z" stroke="#a35714" stroke-width="2" stroke-linejoin="round" fill="#ffe5c5"/></g><text x="161.4" y="371" text-anchor="middle" font-size="14" font-weight="600" fill="#006d71">孔1</text><text x="648.6" y="371" text-anchor="middle" font-size="14" font-weight="600" fill="#006d71">孔2</text><text x="245.5" y="482.6" text-anchor="middle" font-size="10" font-weight="600" fill="#006d71">3</text><text x="564.5" y="482.6" text-anchor="middle" font-size="10" font-weight="600" fill="#006d71">4</text><text x="564.5" y="256.4" text-anchor="middle" font-size="10" font-weight="600" fill="#006d71">5</text><text x="245.5" y="256.4" text-anchor="middle" font-size="10" font-weight="600" fill="#006d71">6</text><text x="405" y="278.2" text-anchor="middle" font-size="14" font-weight="600" fill="#006d71">窗1</text><text x="405" y="463.8" text-anchor="middle" font-size="14" font-weight="600" fill="#006d71">窗2</text><text x="303.5" y="371" text-anchor="middle" font-size="14" font-weight="600" fill="#a35714">腔1</text><text x="506.5" y="371" text-anchor="middle" font-size="14" font-weight="600" fill="#a35714">腔2</text></svg></figure>
-<div class="legend"><span>贯通</span><span>有深度</span><span>已选中</span><small>图形为当前版本，尺寸输入仅生成改型请求</small></div>
+<div class="legend"><span>贯通</span><span>有深度</span><span>已选中</span><span class="change">拟改尺寸</span><small>实线与标注保留原版</small></div>
+<p id="trace" hidden></p>
 </section>
 <aside>
-<div class="row"><h2>选择特征</h2><input id="search" type="search" placeholder="编号或类型" aria-label="筛选特征"></div>
+<div id="switch" hidden><button id="dimensionMode" aria-pressed="true">特征尺寸</button><button id="pointMode" aria-pressed="false">轮廓点</button></div>
+<div id="featurebar" class="row"><h2>选择特征</h2><select id="scope" aria-label="选择轮廓" hidden></select><input id="search" type="search" placeholder="编号或类型" aria-label="筛选特征"></div>
 <div id="picks" aria-label="特征列表"></div>
 <div id="detail"><div class="row"><h2 id="title"></h2><button id="clearOne">还原此项</button></div><p id="note"></p><div id="fields"></div></div>
 <div id="revisions" hidden><small>已编辑尺寸　·　点选可继续修改</small><div id="summary"></div></div>
@@ -93,12 +116,12 @@ footer{margin-top:12px;color:#4b6679;font-size:12px}
 <div class="fit"><h2>改型请求<span id="count"></span></h2><div class="row"><button id="clear">全部还原</button><button id="copy">复制改动</button></div></div>
 <textarea id="cmd" readonly rows="2" aria-label="改型请求文本" placeholder="点击轮廓内的孔、槽或腔，输入目标尺寸。"></textarea>
 <p id="warn" role="status"></p>
-<p id="tip">将这段话用于相同版本的下一轮改型。图中保留原尺寸，实际结果请在建模入口预览并核对。</p></div>
+<p id="tip">将这段话用于相同版本的下一轮改型。虚线仅辅助定位，请在建模入口预览并核对尺寸、相交和余量。</p></div>
 <footer>本页只含轮廓数据，不连接中望。坐标取自局部平面。关闭页面将清空输入。</footer>
 </main>
 <script>
 "use strict";
-const model={"cards":[{"name":"板厚","note":"沿局部平面的正法向拉伸。通孔、盲槽和凹腔按现有设计关系联动。","ids":[],"fields":[{"key":"profileT","name":"厚度","target":"板厚","value":14.0,"unit":"mm","mode":"positive"}],"kind":"part"},{"name":"孔1","note":"Ø14　贯通　中心 (-84, 0)","ids":[1],"fields":[{"key":"bore1","name":"通孔直径","target":"孔1直径","value":14.0,"unit":"mm","mode":"positive"},{"key":"bore1U","name":"中心 U","target":"孔1中心U","value":-84.0,"unit":"mm","mode":"signed"},{"key":"bore1V","name":"中心 V","target":"孔1中心V","value":0.0,"unit":"mm","mode":"signed"}],"kind":"hole"},{"name":"孔2","note":"Ø14　贯通　中心 (84, 0)","ids":[2],"fields":[{"key":"bore2","name":"通孔直径","target":"孔2直径","value":14.0,"unit":"mm","mode":"positive"},{"key":"bore2U","name":"中心 U","target":"孔2中心U","value":84.0,"unit":"mm","mode":"signed"},{"key":"bore2V","name":"中心 V","target":"孔2中心V","value":0.0,"unit":"mm","mode":"signed"}],"kind":"hole"},{"name":"孔3","note":"Ø9　贯通　中心 (-55, -39)","ids":[3],"fields":[{"key":"bore3","name":"通孔直径","target":"孔3直径","value":9.0,"unit":"mm","mode":"positive"},{"key":"bore3U","name":"中心 U","target":"孔3中心U","value":-55.0,"unit":"mm","mode":"signed"},{"key":"bore3V","name":"中心 V","target":"孔3中心V","value":-39.0,"unit":"mm","mode":"signed"}],"kind":"hole"},{"name":"孔4","note":"Ø9　贯通　中心 (55, -39)","ids":[4],"fields":[{"key":"bore4","name":"通孔直径","target":"孔4直径","value":9.0,"unit":"mm","mode":"positive"},{"key":"bore4U","name":"中心 U","target":"孔4中心U","value":55.0,"unit":"mm","mode":"signed"},{"key":"bore4V","name":"中心 V","target":"孔4中心V","value":-39.0,"unit":"mm","mode":"signed"}],"kind":"hole"},{"name":"孔5","note":"Ø9　贯通　中心 (55, 39)","ids":[5],"fields":[{"key":"bore5","name":"通孔直径","target":"孔5直径","value":9.0,"unit":"mm","mode":"positive"},{"key":"bore5U","name":"中心 U","target":"孔5中心U","value":55.0,"unit":"mm","mode":"signed"},{"key":"bore5V","name":"中心 V","target":"孔5中心V","value":39.0,"unit":"mm","mode":"signed"}],"kind":"hole"},{"name":"孔6","note":"Ø9　贯通　中心 (-55, 39)","ids":[6],"fields":[{"key":"bore6","name":"通孔直径","target":"孔6直径","value":9.0,"unit":"mm","mode":"positive"},{"key":"bore6U","name":"中心 U","target":"孔6中心U","value":-55.0,"unit":"mm","mode":"signed"},{"key":"bore6V","name":"中心 V","target":"孔6中心V","value":39.0,"unit":"mm","mode":"signed"}],"kind":"hole"},{"name":"窗1","note":"8 边 · 4 弧　贯通　起点 (-19.2, 23.6)","ids":[7],"fields":[],"kind":"window"},{"name":"窗2","note":"8 边 · 4 弧　贯通　起点 (19.2, -23.6)","ids":[8],"fields":[],"kind":"window"},{"name":"腔1","note":"10 边 · 5 弧　深 4　起点 (-59, -18)","ids":[9],"fields":[{"key":"pocket1D","name":"深度","target":"腔1深度","value":4.0,"unit":"mm","mode":"positive"}],"kind":"pocket"},{"name":"腔2","note":"16 边 · 8 弧　深 4　起点 (15, -12)","ids":[10],"fields":[{"key":"pocket2D","name":"深度","target":"腔2深度","value":4.0,"unit":"mm","mode":"positive"}],"kind":"pocket"}],"stats":"6 孔　0 槽　2 窗　2 腔","thickness":14.0}, cards=model.cards, el=id=>document.getElementById(id);
+const model={"cards":[{"name":"板厚","note":"沿局部平面的正法向拉伸。通孔、盲槽和凹腔按现有设计关系联动。","ids":[],"fields":[{"key":"profileT","name":"厚度","target":"板厚","value":14.0,"unit":"mm","mode":"positive"}],"kind":"part"},{"name":"孔1","note":"Ø14　贯通　中心 (-84, 0)","ids":[1],"fields":[{"key":"bore1","name":"通孔直径","target":"孔1直径","value":14.0,"unit":"mm","mode":"positive"},{"key":"bore1U","name":"中心 U","target":"孔1中心U","value":-84.0,"unit":"mm","mode":"signed"},{"key":"bore1V","name":"中心 V","target":"孔1中心V","value":0.0,"unit":"mm","mode":"signed"}],"kind":"hole"},{"name":"孔2","note":"Ø14　贯通　中心 (84, 0)","ids":[2],"fields":[{"key":"bore2","name":"通孔直径","target":"孔2直径","value":14.0,"unit":"mm","mode":"positive"},{"key":"bore2U","name":"中心 U","target":"孔2中心U","value":84.0,"unit":"mm","mode":"signed"},{"key":"bore2V","name":"中心 V","target":"孔2中心V","value":0.0,"unit":"mm","mode":"signed"}],"kind":"hole"},{"name":"孔3","note":"Ø9　贯通　中心 (-55, -39)","ids":[3],"fields":[{"key":"bore3","name":"通孔直径","target":"孔3直径","value":9.0,"unit":"mm","mode":"positive"},{"key":"bore3U","name":"中心 U","target":"孔3中心U","value":-55.0,"unit":"mm","mode":"signed"},{"key":"bore3V","name":"中心 V","target":"孔3中心V","value":-39.0,"unit":"mm","mode":"signed"}],"kind":"hole"},{"name":"孔4","note":"Ø9　贯通　中心 (55, -39)","ids":[4],"fields":[{"key":"bore4","name":"通孔直径","target":"孔4直径","value":9.0,"unit":"mm","mode":"positive"},{"key":"bore4U","name":"中心 U","target":"孔4中心U","value":55.0,"unit":"mm","mode":"signed"},{"key":"bore4V","name":"中心 V","target":"孔4中心V","value":-39.0,"unit":"mm","mode":"signed"}],"kind":"hole"},{"name":"孔5","note":"Ø9　贯通　中心 (55, 39)","ids":[5],"fields":[{"key":"bore5","name":"通孔直径","target":"孔5直径","value":9.0,"unit":"mm","mode":"positive"},{"key":"bore5U","name":"中心 U","target":"孔5中心U","value":55.0,"unit":"mm","mode":"signed"},{"key":"bore5V","name":"中心 V","target":"孔5中心V","value":39.0,"unit":"mm","mode":"signed"}],"kind":"hole"},{"name":"孔6","note":"Ø9　贯通　中心 (-55, 39)","ids":[6],"fields":[{"key":"bore6","name":"通孔直径","target":"孔6直径","value":9.0,"unit":"mm","mode":"positive"},{"key":"bore6U","name":"中心 U","target":"孔6中心U","value":-55.0,"unit":"mm","mode":"signed"},{"key":"bore6V","name":"中心 V","target":"孔6中心V","value":39.0,"unit":"mm","mode":"signed"}],"kind":"hole"},{"name":"窗1","note":"8 边 · 4 弧　贯通　起点 (-19.2, 23.6)","ids":[7],"fields":[],"kind":"window"},{"name":"窗2","note":"8 边 · 4 弧　贯通　起点 (19.2, -23.6)","ids":[8],"fields":[],"kind":"window"},{"name":"腔1","note":"10 边 · 5 弧　深 4　起点 (-59, -18)","ids":[9],"fields":[{"key":"pocket1D","name":"深度","target":"腔1深度","value":4.0,"unit":"mm","mode":"positive"}],"kind":"pocket"},{"name":"腔2","note":"16 边 · 8 弧　深 4　起点 (15, -12)","ids":[10],"fields":[{"key":"pocket2D","name":"深度","target":"腔2深度","value":4.0,"unit":"mm","mode":"positive"}],"kind":"pocket"}],"native":false,"stats":"6 孔　0 槽　2 窗　2 腔","thickness":14.0,"ghost":{},"loops":[{"name":"轮廓","op":0,"points":[[-58.0,-54.0],[58.0,-54.0,66.48528137423857,-50.48528137423857],[70.0,-42.0],[70.0,-22.0,71.75735931288071,-17.757359312880716],[76.0,-16.0],[84.0,-16.0,100.0,0.0],[84.0,16.0],[76.0,16.0,71.75735931288071,17.757359312880716],[70.0,22.0],[70.0,42.0,66.48528137423857,50.48528137423857],[58.0,54.0],[-58.0,54.0,-66.48528137423857,50.48528137423857],[-70.0,42.0],[-70.0,22.0,-71.75735931288071,17.757359312880716],[-76.0,16.0],[-84.0,16.0,-100.0,0.0],[-84.0,-16.0],[-76.0,-16.0,-71.75735931288071,-17.757359312880716],[-70.0,-22.0],[-70.0,-42.0,-66.48528137423857,-50.48528137423857]]},{"name":"窗1","op":7,"points":[[-19.2,23.6,-17.788854381999833,22.422291236000337],[-16.0,22.0],[16.0,22.0,17.788854381999833,22.422291236000337],[19.2,23.6],[28.2,35.6,28.577708763999663,39.788854381999826],[25.0,42.0],[-25.0,42.0,-28.577708763999663,39.788854381999826],[-28.2,35.6]]},{"name":"窗2","op":8,"points":[[19.2,-23.6,17.788854381999833,-22.422291236000337],[16.0,-22.0],[-16.0,-22.0,-17.788854381999833,-22.422291236000337],[-19.2,-23.6],[-28.2,-35.6,-28.577708763999663,-39.788854381999826],[-25.0,-42.0],[25.0,-42.0,28.577708763999663,-39.788854381999826],[28.2,-35.6]]},{"name":"腔1","op":9,"points":[[-59.0,-18.0,-57.242640687119284,-22.242640687119284],[-53.0,-24.0],[-41.0,-24.0,-39.10263340389898,-23.692099788303082],[-37.4,-22.8],[-13.4,-4.800000000000001,-11.0,0.0],[-13.4,4.800000000000001],[-37.4,22.8,-39.10263340389898,23.692099788303082],[-41.0,24.0],[-53.0,24.0,-57.242640687119284,22.242640687119284],[-59.0,18.0]]},{"name":"腔2","op":10,"points":[[15.0,-12.0],[32.0,-12.0,34.82842712474619,-13.17157287525381],[36.0,-16.0],[36.0,-20.0,37.17157287525381,-22.82842712474619],[40.0,-24.0],[55.0,-24.0,57.82842712474619,-22.82842712474619],[59.0,-20.0],[59.0,20.0,57.82842712474619,22.82842712474619],[55.0,24.0],[40.0,24.0,37.17157287525381,22.82842712474619],[36.0,20.0],[36.0,16.0,34.82842712474619,13.17157287525381],[32.0,12.0],[15.0,12.0,12.17157287525381,10.82842712474619],[11.0,8.0],[11.0,-8.0,12.17157287525381,-10.82842712474619]]}],"px":2.9,"center":[405.0,366.0]}, cards=model.cards, el=id=>document.getElementById(id);
 const graph=document.querySelector("figure svg"), picks=el("picks");
 const symbols=Array.from(graph.querySelectorAll("[data-part]"));
 let selected=0,scale=1;
@@ -108,6 +131,264 @@ function fieldText(f){return values.get(f.key)??normal(f.value)}
 function isDirty(f){return values.has(f.key)}
 function node(tag,text,cls){const v=document.createElement(tag);v.textContent=text;if(cls)v.className=cls;return v}
 el("info").textContent="厚 "+normal(model.thickness)+" mm　·　"+model.stats;
+
+const svgNode=(tag,attrs={})=>{
+  const n=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for(const [key,value] of Object.entries(attrs))n.setAttribute(key,String(value));
+  return n;
+};
+const mapUV=(u,v)=>[model.center[0]+u*model.px,model.center[1]-v*model.px];
+const ghost=svgNode("g",{"pointer-events":"none",fill:"none",stroke:"#d05022","stroke-width":2.5,"stroke-dasharray":"6 4"});
+const handles=svgNode("g"), group=el("scope");
+graph.append(ghost,handles);
+let activeLoop=null, drag=null;
+function setupPoints(){
+  for(const c of cards){
+    if(!["pocket","window"].includes(c.kind))continue;
+    c.note+="　平移按本页初始位置计算。";
+    for(const axis of ["U","V"])c.fields.push({name:"整体 Δ"+axis,mode:"shift",unit:"mm",
+        key:"move"+c.ids[0]+axis,value:0,target:c.name+"平移"+axis,axis});
+  }
+  const supported=model.loops.length>0;
+  el("switch").hidden=!supported;
+  el("featurebar").classList.toggle("plain",!supported);
+  for(const loop of model.loops){
+    const option=node("option",loop.op===0?"外轮廓":loop.name);
+    option.value=loop.name;group.add(option);
+    loop.indices=[];
+    for(const [j,row] of loop.points.entries()){
+      const refs=[];
+      for(let a=0;a<row.length;a+=2){
+        const id=cards.length, short=(a?"经点":"顶点")+(j+1), name=loop.name+short;
+        const note=a?"弧经点按起始顶点编号。改点后由三点重新确定圆弧。":"U 向右，V 向上。仅移动选中的点。";
+        const fields=["U","V"].map((axis,f)=>({name:"坐标 "+axis,unit:"mm",mode:"signed",
+          target:name+axis,value:row[a+f],key:"p"+id+axis}));
+        cards.push({name,short,note,fields,kind:"vertex",ids:[],loop:loop.name,via:!!a});
+        refs.push(id);
+      }
+      loop.indices.push(refs);
+    }
+  }
+  el("dimensionMode").onclick=()=>goTo(0);
+  el("pointMode").onclick=()=>{
+    const c=cards[selected];
+    if(c.kind==="vertex")return;
+    const l=model.loops.find(x=>c.ids.includes(x.op))||model.loops[0];
+    goTo(l.indices[0][0]);
+  };
+  group.onchange=()=>goTo(model.loops.find(x=>x.name===group.value).indices[0][0]);
+  graph.addEventListener("pointermove",move);
+  for(const event of ["pointerup","pointercancel","lostpointercapture"])graph.addEventListener(event,()=>{drag=null});
+}
+function goTo(i){
+  const c=cards[i];
+  activeLoop=c.loop||null;
+  if(activeLoop)group.value=activeLoop;
+  group.hidden=!activeLoop;
+  el("pointMode").setAttribute("aria-pressed",String(!!activeLoop));
+  el("dimensionMode").setAttribute("aria-pressed",String(!activeLoop));
+  el("search").value="";el("search").placeholder=activeLoop?"顶点或经点":"编号或类型";
+  populate();choose(i);
+}
+function coords(i){
+  return cards[i].fields.map(f=>{
+    const t=fieldText(f),v=Number(t);
+    return isDirty(f)&&t!==""&&Number.isFinite(v)&&Math.abs(v)<=100000?v:f.value;
+  });
+}
+function pinDown(e,i){
+  if(e.button!==0||!e.isPrimary)return;
+  const matrix=graph.getScreenCTM().inverse(),start=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix);
+  e.preventDefault();
+  const fields=axes(cards[i]);
+  drag={id:e.pointerId,i,start,matrix,fields,
+    base:fields.map(f=>isDirty(f)&&Number.isFinite(+fieldText(f))?+fieldText(f):f.value)};
+  graph.setPointerCapture(e.pointerId);
+  if(cards[i].kind==="vertex")choose(i);else goTo(i);
+}
+function axes(c){
+  return c.fields.filter(f=>f.mode==="signed"||f.mode==="shift");
+}
+function move(e){
+  if(!drag||drag.id!==e.pointerId)return;
+  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(drag.matrix);
+  const delta=[(p.x-drag.start.x)/model.px,(drag.start.y-p.y)/model.px];
+  const round=e.shiftKey?10:1;
+  for(const [j,f] of drag.fields.entries()){
+    const box=el("fields").querySelector('[data-key="'+f.key+'"]');
+    const v=normal(drag.base[j]+Math.round(delta[j]*round)/round);
+    if(v===box.value)continue;
+    box.value=v;
+    if(v===normal(f.value))values.delete(f.key);else values.set(f.key,v);
+    box.parentElement.classList.toggle("changed",isDirty(f));
+  }
+  collect();
+}
+function pins(){
+  handles.replaceChildren();
+  if(!activeLoop)return;
+  const loop=model.loops.find(x=>x.name===activeLoop);
+  for(const i of loop.indices.flat()){
+    const c=cards[i], [x,y]=mapUV(...coords(i)), focus=i===selected;
+    const g=svgNode("g",{"class":"pin","data-pin":c.name,"transform":"translate("+x+" "+y+") scale("+(1/scale)+")"});
+    const color=c.fields.some(isDirty)?"#bf4210":focus?"#0959ba":c.via?"#8a459a":"#076d72";
+    const tip=svgNode("title");tip.textContent=c.name;
+    g.append(tip,svgNode("circle",{r:9,fill:"transparent"}));
+    const s=c.via?svgNode("path",{d:"M0 -6L6 0L0 6L-6 0Z"}):svgNode("circle",{r:focus?6:4.7});
+    s.setAttribute("class","dot");s.setAttribute("fill",focus?color:"white");
+    s.setAttribute("stroke",color);s.setAttribute("stroke-width","2");g.append(s);
+    if(focus){
+      const text=svgNode("text",{x:x>617?-10:10,y:-11,"font-size":15,fill:color,stroke:"white","stroke-width":4,
+        "text-anchor":x>617?"end":"start","paint-order":"stroke","font-weight":650});
+      text.textContent=c.short;g.append(text);
+    }
+    g.onpointerdown=e=>pinDown(e,i);
+    handles.append(g);
+  }
+}
+// Three actual design points determine the circle. The SVG y-axis points down.
+function arc(a,m,b){
+  const u=m[0]-a[0],v=m[1]-a[1],w=b[0]-a[0],h=b[1]-a[1],cross=u*h-v*w;
+  if(Math.abs(cross)<1e-8)throw Error("圆弧的三个点不能共线或重合。");
+  const r=Math.hypot(u,v)*Math.hypot(w,h)*Math.hypot(u-w,v-h)/(2*Math.abs(cross));
+  const major=u*(u-w)+v*(v-h)>1e-9?1:0;
+  return " A"+r+" "+r+" 0 "+major+" "+(cross>0?1:0)+" "+b.join(" ");
+}
+function drawLoops(){
+  for(const loop of model.loops){
+    if(!loop.indices.some(ids=>ids.some(i=>cards[i].fields.some(isDirty))))continue;
+    const rows=loop.indices.map(ids=>ids.map(i=>mapUV(...coords(i))));
+    let path="M"+rows[0][0].join(" ");
+    for(const [j,[a,m]] of rows.entries()){
+      const b=rows[(j+1)%rows.length][0];
+      if(Math.hypot(a[0]-b[0],a[1]-b[1])<1e-8)throw Error("相邻顶点不能重合。");
+      path+=m?arc(a,m,b):" L"+b.join(" ");
+    }
+    ghost.append(svgNode("path",{d:path+" Z"}));
+  }
+}
+function drawShifts(curr){
+  for(const c of cards){
+    if(!["window","pocket"].includes(c.kind))continue;
+    const [du,dv]=axes(c).map(f=>curr.get(f.key));
+    if(!du&&!dv)continue;
+    if(cards.some(x=>x.loop===c.name&&x.fields.some(isDirty)))
+      throw Error(c.name+" 的整体平移与移点请分两轮进行。");
+    const path=symbols.find(g=>+g.dataset.part===c.ids[0]).querySelector("path");
+    ghost.append(svgNode("path",{d:path.getAttribute("d"),transform:"translate("+du*model.px+" "+(-dv*model.px)+")"}));
+  }
+}
+function checkPlate(values){
+  const at=k=>values.get(k),L=at("plateL"),W=at("plateW"),r=at("cornerR")||0;
+  if(Math.min(at("plateT"),L-2*r,W-2*r)<.02-1e-9||(at("cornerR")!==undefined&&r<.02))
+    return "板厚、圆角半径和剩余直边须至少为 0.02 mm。";
+  const holes=[];
+  if(values.has("pitchX")){
+    const {cols,rows}=cards[1],x=at("pitchX"),y=at("pitchY"),d=at("gridD")??at("holeD");
+    for(let j=1-rows;j<rows;j+=2)for(let i=1-cols;i<cols;i+=2)holes.push([i*x/2,j*y/2,d/2]);
+  }
+  for(const key of ["hole","hole2"])if(values.has(key+"X"))
+    holes.push([at(key+"X"),at(key+"Y"),at(key+"D")/2]);
+  for(let i=0;i<holes.length;i++)for(let j=0;j<i;j++){
+    const [a,b,c]=holes[i],[x,y,z]=holes[j];
+    if(Math.hypot(a-x,b-y)-c-z<.02-1e-9)return "两孔净距须至少为 0.02 mm。";
+  }
+  for(const [x,y,h] of holes){
+    const u=L/2-Math.abs(x),v=W/2-Math.abs(y);
+    const margin=u<r&&v<r?r-Math.hypot(r-u,r-v):Math.min(u,v);
+    if(h<.01||margin-h<.02-1e-9)return "孔径和孔到板边的净距须至少为 0.02 mm。";
+  }
+  return "";
+}
+function feedback(curr,edited,warn){
+  ghost.replaceChildren();pins();
+  let hint="";
+  if(!warn&&edited){
+    try{
+      drawLoops();drawShifts(curr);
+      hint=drawFeatures(ghost,curr);
+    }catch(error){
+      ghost.replaceChildren();
+      warn=error.message||"请检查输入的尺寸。";
+    }
+  }
+  const note=el("trace");
+  const guide=activeLoop?"圆点为顶点，菱形为弧经点。可拖动，Shift 微调。":
+        cards.some(c=>c.kind!=="vertex"&&axes(c).length===2)?"拖动带坐标的特征可移位，按住 Shift 微调 0.1 mm。":"";
+  note.textContent=[guide,hint].filter(Boolean).join(" ");
+  note.hidden=!note.textContent;
+  return warn;
+}
+
+
+function drawFeatures(layer,curr){
+  const px=model.px,extra=model.ghost||{},old=new Map(),pending=[];
+  let depth=false,hull=false;
+  for(const c of cards)for(const f of c.fields){
+    old.set(f.key,f.value);
+    if(curr.has(f.key)&&curr.get(f.key)!==f.value&&
+       /^(?:plateT|profileT|slot\d+D|bore\d+CbH|pocket\d+D)$/.test(f.key))depth=true;
+  }
+  const val=k=>curr.get(k)??old.get(k);
+  const delta=k=>old.has(k)?val(k)-old.get(k):0;
+  function circle(u,v,d){
+    const [cx,cy]=mapUV(u,v);
+    pending.push(["circle",{cx,cy,r:d*px/2}]);
+  }
+  if(model.native){
+    if(delta("plateL")||delta("plateW")||delta("cornerR")){
+      const l=val("plateL"),w=val("plateW"),[x,y]=mapUV(-l/2,w/2);
+      pending.push(["rect",{x,y,width:l*px,height:w*px,rx:px*(val("cornerR")||0)}]);
+    }
+    if(old.has("pitchX")){
+      const {cols,rows}=cards.find(c=>c.kind==="grid"),dia=old.has("gridD")?"gridD":"holeD";
+      for(let j=1-rows;j<rows;j+=2)for(let i=1-cols;i<cols;i+=2)
+        if(i*delta("pitchX")||j*delta("pitchY")||delta(dia))
+          circle(i*val("pitchX")/2,j*val("pitchY")/2,val(dia));
+    }
+    if(old.has("holeX")){
+      for(const k of ["hole","hole2"])
+        if(delta(k+"X")||delta(k+"Y")||delta(k+"D"))
+          circle(val(k+"X"),val(k+"Y"),val(k+"D"));
+    }
+  }else{
+    // Match grid89.follow: retain individual positions and diameter exceptions.
+    const offsets=new Map();
+    (extra.grids||[]).forEach(([first,cols,rows],index)=>{
+      const k="grid"+(index+1),du=delta(k+"U"),dv=delta(k+"V"),dd=delta(k+"D");
+      if(du||dv||dd)for(let i=0;i<rows*cols;i++)
+        offsets.set(first+i,[(i%cols)*du,Math.floor(i/cols)*dv,dd]);
+    });
+    for(const k of old.keys()){
+      if(/^bore\d+$/.test(k)){
+        const n=Number(k.slice(4)),[du,dv,dd]=offsets.get(n)||[0,0,0];
+        const moved=du||dv||delta(k+"U")||delta(k+"V");
+        const bore=moved||dd||delta(k),seat=moved||delta(k+"CbD");
+        if(old.has("hullR"+n)&&(moved||delta("hullR"+n)))hull=true;
+        if(!bore&&!seat)continue;
+        const d=val(k)+dd,cb=val(k+"CbD");
+        if(d<=0||d>100000||cb!==undefined&&cb<=d)
+          return "联动后孔径无效，请核对单孔和沉孔尺寸。";
+        const centres=extra.fixed?.[n]||[[val(k+"U")+du,val(k+"V")+dv]];
+        for(const [u,v] of centres){
+          if(bore)circle(u,v,d);
+          if(seat&&cb!==undefined)circle(u,v,cb);
+        }
+      }else if(/^slot\d+L$/.test(k)){
+        const s=k.slice(0,-1),fixed=extra.slots?.[Number(s.slice(4))];
+        if(!["L","W","U","V","_deg"].some(a=>delta(s+a)))continue;
+        const [cx,cy]=mapUV(val(s+"U")??fixed?.[0],val(s+"V")??fixed?.[1]);
+        const angle=val(s+"_deg")??fixed?.[2],width=val(k)*px,height=val(s+"W")*px;
+        pending.push(["rect",{x:cx-width/2,y:cy-height/2,width,height,rx:height/2,ry:height/2,
+                              transform:"rotate("+(-angle)+" "+cx+" "+cy+")"}]);
+      }
+    }
+  }
+  for(const [tag,attrs] of pending)layer.append(svgNode(tag,attrs));
+  return (hull?"包络外形保留原版，联动结果请重新生成草图。":"")+
+         (depth?"厚度和深度请看改动数值。":"");
+}
+
 function resize(mult){
   scale=Math.max(1,Math.min(4,scale*mult));
   let x=374,y=369.5;
@@ -117,17 +398,18 @@ function resize(mult){
     x=(Math.min(...boxes.map(b=>b.x))+Math.max(...boxes.map(b=>b.x+b.width)))/2;
     y=(Math.min(...boxes.map(b=>b.y))+Math.max(...boxes.map(b=>b.y+b.height)))/2;
   }
+  if(cards[selected].kind==="vertex")[x,y]=mapUV(...coords(selected));
   const w=748/scale,h=565/scale;
   graph.setAttribute("viewBox",[Math.min(Math.max(0,x-w/2),748-w),Math.min(Math.max(87,y-h/2),652-h),w,h].join(" "));
   el("ratio").textContent=Math.round(scale*100)+"%";
-  el("out").disabled=scale<=1;el("in").disabled=scale>=4;
+  el("out").disabled=scale<=1;el("in").disabled=scale>=4;pins();
 }
 el("out").onclick=()=>resize(2/3);el("in").onclick=()=>resize(1.5);el("home").onclick=()=>resize(0);
 function choose(i,scroll=true){
   selected=i;
   const c=cards[i];
   for(const v of symbols)v.classList.toggle("active",c.ids.includes(+v.dataset.part));
-  resize(1);
+  if(!drag)resize(1);
   for(const b of picks.querySelectorAll("button")){
     b.setAttribute("aria-pressed",String(+b.dataset.index===i));
     if(scroll&&+b.dataset.index===i){
@@ -137,7 +419,7 @@ function choose(i,scroll=true){
   }
   el("title").textContent=c.name;el("note").textContent=c.note;
   const list=el("fields");list.replaceChildren();
-  if(!c.fields.length)list.append(node("small","轮廓固定，供定位核对。"));
+  if(!c.fields.length)list.append(node("small",model.loops.some(l=>c.ids.includes(l.op))?"切换到「轮廓点」即可改形状。":"轮廓固定，供定位核对。"));
   for(const f of c.fields){
     const l=node("label",f.name), box=node("div",""), input=node("input","");
     input.value=fieldText(f);input.inputMode="decimal";input.autocomplete="off";input.maxLength=16;
@@ -156,8 +438,9 @@ function populate(){
   const q=el("search").value.trim().replace(/\s/g,"");
   picks.replaceChildren();
   for(const [i,c] of cards.entries()){
+    if((c.loop||null)!==activeLoop)continue;
     if(q && !c.name.includes(q) && !(c.kind==="hole"&&("通"+c.name).includes(q)))continue;
-    const b=node("button",c.name);b.dataset.index=i;b.onclick=()=>choose(i,false);picks.append(b)
+    const b=node("button",c.short||c.name);b.dataset.index=i;b.onclick=()=>choose(i,false);picks.append(b)
   }
   if(!picks.children.length)picks.append(node("p","没有匹配的特征"));
 }
@@ -173,10 +456,15 @@ function collect(){
     if(!valid||!Number.isFinite(n)||Math.abs(n)>100000||(f.mode==="positive"&&n<=0)||(f.mode==="angle"&&Math.abs(n)>360)){
       warn=f.target+" 的数值超出范围或格式有误。";break;
     }
+    if(model.native&&(text.split(".")[1]||"").length>3){
+      warn=f.target+" 最多三位小数。";break;
+    }
     if(n===f.value)continue;
-    words.push(f.target+"改为"+normal(n)+(f.unit==="°"?"度":""));
+    if(f.mode==="shift")words.push(c.name+"整体沿"+(n>0?"+":"-")+f.axis+"移动"+normal(Math.abs(n)));
+    else words.push(f.target+"改为"+normal(n)+(f.unit==="°"?"度":""));
     edits.push([c,f])
   }
+  if(!warn&&model.native)warn=checkPlate(curr);
   const t=curr.get("profileT")??model.thickness;
   for(const c of cards)for(const f of c.fields){
     const v=curr.get(f.key);
@@ -199,7 +487,7 @@ function collect(){
       const name=f.target+"　"+normal(f.value)+" → "+(fieldText(f)||"…");
       const b=node("button",name);b.type="button";
       b.onclick=()=>{
-        el("search").value="";populate();choose(i);
+        goTo(i);
         el("fields").querySelector('[data-key="'+f.key+'"]').focus();
       };
       changed.append(b);changes++;
@@ -207,12 +495,29 @@ function collect(){
   }
   el("revisions").hidden=!changes;
   const cmd=words.join("，");
-  if(cmd.length>500)warn="改动过多，请分两轮提交。";
+  if(cmd.length>500||words.length>16)warn="改动过多，请分两轮提交。";
+  warn=feedback(curr,words.length,warn);
   el("cmd").value=warn?"":cmd;el("copy").disabled=!!warn||!cmd;el("warn").textContent=warn;
   el("clearOne").disabled=!cards[selected].fields.some(isDirty);el("clear").disabled=!values.size;
   el("count").textContent=warn?"请检查输入":words.length?words.length+" 项修改":"暂无修改";
 }
-for(const g of symbols)g.onclick=()=>{el("search").value="";populate();choose(+g.dataset.part)};
+setupPoints();
+for(const g of symbols){
+  const index=cards.findIndex(c=>c.ids.includes(+g.dataset.part));
+  if(index>=0&&axes(cards[index]).length===2){
+    g.style.touchAction="none";
+    g.style.cursor="grab";
+    g.onpointerdown=e=>{if(!activeLoop)pinDown(e,index)};
+  }
+  g.onclick=()=>{
+  // Individual profile holes have their own cards first. A centered native
+  // array has one card for all members, even when a user clicks the last one.
+  const i=cards.findIndex(c=>c.ids.includes(+g.dataset.part));
+  const loop=activeLoop&&model.loops.find(x=>x.op===+g.dataset.part);
+  if(loop)goTo(loop.indices[0][0]);
+  else if(i>=0)goTo(i)
+  };
+}
 el("search").oninput=()=>{populate();const b=picks.querySelector("button");choose(b?+b.dataset.index:selected,false)};
 el("clearOne").onclick=()=>{for(const f of cards[selected].fields)values.delete(f.key);choose(selected,false)};
 el("clear").onclick=()=>{values.clear();choose(selected,false)};
@@ -221,6 +526,6 @@ el("copy").onclick=async()=>{
   try{await navigator.clipboard.writeText(cmd.value);el("count").textContent="已复制"}
   catch(e){el("count").textContent="已选中，请手动复制"}
 };
-populate();choose(0,false);
+goTo(0);
 </script>
 </body></html>
