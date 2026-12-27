@@ -84,12 +84,67 @@ class FirstRun(unittest.TestCase):
             text = buf.getvalue()
             for token in ("中心Ø34","已找到中望",str(self.sdk),"VxApi.h","Zig 候选",str(self.zig)):
                 self.assertIn(token,text)
+            self.assertIn("补齐同版 SDK",text)
+            self.assertNotIn("--setup",text)
+            self.assertNotIn("--zw3d-home",text)
             incomplete.rename(entry)
             with redirect_stdout(StringIO()) as buf:
                 self.assertEqual(client.main(["--welcome","--require","native"]),0)
             self.assertIn("已定位中望",buf.getvalue())
             self.assertNotIn("中望候选",buf.getvalue())
             self.assertFalse(self.config.exists())
+
+    def _native_hint(self, homes, zigs):
+        hints = dict(home=list(map(str,homes)),zig=list(map(str,zigs)),partial={})
+        with patch.object(client_config,"suggestions",return_value=hints),redirect_stdout(StringIO()) as buf:
+            self.assertEqual(client.first_native("workbuddy"),2)
+        return buf.getvalue()
+
+    def test_native_hint_quotes_one_unbound_pair_and_does_not_run_it(self):
+        home = self.sdk.parent / "张's $() & 中望"
+        self.sdk.rename(home)
+        zig = self.zig.with_name("Dev's $HOME")/"zig.exe"
+        zig.parent.mkdir()
+        self.zig.rename(zig)
+        with patch.object(client_config,"validated",side_effect=AssertionError):
+            text = self._native_hint([home],[zig])
+        h,z = (str(p).replace("'","''") for p in (home,zig))
+        self.assertEqual(text.splitlines()[-1],
+                         f"& $Py -I -B -X utf8 $entry --zw3d-home '{h}' --zig '{z}' --check")
+        self.assertNotIn("--apply",text)
+        self.assertNotIn("--execute",text)
+        self.assertFalse(self.config.exists())
+        self.assertEqual(self.report("--check","--zw3d-home",home,"--zig",zig)["tools"]["source"],
+                         "arguments")
+
+    def test_native_hint_refuses_ambiguous_or_unsafe_paths_and_incomplete_zig(self):
+        for homes,zigs in (([],[self.zig]),([self.sdk],[]),([self.sdk,self.project],[self.zig]),
+                           ([self.sdk],[self.zig,self.project/"zig.exe"]),
+                           ([self.sdk/"x’ $(test) ‘"],[self.zig])):
+            text = self._native_hint(homes,zigs)
+            self.assertNotIn("& $Py",text)
+            self.assertNotIn("--setup",text)
+        portable = self.project/"zig-0.13.0"/"zig.exe"
+        portable.parent.mkdir()
+        portable.write_bytes(b"test")
+        text = self._native_hint([self.sdk],[portable])
+        self.assertIn("lib",text)
+        self.assertNotIn("& $Py",text)
+
+    def test_native_hint_does_not_bypass_a_broken_binding(self):
+        with patch.dict(os.environ,{"ZW3D_HOME":str(self.sdk)}):
+            text = self._native_hint([self.sdk],[self.zig])
+            self.assertNotIn("& $Py",text)
+            self.assertIn("--check",text)
+        self.report(*self.flags,"--apply")
+        before = self.config.read_bytes()
+        self.zig.write_bytes(b"unverified replacement")
+        text = self._native_hint([self.sdk],[self.zig])
+        self.assertNotIn("& $Py",text)
+        self.assertNotIn("--setup",text)
+        self.assertNotIn(str(self.config),text)
+        self.assertIn("未切换",text)
+        self.assertEqual(before,self.config.read_bytes())
 
     def test_welcome_rejects_other_commands_and_wrong_python(self):
         with patch.object(quick, "main", side_effect=AssertionError), redirect_stderr(StringIO()):

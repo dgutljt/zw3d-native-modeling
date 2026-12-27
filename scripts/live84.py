@@ -157,9 +157,20 @@ def main(argv, host=None):
     i=argv.index("--") if "--" in argv else len(argv)
     opts=cli.parse_args(argv[:i])
     require(1<=opts.idle<=600,"空闲时间须为 1 至 600 秒")
-    args=first(argv[i+1:])
     if opts.brief:
         import brief85
+    raw=argv[i+1:]
+    notice=None
+    if any(a.partition("=")[0] in ("--turn-step","--turn-text","--turn-file","--ocp-python") for a in raw):
+        import turn_cli94
+        try:
+            raw,notice,_=turn_cli94.prepare(raw,live=True)
+        except (ValueError,OSError,RuntimeError) as exc:
+            if not opts.brief:raise
+            brief85.send("R1 ERR "+str(exc)[:220])
+            brief85.send("CLOSED failure")
+            return 1
+    args=first(raw)
     base=None
     if args[0]=="--next" and args[2:] in ([],["--step"]):
         from live_base93 import Base
@@ -171,6 +182,8 @@ def main(argv, host=None):
             brief85.send("CLOSED failure")
             return 1
     if not opts.execute:
+        if notice:
+            return turn_cli94.run(args,notice,brief=opts.brief)
         if base:
             if opts.brief:
                 brief85.send("INFO 基版 "+base.summary)
@@ -188,7 +201,7 @@ def main(argv, host=None):
     step="--step" in args
     unified=base is not None or args[0] in ("--on","--do","--append","--dxf","--plate") or any(a.partition("=")[0]=="--do" for a in args)
     combined=merged(args)
-    if (combined or args[0]=="--dxf") and not _preflight(args,opts.brief):
+    if (combined or notice or args[0]=="--dxf") and not _preflight(args,opts.brief):
         return 1
     import session
     if not base:
@@ -335,9 +348,15 @@ def main(argv, host=None):
                     print(f"未改动，请重述。{e}",flush=True)
                 continue
             if opts.brief:
-                brief85.send(replies.result(request["argv"],response.getvalue(),number,ask=ask))
+                message=replies.result(request["argv"],response.getvalue(),number,ask=ask)
             else:
-                print(f"{dest.name} {response.getvalue().strip()}",flush=True)
+                message=f"{dest.name} {response.getvalue().strip()}"
+            if number==1 and notice:
+                message=turn_cli94.describe(message,notice)
+            if opts.brief:
+                brief85.send(message)
+            else:
+                print(message,flush=True)
             if not dest.is_dir():
                 if last is not None and not controller.jobs and not controller.failed:
                     continue

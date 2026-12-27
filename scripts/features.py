@@ -53,6 +53,8 @@ def plan(spec):
             from freeform import expand
             driven = kind=="revolve" and "drive" in op
             if driven:
+                need("origin" not in op and "axis" not in op,
+                     "原生 drive 仅支持全局 Z 回转，指定 origin 和 axis 时请使用剖面重建")
                 need(index==0 and op["drive"] in ("independent","shared_radii"),
                      "仅首个回转剖面可用 drive，选 independent 或 shared_radii")
                 op = {k:v for k,v in op.items() if k!="drive"}

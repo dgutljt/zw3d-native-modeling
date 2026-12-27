@@ -8,6 +8,7 @@ import lathe93
 from sketch88 import _bounds, _edges, _n, INK, FAINT, RULE, THROUGH, BLIND
 
 _TEMPLATE = Path(__file__).resolve().parent.parent/"assets"/"lathe.html"
+_FRAME = b'<script type="application/json" id="frame94">[]</script>'
 _INITIAL = b'<script type="application/json" id="initial">null</script>'
 
 
@@ -21,6 +22,19 @@ def render(spec, *, html=False):
         page = _TEMPLATE.read_bytes()
         require(page.count(_INITIAL)==1,"回转剖面页面缺少唯一的初始数据标记")
         data = json.dumps(rows,separators=(",",":"),allow_nan=False).encode("ascii")
+        op=spec["operations"][0]
+        if "origin" in op or "axis" in op:
+            require(page.count(_FRAME)==1,"请使用匹配版本的回转画布")
+            frame=[op.get("origin"),op.get("axis")]
+            require(all(isinstance(v,list) and len(v)==3 and
+                        all(type(x) in (int,float) and math.isfinite(x) for x in v) for v in frame),
+                    "请核对回转基准和单位轴向")
+            require(max(map(abs,frame[0]))<=100000 and abs(math.hypot(*frame[1])-1)<=1.e-8,
+                    "回转基准须在坐标范围内，并提供单位轴向")
+            length=math.hypot(*frame[1])
+            frame=[frame[0],[round(x/length,12) for x in frame[1]]]
+            raw=json.dumps(frame,separators=(",",":"),allow_nan=False).encode("ascii")
+            page=page.replace(_FRAME,_FRAME.replace(b"[]",raw))
         return page.replace(_INITIAL,_INITIAL.replace(b"null",data))
     edges = _edges(rows)
     z0,r0,z1,r1 = _bounds(edges)
@@ -55,7 +69,7 @@ def render(spec, *, html=False):
         return " ".join(f"{x:.13g}" for x in xy(p))
 
     line("M40 82H1120 M40 658H1120 M774 108V632")
-    text(40,55,"回转剖面",27,bold=True)
+    text(40,55,"回转剖面"+(" · 局部 Z/R" if "axis" in spec["operations"][0] else ""),27,bold=True)
     text(180,55,"Z / R",19,THROUGH,bold=True)
     text(1120,54,f"轴向长 {_n(length)}　 最大外径 Ø{_n(2*r1)} mm",19,anchor="end")
     d = "M"+pos(edges[0].a)

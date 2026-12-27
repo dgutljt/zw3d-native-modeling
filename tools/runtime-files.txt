@@ -164,6 +164,7 @@ references/spatial.md
 references/spline.md
 references/standards.md
 references/step_study.md
+references/turn94.md
 references/view86.md
 scripts/append85.py
 scripts/assemble.py
@@ -227,6 +228,7 @@ scripts/housing.py
 scripts/hull89.py
 scripts/hybrid.py
 scripts/import_assembly.py
+scripts/import_turn94.py
 scripts/inclined86.py
 scripts/interface_pick.py
 scripts/involute.py
@@ -312,6 +314,7 @@ scripts/spatial.py
 scripts/spline.py
 scripts/splitcase.py
 scripts/standard.py
+scripts/step_axis94.py
 scripts/step_bore.py
 scripts/step_compare.py
 scripts/step_extract.py
@@ -324,6 +327,7 @@ scripts/step_view.py
 scripts/step_xcaf.py
 scripts/structure.py
 scripts/studio.py
+scripts/turn_cli94.py
 scripts/turned.py
 scripts/verify85.py
 scripts/view86.py

@@ -212,6 +212,10 @@ def main(argv=None):
     if argv and argv[0]=="--brief":
         import brief85
         return brief85.once(argv[1:])
+    if argv and argv[0]!="--live" and any(
+            a.partition("=")[0] in ("--turn-step","--turn-text","--turn-file","--ocp-python") for a in argv):
+        import turn_cli94
+        return turn_cli94.main(argv)
     if argv and argv[0]=="--plate":
         import plate90
         return plate90.main(argv[1:])

@@ -111,7 +111,24 @@ static int executeStep(const Step& op,evxBoolType mode) {
         if(&op==sequence)return drivenRevolve(sectionDrivers,sectionEdges);
 #endif
         svxMatrix plane={};
-        if(op.kind==5)plane.xz=plane.yx=plane.zy=1;
+        // No axis in a legacy step: its zero-initialized arguments select world Z.
+        const bool placed=op.kind==5 && (a[3]!=0. || a[4]!=0. || a[5]!=0.);
+        if(placed){
+            // Local (Z,r) maps to origin + Z*X + r*Y. A complete turn has no clocking.
+            plane.xt=a[0];plane.yt=a[1];plane.zt=a[2];
+            plane.xx=a[3];plane.xy=a[4];plane.xz=a[5];
+            if(fabs(a[5])>.8){
+                double n=sqrt(a[3]*a[3]+a[5]*a[5]);
+                plane.yx=a[5]/n;plane.yz=-a[3]/n;
+            }else{
+                double n=sqrt(a[3]*a[3]+a[4]*a[4]);
+                plane.yx=-a[4]/n;plane.yy=a[3]/n;
+            }
+            plane.zx=plane.xy*plane.yz-plane.xz*plane.yy;
+            plane.zy=plane.xz*plane.yx-plane.xx*plane.yz;
+            plane.zz=plane.xx*plane.yy-plane.xy*plane.yx;
+        }
+        else if(op.kind==5)plane.xz=plane.yx=plane.zy=1;
         else if(op.kind==13){
             plane.xx=1;plane.yz=a[3];plane.zy=-a[3];
             plane.xt=a[0];plane.yt=a[1];plane.zt=a[2];
@@ -129,7 +146,8 @@ static int executeStep(const Step& op,evxBoolType mode) {
         if(op.kind==5 || op.kind==13){
             svxRevolveData rev={};CHECK(cvxPartRevolveInit(&rev));
             rev.idProfile=sk;rev.Combine=mode;rev.Start=0;rev.End=360;rev.Axis={{0,0,0},{0,0,1}};
-            if(op.kind==13)rev.Axis={{a[0],a[1],a[2]},{0,0,1}};
+            if(placed)rev.Axis={{a[0],a[1],a[2]},{a[3],a[4],a[5]}};
+            else if(op.kind==13)rev.Axis={{a[0],a[1],a[2]},{0,0,1}};
             CHECK(cvxPartRevolve(&rev,&id));
         } else {
             svxExtrudeData e={};CHECK(cvxPartExtrudeInit(&e));

@@ -193,6 +193,11 @@ class ReleaseTests(unittest.TestCase):
         run("dsh","--","--do","零件三段轴;材料45钢;回转剖面(0,0)(0,12)(16,12)(16,19)(40,19)(40,10)(68,10)(68,0)闭合",
             "--then","剖面边3Z改为18，剖面边4外径改为42","--sketch","lathe.html")
         self.assertIn("[18.0,21.0]",(cwd/"lathe.html").read_text("utf-8"))
+        (cwd/"inclined.txt").write_text("零件偏置轴套;回转剖面原点(20,-30,8)轴向(3,0,4)(-5,4)(-5,9)(15,9)(15,4)闭合",encoding="utf8")
+        run("workbuddy","--","--turn-file","inclined.txt","--then","剖面边2外径加4","--sketch","inclined.html")
+        self.assertIn('[0.6,0.0,0.8]',(cwd/"inclined.html").read_text("utf-8"))
+        for module in ("import_turn94","step_axis94","turn_cli94"):
+            self.assertTrue((root/"scripts"/(module+".py")).is_file())
         run("dsh","--","--dxf","panel.dxf","--thickness","14","--outline-layer","OUTLINE",
             "--holes-layer","HOLES","--window-layer","WINDOWS","--pocket-layer","POCKETS",
             "--pocket-depth","4","--then","窗1右移2，腔2左移2","--sketch","drag.html")

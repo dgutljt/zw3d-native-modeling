@@ -11,11 +11,35 @@ def active(doc):
             and doc.get("labels",{}).get("剖面顶点1Z")=="turnV1Z")
 
 
+def frame94(path):
+    if not path.startswith("原点"):
+        return {},path
+    from math import hypot
+    number=r"([+-]?(?:\d{1,8}(?:\.\d{1,12})?|\.\d{1,12}))"
+    xyz=r"\("+",".join([number]*3)+r"\)"
+    pair=re.match("原点"+xyz+"轴向"+xyz,path)
+    require(pair,"请按 原点(0,0,0)轴向(0,0,1) 给出回转基准")
+    origin=[float(v) for v in pair.groups()[:3]]
+    axis=[float(v) for v in pair.groups()[3:]]
+    length=hypot(*axis)
+    require(length>1.e-12,"回转轴向不能为零")
+    return dict(origin=origin,axis=[v/length for v in axis]),path[pair.end():]
+
+
+def frame_note(op):
+    if "origin" not in op:
+        return ""
+    def xyz(v):
+        return "("+",".join(f"{x:.12g}" for x in v)+")"
+    return "，原点"+xyz(op["origin"])+" 轴向"+xyz(op["axis"])
+
+
 def build(part, clauses):
     from profile87 import _outline
     require(len(clauses)==1, "回转剖面只给一个闭合环，内外轮廓按顺序连成一圈")
     text = unicodedata.normalize("NFKC",clauses[0]).replace("−","-")
     path = text.removeprefix("回转剖面").removeprefix(":")
+    frame,path=frame94(path)
     require(path.startswith("("), "请写 回转剖面(0,0)(0,12)(20,9)(20,0)闭合，坐标为(Z,半径)")
     # Every editable point must come directly from the command, with stable numbering.
     points = _outline(path,split=False)
@@ -30,7 +54,7 @@ def build(part, clauses):
             else:
                 part.labels[name+"半径"] = part.labels[name+"R"] = key
             row[j] = "="+key
-    part.doc["features"]["回转剖面"] = [part.add("revolve",points=points)]
+    part.doc["features"]["回转剖面"] = [part.add("revolve",points=points,**frame)]
 
 
 def validate(spec):
@@ -107,7 +131,7 @@ def summary(spec, generation, focus):
     rows,name = spec["operations"][0]["points"],spec["name"]
     if not focus or focus in ("结构","回转剖面","剖面","轮廓"):
         query = "查剖面边 / 查剖面顶点"+(" / 查剖面经点" if any(len(p)==4 for p in rows) else "")
-        return f"{name} 第{generation}轮设计  "+dimensions(rows)+"，"+query+" (Z,半径)"
+        return f"{name} 第{generation}轮设计  "+dimensions(rows)+frame_note(spec["operations"][0])+"，"+query+" (Z,半径)"
     if "边" in focus:
         from meridian93 import describe
         label = describe(rows,focus)

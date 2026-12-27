@@ -84,3 +84,5 @@ python -B "$S/scripts/zw3d.py" pair .\pair.json --out .\plan01
 运动报告区分规定运动回读、Motion 求解和带载动力学，列输入、帧数、实读角度与速比、复位误差和干涉抽查范围。视频核遮挡与 `review_steps`。自动爆炸仅供展示，拆装路径按实际工序另核。
 
 - [回转剖面](lathe93.md)　轴套、台阶轴、弧槽轮，按边或按点改型。[画布](../assets/lathe.html)
+
+- [STEP 转回转剖面](turn94.md)　--turn-step 原位提取单件，--turn-file 直接接一行文字。

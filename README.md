@@ -7,9 +7,11 @@
 
 ![中望原生建模导出的三个示例。斜耳支座、偏置方圆过渡件和带端面环槽的止口盘](docs/examples.png)
 
-**[画回转件](https://dgutljt.github.io/zw3d-native-modeling/lathe.html) · [画孔板](https://dgutljt.github.io/zw3d-native-modeling/plate.html) · [试改导向底座](https://dgutljt.github.io/zw3d-native-modeling/#18) · [下载离线三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.3/ZW3D-examples_v9.3.html)**　24 个零件，82 个状态，其中 74 个可以直接在图上改尺寸。示例三维几何来自实际导出的 STEP，编辑后可复制参数到本机生成新版。
+**[画回转件](https://dgutljt.github.io/zw3d-native-modeling/lathe.html) · [画孔板](https://dgutljt.github.io/zw3d-native-modeling/plate.html) · [试改导向底座](https://dgutljt.github.io/zw3d-native-modeling/#18) · [下载离线三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.4/ZW3D-examples_v9.4.html)**　26 个零件，89 个状态，其中 81 个可以直接在图上改尺寸。示例三维几何来自实际导出的 STEP，编辑后可复制参数到本机生成新版。
 
-> **V9.3**　画一圈[回转剖面](references/lathe93.md)就能建轴、轴套、导向轮与扩口管。可拖动剖面点、剖开看内壁，也能用“剖面边4外径改为42”同时修改一段圆柱的两端。[试改三段轴](https://dgutljt.github.io/zw3d-native-modeling/#19) · [看带弧内壁的扩口管](https://dgutljt.github.io/zw3d-native-modeling/#21)
+> **V9.4**　单个轴套或轮的 STEP 现在可以[转成可编辑的回转剖面](references/turn94.md)，沿原位置和轴向重建。点选端面、内径、外径，改一次移动两个端点。把完整剖面另存成一行文本，另一台机器也能继续改。
+>
+> [下载斜轴套示例](https://dgutljt.github.io/zw3d-native-modeling/#25)或[斜扩口管](https://dgutljt.github.io/zw3d-native-modeling/#26)时，点击页面里的“保存示例 STEP”。仅提取 STEP 需要 OCP。也可以用[回转画布](references/lathe93.md)直接从空白起画。
 >
 > 用[孔板画布](references/canvas92.md)排孔和开长圆槽，创建[原生变量驱动的板件](references/plate90.md)。从旧作业进入[逐句会话](references/live84.md)，可以先试改再决定是否启动中望。
 
@@ -197,7 +199,7 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 ~~~powershell
 & $Py -I -B -X utf8 .\tools\offline_ci.py
 & $Py -I -B -X utf8 .\tools\package_skill.py --audit
-& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v9.3.zip
+& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v9.4.zip
 ~~~
 
 打包只收录[清单](tools/runtime-files.txt)中的运行文件，另写 SHA-256。请勿提交工具配置、SDK、插件、私有模型或日志。详见[隐私与问题反馈](PRIVACY.md)和[发布范围](NOTICE.md)。

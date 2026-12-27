@@ -56,12 +56,22 @@ def expand(op, append):
               "hole_group": {"centers", "d", "z", "length"}}
     ft.need(kind in fields, "未知剖面工序")
     required = fields[kind] | {"kind"}
+    placed = kind=="revolve" and ("origin" in op or "axis" in op)
+    if placed:
+        ft.need("origin" in op and "axis" in op,"原位回转必须同时给出 origin 和 axis")
+        required.update(("origin","axis"))
     ft.need(required <= op.keys() <= required | {"cut"},
             f"{kind} 需提供 " + "、".join(sorted(fields[kind])))
     cut = op.get("cut", kind == "hole_group")
     ft.need(type(cut) is bool, "cut 须为布尔值")
     if kind == "revolve":
-        append(5, [], cut, _section(op["points"], True))
+        pose = []
+        if placed:
+            origin,axis = ft.vector(op["origin"]),ft.vector(op["axis"])
+            length = math.hypot(*axis)
+            ft.need(abs(length-1.)<=1.e-8,"回转轴 axis 必须是单位方向向量")
+            pose = origin+[x/length for x in axis]
+        append(5, pose, cut, _section(op["points"], True))
         return
     z, h = ft.mm(op["z"]), ft.mm(op["length"], True)
     if kind == "extrude":

@@ -355,7 +355,8 @@ def main(argv=None):
         dimensions = disk_summary(doc)
         if doc and "回转剖面" in doc["features"]:
             import lathe93
-            dimensions = lathe93.dimensions(specs[0]["operations"][0]["points"])
+            op=specs[0]["operations"][0]
+            dimensions = lathe93.dimensions(op["points"])+lathe93.frame_note(op)
         if dimensions:
             line += "；" + dimensions
         if doc and doc["labels"].get("轮廓厚度")=="profileT":

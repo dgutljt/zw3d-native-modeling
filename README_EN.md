@@ -6,7 +6,11 @@ Build parts from dimensional requests in Chinese, edit a group of holes on a STE
 
 ![Actual STEP geometry of a bracket, a lofted transition and a pilot flange](docs/examples.png)
 
-[Download the interactive examples](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.3/ZW3D-examples_v9.3.html). Orbit 24 STEP-derived parts in 82 states, all offline. In 74 states you can adjust dimensions on a 2D drawing and copy preview arguments. The 3D viewer shows the original exported geometry. Generate your edited part locally to see the new solid.
+[Download the interactive examples](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.4/ZW3D-examples_v9.4.html). Orbit 26 STEP-derived parts in 89 states, all offline. In 81 states you can adjust dimensions on a 2D drawing and copy preview arguments. The 3D viewer shows the original exported geometry. Generate your edited part locally to see the new solid.
+
+**Try an existing turned part.** Open the [tilted sleeve](https://dgutljt.github.io/zw3d-native-modeling/#25) or [inclined bell mouth](https://dgutljt.github.io/zw3d-native-modeling/#26). Each state has a sample STEP download. Use `--turn-step sample.stp --sketch inspect.html` for a local profile editor. This optional reader uses OCP. Its trusted interpreter can be shared across clients with `--ocp-python` and `--ocp-dir`. The profile retains the source axis and location. Off-axis holes, extra solids, keyways and incomplete revolutions are refused.
+
+The editor can save one complete text command. On the receiving machine, `--turn-file profile.txt` previews it without OCP. A new ZW3D revolve will use this profile. Material, history, mates and an angular datum cannot be inferred from the STEP. [Walkthrough](references/turn94.md).
 
 [Draw a turned part](https://dgutljt.github.io/zw3d-native-modeling/lathe.html) or edit a [stepped shaft](https://dgutljt.github.io/zw3d-native-modeling/#19). Plot Z and radius in mm, join straight segments and three-point arcs and inspect a cutaway. The design record rebuilds a single ZW3D revolve. Keep the job or handoff to continue editing. The profile points do not become native variables. [Six examples](examples/turn.md).
 

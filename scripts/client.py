@@ -100,6 +100,16 @@ def inspect(host, require, config=None, *, pair=None):
                 installed=installed, mismatch=mismatch, missing_entries=absent)
 
 
+def _trial_check(home, zig):
+    """Print-only PowerShell arguments. Smart quote characters can also delimit strings."""
+    if any(not p.isprintable() or any(c in p for c in "‘’‚‛“”„‟") for p in (home,zig)):
+        return None
+    def literal(path):
+        return "'" + path.replace("'","''") + "'"
+    return (f"& $Py -I -B -X utf8 $entry --zw3d-home {literal(home)} "
+            f"--zig {literal(zig)} --check")
+
+
 def first_native(host):
     """File discovery only. A candidate is never a trust decision."""
     report = inspect(host,"native")
@@ -112,20 +122,42 @@ def first_native(host):
             if "Zig" in note or "已忽略" in note:
                 print(note)
         return 0
-    print("原生环境尚未就绪。"+"、".join(report["missing"]))
     if sys.platform != "win32":
+        print("原生建模需要 64 位 Windows。")
         return 2
     found = client_config.suggestions(include_partial=True)
-    for path,files in found["partial"].items():
-        print("已找到中望",path,"，仍缺","、".join(files))
+    if not found["home"]:
+        for path,files in found["partial"].items():
+            print("已找到中望",path,"，仍缺","、".join(files))
+    if found["home"] and found["zig"]:
+        try:
+            unbound = client_config._current(HERE.parent,None) is None
+        except ERRORS:
+            unbound = False
+        if not unbound:
+            print("原有工具绑定或环境变量需核对。请先用 --check 检查，未切换候选。")
+            return 2
+        if len(found["home"])==len(found["zig"])==1:
+            home,zig = found["home"][0],found["zig"][0]
+            hint = client_config.zig_hint(zig)
+            if hint:
+                print(hint)
+                return 2
+            command = _trial_check(home,zig)
+            if command:
+                print("找到一组候选。确认来源后沿用 $Py 和 $entry 临时检查，不写入配置。")
+                print(command)
+                return 2
     for key,label in (("home","中望候选"), ("zig","Zig 候选")):
         for path in found[key]:
             print(label,path)
-    if not found["home"] and not found["partial"]:
-        print("常见目录未找到中望 2026，请确认安装及匹配的 SDK。")
+    if not found["home"]:
+        print("请先补齐同版 SDK，再检查。" if found["partial"] else
+              "常见目录未找到中望 2026，请确认安装及匹配的 SDK。")
     if not found["zig"]:
         print("常见目录未找到 Zig，请核对可信 Zig 0.13.0 的 zig.exe 路径。")
-    print("确认来源后用 --setup --zw3d-home <中望目录> --zig <zig.exe 路径> 预览配置。")
+    if found["home"] and found["zig"]:
+        print("请核实候选后自行给出 --zw3d-home 和 --zig 的完整路径，再用 --check 检查。")
     return 2
 
 
