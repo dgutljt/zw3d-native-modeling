@@ -61,6 +61,14 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 
 第一条在一次后台会话中保存三版，交付件在 `盘A\r03\pack`。第二条从末版预览改动。实际续改再指定新的 `--out` 和 `--execute`。想保留设计关系，请保存完整作业目录或[导出交接副本](references/handoff83.md)。
 
+## 看一眼建模结果
+
+有 OCP、NumPy 和 Pillow 的环境可以直接从 STEP 生成 [PNG 预览](references/view86.md)，无需再启动中望。用 `--back` 看背面，或用 `--angle 0 90` 看顶面。
+
+~~~powershell
+& $Py -I -B -X utf8 $entry -- --view .\盘A --out .\止口盘.png
+~~~
+
 ## 选一个适合的入口
 
 | 当前需要 | 入口 |

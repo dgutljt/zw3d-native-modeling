@@ -150,6 +150,7 @@ references/spatial.md
 references/spline.md
 references/standards.md
 references/step_study.md
+references/view86.md
 scripts/append85.py
 scripts/assemble.py
 scripts/assembly.py
@@ -282,6 +283,8 @@ scripts/structure.py
 scripts/studio.py
 scripts/turned.py
 scripts/verify85.py
+scripts/view86.py
+scripts/view86_render.py
 scripts/views.py
 scripts/webgear.py
 scripts/wheel_evidence.py

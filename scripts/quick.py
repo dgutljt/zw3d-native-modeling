@@ -199,6 +199,7 @@ GUIDE = """以下命令接在 client.py -- 或 quick.py 后。默认预览，前
 续改  --next 上轮 --do "定位孔孔径改为5.5"
 连改  --do "新建原生止口盘" --then "中心孔改为34"
 混合  --hybrid --say "入口160×100，出口直径90，长180，壁厚3"
+看图  --view 单件.stp --out 预览.png
 保留完整作业目录。查结构用 --index 上轮，混合接头用 --next 上轮。
 详见 --do -h、--append -h、--hybrid -h。"""
 
@@ -208,6 +209,9 @@ def main(argv=None):
     if argv and argv[0]=="--brief":
         import brief85
         return brief85.once(argv[1:])
+    if argv and argv[0]=="--view":
+        import view86
+        return view86.main(argv[1:])
     help_only = len(argv)==2 and argv[1] in ("-h","--help")
     if argv and argv[0]=="--index" and (len(argv)==1 or help_only):
         print(GUIDE)

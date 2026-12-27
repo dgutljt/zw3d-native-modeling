@@ -35,6 +35,8 @@ The first command creates three separate revisions in one background session. Th
 
 Use [`--final-only`](references/batches86.md) for supported parameter changes when intermediate files are unnecessary. Use [`--live --brief`](references/live84.md) when each decision depends on the preceding result. An imported STEP file carries geometry, and recovery of an original feature tree is outside the scope of this project. Automatic assembly proposals require review.
 
+To inspect a trusted single-solid STEP file without opening CAD, use `--view part.stp --out part.png` after the client separator. This [optional renderer](references/view86.md) requires matching OCP, NumPy and Pillow packages. Add `--back` for the opposite view.
+
 ## Development
 
 From the full checkout, run `python -I -B -X utf8 tools/offline_ci.py` on Windows with a trusted interpreter. CI tests the standard-library path and the reproducible runtime archive without launching CAD. Optional geometry and PDF tests are skipped where their dependencies are unavailable. See [privacy guidance](PRIVACY.md) and [distribution terms](NOTICE.md).
