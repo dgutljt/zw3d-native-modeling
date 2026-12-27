@@ -36,6 +36,11 @@ def first(argv):
     if argv[0]=="--dxf":
         require(dxf_options(argv),"逐句 --dxf 仅建单件。图层查询和草图导出请单独运行")
     flags = [a.partition("=")[0] for a in argv if a.startswith("--")]
+    if argv[0]=="--next":
+        require(len(argv)>1 and argv[1] and not argv[1].startswith("-") and
+                flags.count("--next")==1 and "--handoff" not in flags and
+                flags.count("--step")==argv.count("--step")<=1,
+                "打开基版请用 --next 作业目录，可另加一次 --step")
     if "--then" in flags or "--final-only" in flags:
         # Keep quick.main on the validated flow86 final-only path, including for
         # --then=... spellings. Never enter a second serial session here.
@@ -143,7 +148,7 @@ def _history(saved, current):
 
 def main(argv, host=None):
     cli=argparse.ArgumentParser(allow_abbrev=False,prog="quick.py --live",
-        description="--out 新目录 --execute -- 首条指令。每次等回执，直接改或 :try 试改，:history 查版本，:help 帮助，:q 结束。")
+        description="--out 新目录 --execute -- 首条指令。用 --next 作业目录打开基版，:try 试改，:apply 应用，:help 帮助，:q 结束。")
     cli.add_argument("--host",choices=("codex","dsh","workbuddy"))
     cli.add_argument("--idle",type=int,default=120)
     cli.add_argument("--brief",action="store_true",help="每轮一行 UTF-8 纯文本回执")
@@ -155,7 +160,23 @@ def main(argv, host=None):
     args=first(argv[i+1:])
     if opts.brief:
         import brief85
+    base=None
+    if args[0]=="--next" and args[2:] in ([],["--step"]):
+        from live_base93 import Base
+        try:
+            base=Base(args[1],opts.out)
+        except (ValueError,OSError,RuntimeError) as exc:
+            if not opts.brief:raise
+            brief85.send("R1 ERR "+str(exc)[:220])
+            brief85.send("CLOSED failure")
+            return 1
     if not opts.execute:
+        if base:
+            if opts.brief:
+                brief85.send("INFO 基版 "+base.summary)
+            else:
+                print("基版 "+base.summary)
+            return 0
         if opts.brief:
             return brief85.once(dispatch(args))
         import quick
@@ -165,17 +186,18 @@ def main(argv, host=None):
     require(host in (None,"auto",opts.host) or not opts.host,"宿主参数不一致")
     choice=opts.host or (host if host and host!="auto" else "codex")
     step="--step" in args
-    unified=args[0] in ("--on","--do","--append","--dxf","--plate") or any(a.partition("=")[0]=="--do" for a in args)
+    unified=base is not None or args[0] in ("--on","--do","--append","--dxf","--plate") or any(a.partition("=")[0]=="--do" for a in args)
     combined=merged(args)
     if (combined or args[0]=="--dxf") and not _preflight(args,opts.brief):
         return 1
     import session
-    opts.out.mkdir(parents=True)
+    if not base:
+        opts.out.mkdir(parents=True)
     inbox=queue.Queue(1)
-    controller=session.Session()
+    controller=None if base else session.Session()
     failed=False
     reason="limit"
-    last=None
+    last=base.job if base else None
     completed=None
     draft=None
     saved={}
@@ -187,6 +209,14 @@ def main(argv, host=None):
         for number in range(1,MAX_ROUNDS+1):
             dest=opts.out/f"r{number:02d}"
             response=StringIO()
+            if number==1 and base:
+                message="基版 "+base.summary+"，:try 预览，:apply 应用"
+                if opts.brief:
+                    brief85.send("R1 INFO "+message)
+                else:
+                    print(message,flush=True)
+                threading.Thread(target=session.read_lines,args=(sys.stdin.fileno(),inbox),daemon=True).start()
+                continue
             if number>1:
                 try:
                     phrase=inbox.get(timeout=opts.idle)
@@ -207,19 +237,30 @@ def main(argv, host=None):
                         query = ["--index",str(last)]
                         if focus:
                             query += ["--focus",focus[1]]
-                        session.invoke(controller,choice,{"argv":query},response)
-                        message=response.getvalue().strip()
+                        if base:
+                            message=base.query(query)
+                        else:
+                            session.invoke(controller,choice,{"argv":query},response)
+                            message=response.getvalue().strip()
                         if opts.brief:
                             brief85.send(f"R{number} INFO "+brief85.line(message))
                         else:
                             print(message,flush=True)
                     except ValueError as err:
-                        if controller.failed or controller.pending:
+                        if controller and (controller.failed or controller.pending):
                             raise
                         if opts.brief:
                             brief85.send(f"R{number} ASK "+str(err))
                         else:
                             print(str(err),flush=True)
+                    continue
+                if base and not phrase.startswith((":","：")):
+                    draft=None
+                    msg="基版请先用 :try 修改要求，再 :apply 应用"
+                    if opts.brief:
+                        brief85.send(f"R{number} ASK "+msg)
+                    else:
+                        print(msg,flush=True)
                     continue
                 if phrase.startswith((":","：")):
                     use=re.fullmatch(r":use ([0-9]{1,2})",phrase)
@@ -243,8 +284,13 @@ def main(argv, host=None):
                     else:
                         from live_try92 import command
                         line=phrase
+                        if base and line.startswith(":try "):
+                            base.check()
                         draft,phrase,note=command(line,draft,last,step,unified,final=number==MAX_ROUNDS)
-                        if line==":help":
+                        if line==":help" and base:
+                            from live_base93 import HELP
+                            note="INFO "+HELP
+                        elif line==":help":
                             note+="，:history 查版本，:back 退一版，:use 3 选第3轮"
                     if note:
                         if opts.brief:
@@ -264,6 +310,15 @@ def main(argv, host=None):
                     continue
                 args=continuation(last,phrase,step,unified=unified)
             request={"argv":[*dispatch(args),"--out",str(dest),"--execute"]}
+            if base:
+                require(line==":apply" and last==base.job,"请先试改当前基版")
+                session.request(request)
+                base.check()
+                if controller is None:
+                    require(not os.path.lexists(opts.out) and opts.out.absolute()==opts.out.resolve(),
+                            "输出位置已变化，请另选新目录")
+                    opts.out.mkdir(parents=True)
+                    controller=session.Session()
             try:
                 opening = {"live_start":True} if number==1 and combined else {}
                 ask=session.invoke(controller,choice,request,response,allow_choice=True,**opening)
@@ -289,6 +344,7 @@ def main(argv, host=None):
                 reason="unchanged"
                 break
             last=dest
+            base=None
             if not ask and (dest/"verified.json").is_file() and (dest/"pack").is_dir():
                 completed=dest
                 saved[number]=(dest,current,_proof(dest))
@@ -303,7 +359,8 @@ def main(argv, host=None):
         brief85.send(brief85.receipt(response.getvalue(),number,error=str(exc) or type(exc).__name__))
     finally:
         try:
-            controller.close()
+            if controller is not None:
+                controller.close()
         except (Exception,KeyboardInterrupt) as exc:
             if opts.brief:
                 brief85.send("CLOSE_ERR "+(str(exc) or type(exc).__name__))

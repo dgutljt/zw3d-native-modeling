@@ -100,7 +100,36 @@ def inspect(host, require, config=None, *, pair=None):
                 installed=installed, mismatch=mismatch, missing_entries=absent)
 
 
-def welcome(host):
+def first_native(host):
+    """File discovery only. A candidate is never a trust decision."""
+    report = inspect(host,"native")
+    selected = report["tools"]
+    if report["located"]:
+        print("本机已定位中望与 Zig。尚未检查许可或运行程序。")
+        print("中望",selected["home"])
+        print("Zig",selected["zig"])
+        for note in report["fixes"]:
+            if "Zig" in note or "已忽略" in note:
+                print(note)
+        return 0
+    print("原生环境尚未就绪。"+"、".join(report["missing"]))
+    if sys.platform != "win32":
+        return 2
+    found = client_config.suggestions(include_partial=True)
+    for path,files in found["partial"].items():
+        print("已找到中望",path,"，仍缺","、".join(files))
+    for key,label in (("home","中望候选"), ("zig","Zig 候选")):
+        for path in found[key]:
+            print(label,path)
+    if not found["home"] and not found["partial"]:
+        print("常见目录未找到中望 2026，请确认安装及匹配的 SDK。")
+    if not found["zig"]:
+        print("常见目录未找到 Zig，请核对可信 Zig 0.13.0 的 zig.exe 路径。")
+    print("确认来源后用 --setup --zw3d-home <中望目录> --zig <zig.exe 路径> 预览配置。")
+    return 2
+
+
+def welcome(host, native=False):
     """First run uses the local package and a fixed offline example only."""
     report = inspect(host, "offline")
     print(f'{report["version"]} | {report["entry"]}')
@@ -121,6 +150,9 @@ def welcome(host):
     status = quick.main(["--brief", "--do", "新建原生止口盘", "--then", "中心孔改为34",
                          "--then", "盘厚加2，六孔改八孔，沉孔跟随"])
     if not status:
+        if native:
+            print("离线预览完成。接着检查本机原生建模所需文件。")
+            return first_native(host)
         print("离线预览完成。更多例子用 -- --index。生成原生件前先用 --check，缺工具再看 --setup。")
     return status
 
@@ -184,7 +216,7 @@ def main(argv=None):
     cli.add_argument("--host", choices=("auto", *HOSTS), default="auto",
                      help="仅标记调用来源，不切换安装、启动客户端或证明自动加载")
     mode = cli.add_mutually_exclusive_group()
-    mode.add_argument("--welcome", action="store_true", help="查看版本、Python 和三端安装，试一次离线改型")
+    mode.add_argument("--welcome", action="store_true", help="查看版本、Python 和三端安装，试一次离线改型。加 --require native 可核对本机中望与 Zig")
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--setup", action="store_true", help="预览三端共用配置，只验证文件")
     cli.add_argument("--lean", action="store_true", help="成功退出后仅尝试精简本次会话新建的 SDK 预编译缓存")
@@ -202,9 +234,10 @@ def main(argv=None):
     args = cli.parse_args(argv[:split])
     options = [v.partition("=")[0] for v in argv[:split]]
     if args.welcome:
-        if split != len(argv) or any(v.startswith("--") and v not in ("--welcome", "--host") for v in options):
-            cli.error("--welcome 只可搭配 --host。检查、配置和建模请分开")
-        return welcome(args.host)
+        if (split != len(argv) or args.require not in (None, "offline", "native")
+                or any(v.startswith("--") and v not in ("--welcome", "--host", "--require") for v in options)):
+            cli.error("--welcome 可配 --host 或 --require native。配置与建模请分开")
+        return welcome(args.host, native=args.require=="native")
     for flag in ("--zw3d-home", "--zig", "--config", "--zig-cache"):
         if options.count(flag) > 1:
             cli.error(flag + " 只可指定一次")

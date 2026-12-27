@@ -3,6 +3,7 @@ import argparse
 import os
 from pathlib import Path
 from assembly import require
+import lathe93
 
 
 def save_view(spec, path, *, doc=None):
@@ -12,7 +13,11 @@ def save_view(spec, path, *, doc=None):
             and ":" not in out.name and not (os.path.isreserved(out) if hasattr(os.path,"isreserved") else out.is_reserved())
             and out.parent.is_dir() and out.resolve()==out and not os.path.lexists(out),
             "草图请指定已有目录下未用过的 .svg 或 .html 文件")
-    if out.suffix.lower()==".html":
+    lathe = doc and lathe93.active(doc)
+    if lathe:
+        from lathe_drawing93 import render
+        data=render(spec,html=out.suffix.lower()==".html")
+    elif out.suffix.lower()==".html":
         import sheet90
         require(doc is not None, "交互版需要关联设计记录")
         data=sheet90.render(spec,doc)
@@ -20,12 +25,12 @@ def save_view(spec, path, *, doc=None):
         data=sketch88.render(spec)
     with out.open("xb") as f:
         f.write(data)
-    print(f"局部轮廓图 | {path}")
+    print(("回转剖面图" if lathe else "局部轮廓图")+f" | {path}")
 
 
 def main(argv):
     p=argparse.ArgumentParser(prog="quick.py",allow_abbrev=False,
-        description="从轮廓描述或保留的单件作业离线绘制局部 UV 示意图。只写新的 SVG 或交互 HTML。")
+        description="从轮廓描述或保留的单件作业离线绘制局部 UV 或回转剖面 Z/R 示意图。只写新的 SVG 或交互 HTML。")
     p.add_argument("--sketch",required=True,type=Path,metavar="预览.svg")
     p.add_argument("--do",help="从头建模的轮廓描述，或对上轮作业的修改")
     p.add_argument("--next",type=Path,dest="job",help="完整的单件轮廓作业")
@@ -55,7 +60,7 @@ def main(argv):
         _,doc=compact_model._compile(args.do)
         changes=args.then
         prev={}
-    require(doc and doc["labels"].get("轮廓厚度")=="profileT",
+    require(doc and (doc["labels"].get("轮廓厚度")=="profileT" or lathe93.active(doc)),
             "仅支持本工具建立的单闭环轮廓。单件 STEP 请用 --view")
     spec=design.resolve(doc)
     model_job.plan([spec])

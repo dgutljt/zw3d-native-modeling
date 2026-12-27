@@ -13,6 +13,7 @@ from zw3d import write_json
 import continuity
 import design_cn as cn
 import linkage
+import lathe93
 import model_job
 import quick
 import structure
@@ -82,6 +83,8 @@ def resolve(doc):
     if labels.get("轮廓厚度")=="profileT":
         from profile87_outline import validate
         validate(spec)
+    if lathe93.active(doc):
+        lathe93.validate(spec)
     return spec
 
 
@@ -91,6 +94,9 @@ def revise(doc,words,previous=(),*,history=False):
     if isinstance(words,str) and "点" in words and doc["labels"].get("轮廓厚度")=="profileT":
         from point90 import bind
         doc=bind(doc,words)
+    outer,paired = set(),{}
+    if words and lathe93.active(doc):
+        words,outer,paired=lathe93.prepare(words,before)
     changes,guards=cn.parse(doc,words,previous) if words else ({},{})
     linked={}
     if "grid1First" in doc["parameters"] and doc["labels"].get("轮廓厚度")=="profileT":
@@ -103,6 +109,12 @@ def revise(doc,words,previous=(),*,history=False):
     changes={k:v for k,v in changes.items() if v!=doc["parameters"][k]}
     new=dict(doc,parameters={**doc["parameters"],**changes,**linked})
     after=resolve(new)
+    if paired:
+        from meridian93 import confirm
+        confirm(before,after,paired)
+    if outer:
+        lathe93.check_outer(before,outer)
+        lathe93.check_outer(after,outer)
     if doc["labels"].get("轮廓厚度")=="profileT" and any(k.startswith("vtx") for k in changes):
         from point90 import check_closure
         check_closure(after,changes)
@@ -123,6 +135,10 @@ def revise(doc,words,previous=(),*,history=False):
 
 def summarize(doc,spec,round_no,focus=None):
     name=spec["name"]
+    if lathe93.active(doc):
+        text=lathe93.summary(spec,round_no,focus)
+        if text is not None:
+            return text
     if doc["labels"].get("轮廓厚度")=="profileT":
         if focus and ("顶点" in focus or "经点" in focus):
             from point90 import summary
@@ -224,6 +240,9 @@ def run(args):
     method="原生改值" if native else ("关联重建" if edits else "新建")
     generation=gen+int(bool(edits))
     words="、".join(f"{cn.label(new,k)} {a:.12g}→{b:.12g}{cn.unit(new,k)}" for k,(a,b) in edits.items())
+    if len(edits)>1 and lathe93.active(doc):
+        from meridian93 import short_changes
+        words=short_changes(edits) or words
     note=("，联动"+"、".join(touched[:4])) if touched else ""
     line=f"{spec['name']} 第{generation}轮{method}  "+(words or f"{len(job['steps'])} 步")+note
     if not args.execute:

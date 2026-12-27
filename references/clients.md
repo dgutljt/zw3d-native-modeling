@@ -14,6 +14,8 @@ $paths = @(
     "$env:LOCALAPPDATA\Programs\Python\Python3*\python.exe"
     "$env:LOCALAPPDATA\Python\pythoncore-3.*\python.exe"
     "$env:ProgramFiles\Python3*\python.exe"
+    "$env:USERPROFILE\.workbuddy\binaries\python\envs\default\Scripts\python.exe"
+    "$env:USERPROFILE\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe"
     "$env:USERPROFILE\miniconda3\python.exe"
     "$env:USERPROFILE\anaconda3\python.exe"
     "$env:USERPROFILE\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe"
@@ -32,9 +34,9 @@ $entry = Join-Path $S 'scripts/client.py'
 & $Py -I -B -X utf8 $entry --host workbuddy -- --say "做一个轴套，外径42长30，内径20，材料45钢"
 ~~~
 
-`--welcome` 核对当前入口、Python、三端用户目录中的版本和同名异版，再离线预览一次止口盘改型。某端未发现时仍可从解压目录使用。旧包不识别该选项时用 `--check --require offline` 核对实际路径。第二条调用只预览轴套。两次预览都无需中望和 Zig。作业路径相对当前工作目录。Bash 省去 `&`，用双引号保护含空格或中文的参数。
+`--welcome` 核对当前入口、Python、三端用户目录中的版本和同名异版，再离线预览一次止口盘改型。某端未发现时仍可从解压目录使用。旧包不识别该选项时用 `--check --require offline` 核对实际路径。第二条调用只预览轴套。两次预览都无需中望和 Zig。作业路径相对当前工作目录。写入任何模型、选改页或导出文件之前，先用 `Set-Location -LiteralPath` 切换到技能目录以外的工作目录，保留上方的绝对入口。Bash 省去 `&`，用双引号保护含空格或中文的参数。
 
-**要生成原生件时**，先运行 `& $Py -I -B -X utf8 $entry --check`。已有可信绑定且文件已定位，可直接沿用。首次缺工具时看下方两种用法。若已有配置失效或摘要变了，请先核实工具来源与配置路径，避免重复写入。
+**要生成原生件时**，第一次就可运行 `& $Py -I -B -X utf8 $entry --welcome --require native`，在离线示例之后一起核对中望和 Zig。能定位到中望但缺 SDK 时会列出缺项。未绑定工具时返回 2 并提示下一步。程序不会运行候选或改动设置。已跑过欢迎示例时，直接用 `--check`。已有可信绑定且文件已定位，可直接沿用。首次缺工具时看下方两种用法。若已有配置失效或摘要变了，请先核实工具来源与配置路径，避免重复写入。
 
 ## 首次试做，暂不保存配置
 

@@ -6,11 +6,17 @@ Build parts from dimensional requests in Chinese, edit a group of holes on a STE
 
 ![Actual STEP geometry of a bracket, a lofted transition and a pilot flange](docs/examples.png)
 
-[Download the interactive examples](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.2/ZW3D-examples_v9.2.html). Orbit 18 STEP-derived parts in 62 states, all offline. In 54 states you can adjust dimensions on a 2D drawing and copy preview arguments. The 3D viewer shows the original exported geometry. Generate your edited part locally to see the new solid.
+[Download the interactive examples](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.3/ZW3D-examples_v9.3.html). Orbit 24 STEP-derived parts in 82 states, all offline. In 74 states you can adjust dimensions on a 2D drawing and copy preview arguments. The 3D viewer shows the original exported geometry. Generate your edited part locally to see the new solid.
+
+[Draw a turned part](https://dgutljt.github.io/zw3d-native-modeling/lathe.html) or edit a [stepped shaft](https://dgutljt.github.io/zw3d-native-modeling/#19). Plot Z and radius in mm, join straight segments and three-point arcs and inspect a cutaway. The design record rebuilds a single ZW3D revolve. Keep the job or handoff to continue editing. The profile points do not become native variables. [Six examples](examples/turn.md).
 
 [Sketch a plate](https://dgutljt.github.io/zw3d-native-modeling/plate.html) in your browser or open `assets/plate.html` from the ZIP. Move bores, adjust a pattern or add one horizontal or vertical through slot. Rotate the schematic and check its calculated volume before copying the Chinese request. The [machine-side walkthrough](examples/guide.md) shows how to try edits and return to saved versions.
 
 Try [a rounded plate with 18 holes](https://dgutljt.github.io/zw3d-native-modeling/#16) or [an irregular plate with windows and pockets](https://dgutljt.github.io/zw3d-native-modeling/#14). The first uses native variables for the two independent bores, the rectangular pattern and the plate itself. The second rebuilds from the saved design, including moved vertices and points on arcs. [Reproduce the edits](examples/interactive.md).
+
+## Keep outputs separate
+
+Open your working directory before writing a sketch or a job. Keep the absolute path to `scripts/client.py` in `$entry`. Files saved in a skill installation can block upgrades. For a single combined onboarding check, add `--require native` to `--welcome`. This lists missing SDK files and possible tool locations if the active configuration is incomplete. It never runs a candidate or installs software.
 
 ## Edit a driven plate
 

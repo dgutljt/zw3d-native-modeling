@@ -11,7 +11,7 @@ _KIND = r"(?:顶点|经点)"
 _INDEX = r"[1-9][0-9]{0,2}"
 TARGET = _LOOP + _KIND + _INDEX
 _POINT = re.compile(rf"({_LOOP})({_KIND})({_INDEX})")
-FOCUS = rf"(?:{_LOOP}{_KIND}(?:{_INDEX})?|(?:(?:通)?(?:孔组?|槽)|开?窗|凹?腔)[1-9]?[0-9]?)"
+FOCUS = rf"(?:(?:回转)?剖面边(?:{_INDEX})?|(?:{_LOOP}|(?:回转)?剖面){_KIND}(?:{_INDEX})?|(?:(?:通)?(?:孔组?|槽)|开?窗|凹?腔)[1-9]?[0-9]?)"
 KEY = r"(?:vtx|via)[0-9]+_[0-9]+[UV]"
 
 
@@ -93,16 +93,22 @@ def summary(doc, spec, focus):
     i = _operation(ops,m[1])
     rows = ops[i]["points"]
     note = "" if can_edit(doc["model"]["operations"][i]) else "（仅供查询）"
-    via = m[2]=="经点"
-    if m[3]:
-        _check(rows,int(m[3]),via)
+    return f"{spec['name']} {m[1]}{note} 局部UV mm "+point_list(rows,*m.groups())
+
+
+def point_list(rows, name, kind, number):
+    """Coordinates for both flat loops and meridians. Arc numbers match start vertices."""
+    via = kind=="经点"
+    index = int(number) if number else None
+    if index:
+        _check(rows,index,via)
     points = []
     for i,p in enumerate(rows,1):
-        if m[3] and i!=int(m[3]) or via and len(p)!=4:
+        if index and i!=index or via and len(p)!=4:
             continue
         u,v = p[2:] if via else p[:2]
         arc = "起弧" if not via and len(p)==4 else ""
-        points.append(f"{m[2]}{i}({u:.12g},{v:.12g})"+arc)
-    require(points,m[1]+"没有圆弧经点")
+        points.append(f"{kind}{i}({u:.12g},{v:.12g})"+arc)
+    require(points,name+"没有圆弧经点")
     more = f" …共{len(points)}处，请按号查" if len(points)>6 else ""
-    return f"{spec['name']} {m[1]}{note} 局部UV mm "+"、".join(points[:6])+more
+    return "、".join(points[:6])+more

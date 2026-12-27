@@ -285,9 +285,9 @@ def _fixed_roots():
     return roots
 
 
-def suggestions():
+def suggestions(*, include_partial=False):
     """Display hints only. Never run a program or automatically accept any suggestion."""
-    sdk, zig = [], []
+    sdk, zig, partial = [], [], {}
 
     def add(value, compiler=False):
         if not value:
@@ -297,8 +297,12 @@ def suggestions():
             if compiler:
                 if p not in zig and p.name.casefold() == "zig.exe" and p.is_file() and p.stat().st_size:
                     zig.append(p)
-            elif p not in sdk and all(_absolute(p / name, "候选").is_file() for name in SDK):
-                sdk.append(p)
+            elif p not in sdk and str(p) not in partial and _absolute(p / SDK[0], "候选").is_file():
+                absent = [name for name in SDK[1:] if not _absolute(p / name, "候选").is_file()]
+                if not absent:
+                    sdk.append(p)
+                elif include_partial:
+                    partial[str(p)] = absent
         except (OSError, ValueError):
             pass
 
@@ -326,4 +330,7 @@ def suggestions():
         for rel in ("zig.exe", "zig-0.13.0/zig.exe", "zig-windows-x86_64-0.13.0/zig.exe",
                     "zig-x86_64-windows-0.13.0/zig.exe"):
             add(base/rel, compiler=True)
-    return dict(home=list(map(str, sdk)), zig=list(map(str, zig)))
+    results = dict(home=list(map(str, sdk)), zig=list(map(str, zig)))
+    if include_partial:
+        results["partial"] = partial
+    return results

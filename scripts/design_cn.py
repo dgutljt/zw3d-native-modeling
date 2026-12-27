@@ -4,6 +4,7 @@ from decimal import Decimal
 from assembly import require
 from plain_cn import _mm, _NUM, _UNIT, _CN
 from quick_lookup import resolve_key
+import lathe93
 
 
 def clauses(text):
@@ -65,6 +66,7 @@ def parse(doc,text,previous=()):
     changes,guards={},{}
     word=rf"[+-]?{_NUM}(?:{_UNIT}|[°度个孔根])?"
     profile = doc["labels"].get("轮廓厚度")=="profileT"
+    lathe = lathe93.active(doc)
     if profile:
         import profile_edit88
         text=profile_edit88.prepare(text)
@@ -72,6 +74,8 @@ def parse(doc,text,previous=()):
     for part in parts:
         s=re.sub(r"^(?:请)?(?:帮我)?(?:继续)?(?:再把|把|将)?","",part)
         for name in sorted([doc["model"]["name"],*doc.get("aliases",[])],key=len,reverse=True):
+            if lathe and s.startswith(("剖面顶点","剖面经点")):
+                break
             if s.startswith(name) and s not in doc["labels"]:
                 s=s[len(name):].removeprefix("的")
                 break
@@ -87,7 +91,7 @@ def parse(doc,text,previous=()):
         keep=re.fullmatch(rf"保持(.+?)(?:为|在|=)?({word})(?:不变)?",s)
         if keep:
             key=_key(doc,keep[1],())
-            require(Decimal(str(params[key]))==_value(keep[2],unit(doc,key)),
+            require(Decimal(str(params[key]))==_value(keep[2],"coordinate" if lathe else unit(doc,key)),
                     label(doc,key)+" 的当前值与保持要求不符")
             guards[keep[1]]=False
             continue
@@ -126,6 +130,8 @@ def parse(doc,text,previous=()):
             require(match,"未识别的要求，请用设计参数名与数值说明 "+s[:48])
             name,old,verb,mark,target=match.groups()
             require(name or len(parts)==1,"多项修改请逐项写明参数")
+            if lathe and not name and len(previous)==1 and next(iter(previous)).endswith("R"):
+                raise ValueError("请注明点号及半径或外径，避免误用上轮的径向尺寸")
             key=_key(doc,name,previous)
             require(not profile or not key.startswith("loopShift"),
                     "窗腔整体平移请给明确的相对方向与距离，例如 窗1右移5")
@@ -133,7 +139,7 @@ def parse(doc,text,previous=()):
             if mark:
                 ok=("圆角","半径") if mark.lower()=="r" else ("倒角",) if mark.lower()=="c" else ("直径","孔径")
                 require(u=="mm" and label(doc,key).endswith(ok),"尺寸符号与目标类型不符")
-            if profile and profile_edit88.coordinate(key):
+            if lathe or profile and profile_edit88.coordinate(key):
                 u="coordinate"
             if old is not None:
                 require(_value(old,u)==Decimal(str(params[key])),label(doc,key)+" 的原值不符")
@@ -145,7 +151,7 @@ def parse(doc,text,previous=()):
                 require("厚" in label(doc,key),"加厚或减薄仅用于厚度参数")
         u=unit(doc,key)
         require(key not in changes,"同一参数重复指定 "+label(doc,key))
-        coordinate=profile and profile_edit88.coordinate(key)
+        coordinate=lathe or profile and profile_edit88.coordinate(key)
         require(new==round(new,6 if coordinate else 3) and (-100000<=new<=100000 if coordinate else
                 -360<=new<=360 if u=="°" else
                 2<=new<=32 if u=="根" else 3<=new<=160 if u=="个" else 0<new<=100000),"目标值或单位不合适 "+label(doc,key))

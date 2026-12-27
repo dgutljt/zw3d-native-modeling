@@ -23,7 +23,7 @@ TYPES = {"assets": {".json", ".cpp", ".inc", ".cs", ".hlsl"},
 
 
 def eligible(name):
-    if name in {"SKILL.md", "agents/openai.yaml", "assets/plate.html"}:
+    if name in {"SKILL.md", "agents/openai.yaml", "assets/plate.html", "assets/lathe.html"}:
         return True
     if not re.fullmatch(r"(assets|references|scripts)/[A-Za-z0-9_][A-Za-z0-9_-]*\.[a-z]+", name):
         return False

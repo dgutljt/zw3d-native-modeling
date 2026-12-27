@@ -190,6 +190,9 @@ class ReleaseTests(unittest.TestCase):
         run("dsh","--","--do","原生参数板140×100×12，长圆通槽(-16,12)总长44宽10沿X",
             "--then","槽移到(15,-13)，槽长改为50，槽宽改为12","--sketch","slot.html")
         self.assertIn("槽中心X",(cwd/"slot.html").read_text("utf-8"))
+        run("dsh","--","--do","零件三段轴;材料45钢;回转剖面(0,0)(0,12)(16,12)(16,19)(40,19)(40,10)(68,10)(68,0)闭合",
+            "--then","剖面边3Z改为18，剖面边4外径改为42","--sketch","lathe.html")
+        self.assertIn("[18.0,21.0]",(cwd/"lathe.html").read_text("utf-8"))
         run("dsh","--","--dxf","panel.dxf","--thickness","14","--outline-layer","OUTLINE",
             "--holes-layer","HOLES","--window-layer","WINDOWS","--pocket-layer","POCKETS",
             "--pocket-depth","4","--then","窗1右移2，腔2左移2","--sketch","drag.html")

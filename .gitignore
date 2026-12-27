@@ -17,6 +17,7 @@
 !/assets/*.hlsl
 !/assets/*.json
 !/assets/plate.html
+!/assets/lathe.html
 !/references/
 !/references/*.md
 !/scripts/

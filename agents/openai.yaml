@@ -1,4 +1,4 @@
 interface:
-  display_name: "中望 3D 快捷建模与改型 V9.2"
-  short_description: "中文或 DXF 建模，原生圆角孔槽板，拖动轮廓，试改后直接应用，跨端续改"
+  display_name: "中望 3D 快捷建模与改型 V9.3"
+  short_description: "中文或 DXF 建模，画板、回转剖面与三维预览，直接从原件记录试改，跨端续改"
   default_prompt: "用 $zw3d-native-modeling 根据我的 STEP、图纸或最近一轮设计建模。按明确关系联动，保留未改尺寸，在副本上执行并简报结果。"

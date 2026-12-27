@@ -299,7 +299,10 @@ def _compile(text):
         require(len(clauses)==1,"系列轴套单独成批，不能附加其他工序")
         return _sleeves(name[1],material,clauses[0]),None
     part = _Part(name[1],material)
-    if clauses[0].startswith(("轮廓","闭合轮廓","平面原点")):
+    if clauses[0].startswith("回转剖面"):
+        from lathe93 import build
+        build(part,clauses)
+    elif clauses[0].startswith(("轮廓","闭合轮廓","平面原点")):
         from profile87 import build
         build(part,clauses)
     else:
@@ -350,6 +353,9 @@ def main(argv=None):
     line = f"{title}  {len(jobs)} 件，共 {sum(len(j['steps']) for j in jobs)} 步"
     if not args.execute:
         dimensions = disk_summary(doc)
+        if doc and "回转剖面" in doc["features"]:
+            import lathe93
+            dimensions = lathe93.dimensions(specs[0]["operations"][0]["points"])
         if dimensions:
             line += "；" + dimensions
         if doc and doc["labels"].get("轮廓厚度")=="profileT":

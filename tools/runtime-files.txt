@@ -50,6 +50,7 @@ assets/inspect.inc
 assets/involute.inc
 assets/involute.json
 assets/journal.json
+assets/lathe.html
 assets/linkage.json
 assets/locate83.inc
 assets/mechanism.json
@@ -130,6 +131,7 @@ references/housing.md
 references/hull89.md
 references/hybrid.md
 references/language83.md
+references/lathe93.md
 references/linkage.md
 references/live84.md
 references/local83.md
@@ -233,10 +235,13 @@ scripts/language83_config.py
 scripts/language83_design.py
 scripts/language83_drive.py
 scripts/language83_module.py
+scripts/lathe93.py
+scripts/lathe_drawing93.py
 scripts/lean89.py
 scripts/library83.py
 scripts/linkage.py
 scripts/live84.py
+scripts/live_base93.py
 scripts/live_try92.py
 scripts/local_rebuild.py
 scripts/locate83.py
@@ -245,6 +250,7 @@ scripts/make_rocker.py
 scripts/mass_input.py
 scripts/mass_properties.py
 scripts/mechanism.py
+scripts/meridian93.py
 scripts/model_job.py
 scripts/modules82.py
 scripts/movie.py

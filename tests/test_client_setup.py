@@ -71,6 +71,26 @@ class FirstRun(unittest.TestCase):
             self.assertIn(token, buf.getvalue())
         self.assertFalse(self.config.exists())
 
+    def test_welcome_reports_incomplete_sdk_without_running_candidates(self):
+        entry = self.sdk / "api/inc/VxApi.h"
+        with patch.object(sys,"path",[str(ROOT / "scripts"),*sys.path]), \
+             patch.object(client_config,"_fixed_roots",return_value=[]), \
+             patch.dict(os.environ,{"ZW3D_HOME":str(self.sdk),"ZW3D_ZIG":str(self.zig)}):
+            incomplete = entry.with_name("unused.h")
+            entry.rename(incomplete)
+            self.assertNotIn("partial",client_config.suggestions())
+            with redirect_stdout(StringIO()) as buf:
+                self.assertEqual(client.main(["--welcome","--require","native"]),2)
+            text = buf.getvalue()
+            for token in ("中心Ø34","已找到中望",str(self.sdk),"VxApi.h","Zig 候选",str(self.zig)):
+                self.assertIn(token,text)
+            incomplete.rename(entry)
+            with redirect_stdout(StringIO()) as buf:
+                self.assertEqual(client.main(["--welcome","--require","native"]),0)
+            self.assertIn("已定位中望",buf.getvalue())
+            self.assertNotIn("中望候选",buf.getvalue())
+            self.assertFalse(self.config.exists())
+
     def test_welcome_rejects_other_commands_and_wrong_python(self):
         with patch.object(quick, "main", side_effect=AssertionError), redirect_stderr(StringIO()):
             for extra in (["--setup"], ["--check"], ["--json"], ["--config", "x"],

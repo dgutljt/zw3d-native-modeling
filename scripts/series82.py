@@ -8,6 +8,7 @@ import shutil
 import time
 import compact_model
 import design
+import lathe93
 import model_job
 from assembly import require, digest
 from zw3d import write_json
@@ -92,7 +93,7 @@ def main(argv):
     if not args.execute:
         dims = compact_model.disk_summary(items[-1][1]) if args.compact else ""
         doc = items[-1][1]
-        if args.final_only and doc.get("labels",{}).get("轮廓厚度")=="profileT":
+        if args.final_only and (doc.get("labels",{}).get("轮廓厚度")=="profileT" or lathe93.active(doc)):
             touched = list(dict.fromkeys(k for row in revisions_for_preview for k in row[3]))
             dims = "、".join(f"{design.cn.label(doc,k)}{doc['parameters'][k]:.12g}{design.cn.unit(doc,k)}"
                             for k in touched[:4])

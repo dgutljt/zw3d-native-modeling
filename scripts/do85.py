@@ -45,7 +45,7 @@ def create(text):
         import plate_words90
         cmd=plate_words90.create(text)
         if cmd:return cmd
-    if re.match(r"零件[^;；\n]+[;；\n]\s*(?:材料|(?:闭合)?轮廓|平面原点)",text):
+    if re.match(r"零件[^;；\n]+[;；\n]\s*(?:材料|(?:闭合)?轮廓|平面原点|回转剖面)",text):
         return ["--compact",text]
     if re.search("入口|进口",text) and "出口" in text and "壁厚" in text:
         return ["--hybrid","--say",text]
@@ -94,7 +94,8 @@ def _profile_job(root):
     from edit_plan import _read
     doc = _read(path)[0]
     labels = doc.get("labels") if isinstance(doc,dict) else None
-    return isinstance(labels,dict) and labels.get("轮廓厚度")=="profileT"
+    import lathe93
+    return isinstance(labels,dict) and (labels.get("轮廓厚度")=="profileT" or lathe93.active(doc))
 
 
 def select(job,text,opts):
@@ -151,7 +152,7 @@ def route(argv):
                 return ["--index",str(root),"--focus",focus[1]]
             return plate_words90.edit(root,text,options)
     if a.next and a.name is None and focus and _profile_job(root):
-        require(not options,"查孔槽无需执行、导出或指定新目录")
+        require(not options,"查轮廓或剖面无需执行、导出或指定新目录")
         return ["--index",str(root),"--focus",focus[1]]
     is_selected=(root/"select84.json").is_file()
     direct=(root/"direct.json").is_file()

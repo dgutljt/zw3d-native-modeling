@@ -7,18 +7,36 @@
 
 ![中望原生建模导出的三个示例。斜耳支座、偏置方圆过渡件和带端面环槽的止口盘](docs/examples.png)
 
-**[从空白画一块孔板](https://dgutljt.github.io/zw3d-native-modeling/plate.html) · [试改导向底座](https://dgutljt.github.io/zw3d-native-modeling/#18) · [下载离线三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.2/ZW3D-examples_v9.2.html)**　18 个零件，62 个状态，其中 54 个可以直接在图上改尺寸。示例三维几何来自实际导出的 STEP，编辑后可复制参数到本机生成新版。
+**[画回转件](https://dgutljt.github.io/zw3d-native-modeling/lathe.html) · [画孔板](https://dgutljt.github.io/zw3d-native-modeling/plate.html) · [试改导向底座](https://dgutljt.github.io/zw3d-native-modeling/#18) · [下载离线三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.3/ZW3D-examples_v9.3.html)**　24 个零件，82 个状态，其中 74 个可以直接在图上改尺寸。示例三维几何来自实际导出的 STEP，编辑后可复制参数到本机生成新版。
 
-> **V9.2**　[孔板画布](references/canvas92.md)支持放孔、拖动孔阵和长圆槽。点“三维预览”可以转动草案并查看理论净体积。复制中文要求交给本机客户端，就能创建[可在中望中改变量的板件](references/plate90.md)。[逐句会话](references/live84.md)中可先试改，再应用或返回任一保存版。
+> **V9.3**　画一圈[回转剖面](references/lathe93.md)就能建轴、轴套、导向轮与扩口管。可拖动剖面点、剖开看内壁，也能用“剖面边4外径改为42”同时修改一段圆柱的两端。[试改三段轴](https://dgutljt.github.io/zw3d-native-modeling/#19) · [看带弧内壁的扩口管](https://dgutljt.github.io/zw3d-native-modeling/#21)
+>
+> 用[孔板画布](references/canvas92.md)排孔和开长圆槽，创建[原生变量驱动的板件](references/plate90.md)。从旧作业进入[逐句会话](references/live84.md)，可以先试改再决定是否启动中望。
 
 ## 先试一条指令
+
+**交给本机助手做首次检查**　将解压目录告诉 Codex、WorkBuddy 或 DSH，附上这句话。
+
+> 从我指定的目录读取 SKILL.md，使用你当前可信的本地 64 位 Python 3.11+，通过该包的 scripts/client.py 运行 --welcome --require native。只做本机文件检查和离线预览，告诉我当前版本、能否定位中望和 Zig，有缺项只说下一步。不安装、不启动 CAD。
+
+自己运行时，在 PowerShell 进入含 `SKILL.md` 的目录，然后进行以下步骤。
 
 1. 从 [Releases](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) 下载带版本号的 `zw3d-native-modeling_v*.zip` 和同名 `.sha256`。可用 PowerShell 的 `Get-FileHash` 对照校验值。把 ZIP 解压到新目录，进入包含 `SKILL.md` 和 `scripts` 的那一层。使用源码时直接进入仓库根目录。
 2. 不清楚下载的版本或本机有没有 Python 时，先在 PowerShell 运行下面几行。它们显示技能包标题和常见安装位置，不启动任何候选程序。没有结果可查[宿主自带的解释器和其他路径](references/clients.md#第一次用)。
 
 ~~~powershell
 Select-String -LiteralPath .\SKILL.md -Pattern '^# '
-$pyFound = Get-Item -Path "$env:LOCALAPPDATA\Programs\Python\Python3*\python.exe","$env:LOCALAPPDATA\Python\pythoncore-3.*\python.exe","$env:ProgramFiles\Python3*\python.exe" -ErrorAction SilentlyContinue
+$paths = @(
+    "$env:LOCALAPPDATA\Programs\Python\Python3*\python.exe"
+    "$env:LOCALAPPDATA\Python\pythoncore-3.*\python.exe"
+    "$env:ProgramFiles\Python3*\python.exe"
+    "$env:USERPROFILE\.workbuddy\binaries\python\envs\default\Scripts\python.exe"
+    "$env:USERPROFILE\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe"
+    "$env:USERPROFILE\miniconda3\python.exe"
+    "$env:USERPROFILE\anaconda3\python.exe"
+    "$env:USERPROFILE\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe"
+)
+$pyFound = Get-Item -Path $paths -ErrorAction SilentlyContinue
 if ($pyFound) { $pyFound.FullName } else { '这些目录中未发现 Python' }
 ~~~
 
@@ -32,6 +50,14 @@ $entry = Join-Path $S 'scripts\client.py'
 ~~~
 
 先看当前入口、Python 和三端安装版号，再看止口盘预览的 **中心孔 Ø34、盘厚 16、8 个 Ø8 孔**。不会启动 CAD 或写入模型。想看支持哪些说法，可将 `--welcome` 换成 `-- --index`。后续示例中客户端参数放在 `--` 前，建模参数放在后面。
+
+**写文件前先换目录**　`$S` 与 `$entry` 已记录绝对路径。下面用一个独立的本机目录存放输出，避免作业文件混进安装目录，影响升级。也可换成与 APPDATA 同盘的自选短路径。
+
+~~~powershell
+$jobs = Join-Path $env:LOCALAPPDATA 'ZwJobs'
+[System.IO.Directory]::CreateDirectory($jobs) | Out-Null
+Set-Location -LiteralPath $jobs -ErrorAction Stop
+~~~
 
 ## 用画布设计，选一版接着改
 
@@ -69,7 +95,7 @@ $plate = '零件多孔板;材料Q355B;轮廓厚12(0,0)(168,0)(168,128)(0,128)闭
 
 ## 用自己的图纸试一件
 
-没有图纸也能试。可在[在线导览](https://dgutljt.github.io/zw3d-native-modeling/#6)保存示例 DXF，或用安装包自带的脚本在当前目录新建。已有 `rocker.dxf` 时跳过第一条。建议先切换到独立的可写工作目录。只生成轮廓图时，无需 CAD、编译器或第三方库。
+没有图纸也能试。可在[在线导览](https://dgutljt.github.io/zw3d-native-modeling/#6)保存示例 DXF，或用安装包自带的脚本在当前目录新建。已有 `rocker.dxf` 时跳过第一条。只生成轮廓图时，无需 CAD、编译器或第三方库。
 
 ~~~powershell
 & $Py -I -B -X utf8 "$S/scripts/make_rocker.py" .\rocker.dxf
@@ -166,12 +192,12 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 
 ## 从源码测试与打包
 
-完整源码包含自动发现的离线测试。Windows 上可用以下命令验证，不需要 CAD。可选库缺失的测试会标明跳过。CI 不调用真实中望。
+在完整源码根目录执行下列命令。完整源码包含自动发现的离线测试。Windows 上可用以下命令验证，不需要 CAD。可选库缺失的测试会标明跳过。CI 不调用真实中望。
 
 ~~~powershell
 & $Py -I -B -X utf8 .\tools\offline_ci.py
 & $Py -I -B -X utf8 .\tools\package_skill.py --audit
-& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v9.2.zip
+& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v9.3.zip
 ~~~
 
 打包只收录[清单](tools/runtime-files.txt)中的运行文件，另写 SHA-256。请勿提交工具配置、SDK、插件、私有模型或日志。详见[隐私与问题反馈](PRIVACY.md)和[发布范围](NOTICE.md)。

@@ -37,7 +37,7 @@ def _frame(clauses):
     return dict(origin=origin,normal=n,x_axis=u)
 
 
-def _outline(text):
+def _outline(text, *, split=True):
     start = re.match(POINT,text)
     require(start, "请给起点和顺序顶点，如“轮廓厚8 (0,0)(40,0)(40,20)(0,20)闭合”")
     points = [_coords(start[0])]
@@ -57,6 +57,7 @@ def _outline(text):
     if len(points)>1 and points[-1]==points[0][:2]:
         points.pop()
     require(len({tuple(p[:2]) for p in points})==len(points), "轮廓顶点重复，只能在末端回到首点一次")
+    require(split or len(points)>=3, "回转剖面请给至少三个明确顶点，圆弧经点另计")
     # A circular segment or lens has just two real edges. Split an arc
     # exactly on its own circle for the existing three-vertex native format.
     if len(points)==2 and any(len(p)==4 for p in points):
