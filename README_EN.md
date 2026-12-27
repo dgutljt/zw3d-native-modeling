@@ -1,6 +1,6 @@
 # ZW3D Native Modeling
 
-[简体中文](README.md) · [Download](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) · [Reproducible examples](examples/README.md) · [Runtime notes](references/runtime.md)
+[简体中文](README.md) · [Live 3D examples](https://dgutljt.github.io/zw3d-native-modeling/) · [Download](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) · [Reproducible examples](examples/README.md) · [Runtime notes](references/runtime.md)
 
 Build parts from dimensional requests in Chinese, edit a group of holes on a STEP file, or continue from a previous job. Codex, WorkBuddy, DeepSeek Harness (DSH) and a local terminal can use the same scripts. Native runs use a licensed, local copy of ZW3D.
 
@@ -10,7 +10,7 @@ Build parts from dimensional requests in Chinese, edit a group of holes on a STE
 
 ## Turn a DXF outline into a part
 
-Use [the included sample generator](scripts/make_rocker.py) or an existing millimetre DXF. List layers with `--dxf rocker.dxf --layers`, then pass `--dxf rocker.dxf --thickness 12 --outline-layer OUTLINE --holes-layer HOLES --sketch check.svg` after the client separator. The result is a numbered 2D preview, generated locally with the Python standard library. Change `--sketch check.svg` to `--out runA --step --execute` only after completing native setup and reviewing the execution notes below.
+Save the DXF from the [interactive rocker example](https://dgutljt.github.io/zw3d-native-modeling/#6), use [the included sample generator](scripts/make_rocker.py) or an existing millimetre DXF. List layers with `--dxf rocker.dxf --layers`, then pass `--dxf rocker.dxf --thickness 12 --outline-layer OUTLINE --holes-layer HOLES --sketch check.svg` after the client separator. The result is a numbered 2D preview, generated locally with the Python standard library. Change `--sketch check.svg` to `--out runA --step --execute` only after completing native setup and reviewing the execution notes below.
 
 This [DXF workflow](references/dxf88.md) accepts one closed planar boundary and an explicit layer for circular through-holes. It does not infer holes from annotation circles. You can move individual centres, set an oblong slot angle and [continue editing in one session](references/live84.md).
 

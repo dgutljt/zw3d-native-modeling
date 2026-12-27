@@ -1,13 +1,13 @@
 # 中望 3D 原生建模 · ZW3D Native Modeling
 
 [![Windows 离线检查](https://github.com/dgutljt/zw3d-native-modeling/actions/workflows/offline.yml/badge.svg)](https://github.com/dgutljt/zw3d-native-modeling/actions/workflows/offline.yml)
-[下载运行包](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) · [English](README_EN.md) · [实做示例](examples/README.md) · [更新记录](CHANGELOG.md) · [三端配置](references/clients.md)
+[在线旋转模型](https://dgutljt.github.io/zw3d-native-modeling/) · [下载运行包](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) · [English](README_EN.md) · [实做示例](examples/README.md) · [更新记录](CHANGELOG.md) · [三端配置](references/clients.md)
 
 **用中文给出尺寸，在本机中望 3D 建件，再接着改。** 可以从一句话、一份 STEP、一个原生单件或上轮作业开始。适用于 Codex、WorkBuddy 和 DeepSeek Harness（DSH），也可以直接从终端运行。
 
 ![中望原生建模导出的三个示例。斜耳支座、偏置方圆过渡件和带端面环槽的止口盘](docs/examples.png)
 
-**[下载可旋转的三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v8.8/ZW3D-examples_v8.8.html)**　保存到本地后用浏览器打开。对比六个零件的十七个状态，旋转、缩放，复制对应的建模指令。无需联网或安装 CAD。几何来自实际导出的 STEP。也可按[示例](examples/README.md)从头复现。
+**[直接试用三角摇臂](https://dgutljt.github.io/zw3d-native-modeling/#6) · [下载离线三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v8.8/ZW3D-examples_v8.8.html)**　保存到本地后用浏览器打开。对比六个零件的十七个状态，旋转、缩放，复制对应的建模指令。无需联网或安装 CAD。几何来自实际导出的 STEP。也可按[示例](examples/README.md)从头复现。
 
 > **V8.8** · 直接用 [DXF 外形和通孔层](references/dxf88.md)建厚板，也能用[直线和圆弧](references/profile87.md)描述斜面弯臂。先画一张标有孔号的轮廓图，再说“孔4移到(29,20)，通孔4直径改为32”。连续修改可以保留同一次后台会话。
 
@@ -29,15 +29,12 @@ $entry = Join-Path $S 'scripts\client.py'
 
 ## 用自己的图纸试一件
 
-没有图纸也能试。安装包自带的生成脚本会在当前目录新建一个三角摇臂的 DXF。建议先切换到独立的可写工作目录。只生成轮廓图时，无需 CAD、编译器或第三方库。
+没有图纸也能试。可在[在线导览](https://dgutljt.github.io/zw3d-native-modeling/#6)保存示例 DXF，或用安装包自带的脚本在当前目录新建。已有 `rocker.dxf` 时跳过第一条。建议先切换到独立的可写工作目录。只生成轮廓图时，无需 CAD、编译器或第三方库。
 
 ~~~powershell
-& $Py -I -B -X utf8 "$S/scripts/make_rocker.py" .
-ocker.dxf
-& $Py -I -B -X utf8 $entry -- --dxf .
-ocker.dxf --layers
-$rocker = @('--dxf','.
-ocker.dxf','--thickness','12','--outline-layer','OUTLINE','--holes-layer','HOLES','--title','三角摇臂','--material','Q355B')
+& $Py -I -B -X utf8 "$S/scripts/make_rocker.py" .\rocker.dxf
+& $Py -I -B -X utf8 $entry -- --dxf .\rocker.dxf --layers
+$rocker = @('--dxf','.\rocker.dxf','--thickness','12','--outline-layer','OUTLINE','--holes-layer','HOLES','--title','三角摇臂','--material','Q355B')
 & $Py -I -B -X utf8 $entry -- @rocker --sketch .\摇臂.svg
 ~~~
 
