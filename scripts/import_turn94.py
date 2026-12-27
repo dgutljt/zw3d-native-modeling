@@ -46,7 +46,7 @@ def design(record):
     return result
 
 
-def _extract(data,folder):
+def _extract(data,folder,entry="turn"):
     # Worker only. No label, colour, filename or material is used as a dimension.
     if folder:
         from runtime_check import ocp_directory
@@ -63,13 +63,22 @@ def _extract(data,folder):
     builder.MakeCompound(whole)
     for _,shape in parts:
         builder.Add(whole,shape)
-    return step_axis94.extract(whole)
+    try:
+        return step_axis94.extract(whole)
+    except ValueError as problem:
+        if entry!="auto" or "个实体" in str(problem):
+            raise
+        import step_profile95
+        try:
+            return step_profile95.extract(whole)
+        except ValueError as plate:
+            raise ValueError(f"回转件未匹配（{str(problem)[:70]}），等截面板未匹配（{str(plate)[:70]}）。请保留原件，或用普通导入") from plate
 
 
 def _worker():
     sys.path.insert(0,str(Path(__file__).resolve().parent))
     try:
-        record=_extract(sys.stdin.buffer.read(),sys.argv[1] if len(sys.argv)>1 else None)
+        record=_extract(sys.stdin.buffer.read(),sys.argv[2] if len(sys.argv)>2 else None,sys.argv[1])
         value={"part":record}
     except ImportError:
         value={"problem":"需与所选解释器匹配的 OCP，可指定 --ocp-python 和 --ocp-dir。原件未动"}
@@ -87,10 +96,10 @@ def _worker():
     print("\nTURN94="+json.dumps(value,allow_nan=False,ensure_ascii=True,separators=(",",":")),flush=True)
 
 
-def convert(path,ocp_dir=None,python=None):
+def convert(path,ocp_dir=None,python=None,*,entry="turn"):
     """Isolate native loader output and allow all three clients to share one OCP."""
     path=Path(path)
-    cmd=[str(python or sys.executable),"-I","-B","-X","utf8",str(Path(__file__).resolve())]
+    cmd=[str(python or sys.executable),"-I","-B","-X","utf8",str(Path(__file__).resolve()),entry]
     if ocp_dir:
         cmd.append(str(ocp_dir))
     data=path.read_bytes()
@@ -110,8 +119,15 @@ def convert(path,ocp_dir=None,python=None):
     if data!=path.read_bytes():
         raise ValueError("读取时 STEP 已变化，请重新预览")
     part=reply["part"]
-    phrase=design(part)
-    notice="沿原轴"+_triple(part["axis"])+"，Z0 在"+_triple(part["origin"])
+    if entry=="auto" and "outer" in part:
+        from import_profile95 import design as plate
+        phrase=plate(part)
+        notice="等截面板，法向"+_triple(part["normal"])
+        if part.get("candidates",1)>1:
+            notice+=f"，{part['candidates']} 个可行方向，取最薄"
+    else:
+        phrase=design(part)
+        notice="沿原轴"+_triple(part["axis"])+"，Z0 在"+_triple(part["origin"])
     if part["loose_edges"] or part["loose_vertices"]:
         notice+=f"，另有散边{part['loose_edges']}、散点{part['loose_vertices']}未建"
     return phrase,notice

@@ -86,3 +86,5 @@ python -B "$S/scripts/zw3d.py" pair .\pair.json --out .\plan01
 - [回转剖面](lathe93.md)　轴套、台阶轴、弧槽轮，按边或按点改型。[画布](../assets/lathe.html)
 
 - [STEP 转回转剖面](turn94.md)　--turn-step 原位提取单件，--turn-file 直接接一行文字。
+
+- [从单件 STEP 新建](from_step95.md)　--from-step 自动选择等截面板或完整回转件，--design-file 接收图上保存的设计。

@@ -12,7 +12,9 @@ SIZE = r"(\d{1,5}(?:\.\d{1,3})?)(?:毫米|[Mm]{2})?"
 POINT = rf"\({NUM},{NUM}\)"
 _DIAM = r"(?:[DdØφΦ⌀]|直径)"
 _CB = rf"(?:平底)?沉孔{_DIAM}{SIZE}深度?{SIZE}"
-TRIPLE = rf"\({NUM},{NUM},{NUM}\)"
+# Tilted workplanes need extra digits to keep their axes perpendicular.
+_FRAME = r"[+-]?(?:\d{1,5}(?:\.\d{1,12})?|\.\d{1,12})"
+TRIPLE = rf"\({_FRAME},{_FRAME},{_FRAME}\)"
 DIR = rf"(?:{TRIPLE}|[+-]?[XYZxyz])"
 EDGE = re.compile(rf"(?:(?:直线)?(?:至|到)?({POINT})|(?:圆弧|弧)(?:经|过)({POINT})"
                   rf"(?:(?:至|到)({POINT})|闭合)|(闭合))")

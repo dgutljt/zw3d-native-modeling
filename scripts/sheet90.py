@@ -118,6 +118,12 @@ def render(spec, doc):
     from sheet91_points import STYLE, SCRIPT
     from sheet91_ghost import GHOST
     svg, info = describe(spec,doc)
+    if not info.get("native"):
+        from profile_seed95 import seed, NOTE
+        value=seed(spec,doc)
+        if value:
+            info["seed95"]=value
+            info["notice95"]=NOTE
     data = json.dumps(info,ensure_ascii=False,separators=(",",":"),allow_nan=False)
     data = data.replace("<",r"\u003c").replace(">",r"\u003e").replace("&",r"\u0026")
     page=PAGE.replace("__POINT_STYLE__",STYLE).replace("__POINT_SCRIPT__",SCRIPT)

@@ -93,6 +93,7 @@ def revise(doc,words,previous=(),*,history=False):
     before=resolve(doc)
     if isinstance(words,str) and "点" in words and doc["labels"].get("轮廓厚度")=="profileT":
         from point90 import bind
+        words=words.replace("外轮廓顶点","轮廓顶点").replace("外轮廓经点","轮廓经点")
         doc=bind(doc,words)
     outer,paired = set(),{}
     if words and lathe93.active(doc):
@@ -140,6 +141,8 @@ def summarize(doc,spec,round_no,focus=None):
         if text is not None:
             return text
     if doc["labels"].get("轮廓厚度")=="profileT":
+        if focus and focus.startswith(("外轮廓顶点","外轮廓经点")):
+            focus=focus[1:]
         if focus and ("顶点" in focus or "经点" in focus):
             from point90 import summary
             return summary(doc,spec,focus)

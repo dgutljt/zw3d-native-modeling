@@ -161,7 +161,7 @@ def main(argv, host=None):
         import brief85
     raw=argv[i+1:]
     notice=None
-    if any(a.partition("=")[0] in ("--turn-step","--turn-text","--turn-file","--ocp-python") for a in raw):
+    if any(a.partition("=")[0] in ("--from-step","--design-file","--save-design","--turn-step","--turn-text","--turn-file","--ocp-python") for a in raw):
         import turn_cli94
         try:
             raw,notice,_=turn_cli94.prepare(raw,live=True)

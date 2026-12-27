@@ -66,6 +66,8 @@ small,p,.sub{color:var(--sub);font-size:13px}
 #picks:has(p){display:block}
 #clearOne{font-size:13px;padding:4px 8px}
 .request{border-radius:13px;margin-top:15px;background:white;border:1px solid var(--line);padding:18px 23px}
+#saveBox95{margin:10px 0}#note95{font-size:12px;line-height:1.5;margin-inline-start:8px}
+#save95{font-size:13px;color:var(--teal)}
 #copy{background:var(--teal);border-color:var(--teal);color:white;font-weight:600}
 #copy:enabled:hover{background:#00524f}
 #cmd{background:#f4f7fa;border:1px solid var(--line);resize:vertical;padding:10px 13px;border-radius:8px;margin:12px 0 6px;width:100%;display:block;min-height:54px;font-size:15px}
@@ -97,6 +99,8 @@ __POINT_STYLE__
 <div class="fit"><h2>改型请求<span id="count"></span></h2><div class="row"><button id="clear">全部还原</button><button id="copy">复制改动</button></div></div>
 <textarea id="cmd" readonly rows="2" aria-label="改型请求文本" placeholder="点击轮廓内的孔、槽或腔，输入目标尺寸。"></textarea>
 <p id="warn" role="status"></p>
+<div id="saveBox95" hidden><button id="save95" type="button" disabled>保存设计 .txt</button>
+<span id="note95"></span></div>
 <p id="tip">将这段话用于相同版本的下一轮改型。虚线仅辅助定位，请在建模入口预览并核对尺寸、相交和余量。</p></div>
 <footer>本页只含轮廓数据，不连接中望。坐标取自局部平面。关闭页面将清空输入。</footer>
 </main>
@@ -222,6 +226,11 @@ function collect(){
   const cmd=words.join("，");
   if(cmd.length>500||words.length>16)warn="改动过多，请分两轮提交。";
   warn=feedback(curr,words.length,warn);
+  if(model.seed95){
+    el("save95").disabled=!!warn;
+    el("save95").textContent=cmd&&!warn?"另存含改动的设计 .txt":"保存当前设计 .txt";
+    el("note95").textContent=model.notice95+" 新建前请用 --design-file 预览。";
+  }
   el("cmd").value=warn?"":cmd;el("copy").disabled=!!warn||!cmd;el("warn").textContent=warn;
   el("clearOne").disabled=!cards[selected].fields.some(isDirty);el("clear").disabled=!values.size;
   el("count").textContent=warn?"请检查输入":words.length?words.length+" 项修改":"暂无修改";
@@ -246,6 +255,19 @@ for(const g of symbols){
 el("search").oninput=()=>{populate();const b=picks.querySelector("button");choose(b?+b.dataset.index:selected,false)};
 el("clearOne").onclick=()=>{for(const f of cards[selected].fields)values.delete(f.key);choose(selected,false)};
 el("clear").onclick=()=>{values.clear();choose(selected,false)};
+if(model.seed95){
+  el("saveBox95").hidden=false;
+  el("save95").onclick=()=>{
+    if(el("save95").disabled||el("warn").textContent)return;
+    const change=el("cmd").value;
+    const payload=model.seed95+(change?"\n改型 "+change:"")+"\n";
+    const blob=new Blob([payload],{type:"text/plain;charset=utf-8"});
+    const a=document.createElement("a");
+    const local=URL.createObjectURL(blob);
+    a.download="ZW3D-profile.txt";a.href=local;document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(local),8000);
+  };
+}
 el("copy").onclick=async()=>{
   const cmd=el("cmd");cmd.select();
   try{await navigator.clipboard.writeText(cmd.value);el("count").textContent="已复制"}

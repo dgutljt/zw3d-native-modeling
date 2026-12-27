@@ -196,6 +196,11 @@ class ReleaseTests(unittest.TestCase):
         (cwd/"inclined.txt").write_text("零件偏置轴套;回转剖面原点(20,-30,8)轴向(3,0,4)(-5,4)(-5,9)(15,9)(15,4)闭合",encoding="utf8")
         run("workbuddy","--","--turn-file","inclined.txt","--then","剖面边2外径加4","--sketch","inclined.html")
         self.assertIn('[0.6,0.0,0.8]',(cwd/"inclined.html").read_text("utf-8"))
+        (cwd/"part.txt").write_text("零件轮廓板;轮廓厚8(0,0)(60,0)(60,20)(0,20)闭合;通孔(10,10)D6;长圆槽(40,10)长20宽6沿U贯通\n改型 孔1直径改为8",encoding="utf8")
+        run("dsh","--","--design-file","part.txt","--then","槽1宽加2","--sketch","part.html")
+        self.assertIn('"seed95":',(cwd/"part.html").read_text("utf-8"))
+        for module in ("step_profile95","import_profile95","design_text95","profile_seed95","slot95"):
+            self.assertTrue((root/"scripts"/(module+".py")).is_file())
         for module in ("import_turn94","step_axis94","turn_cli94"):
             self.assertTrue((root/"scripts"/(module+".py")).is_file())
         run("dsh","--","--dxf","panel.dxf","--thickness","14","--outline-layer","OUTLINE",

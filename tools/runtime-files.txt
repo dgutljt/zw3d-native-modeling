@@ -124,6 +124,7 @@ references/exchange.md
 references/feature_fields.md
 references/features.md
 references/fit.md
+references/from_step95.md
 references/gear.md
 references/grid89.md
 references/handoff83.md
@@ -192,6 +193,7 @@ scripts/counterbore90.py
 scripts/d3d.py
 scripts/design.py
 scripts/design_cn.py
+scripts/design_text95.py
 scripts/differential.py
 scripts/direct_edit.py
 scripts/do85.py
@@ -228,6 +230,7 @@ scripts/housing.py
 scripts/hull89.py
 scripts/hybrid.py
 scripts/import_assembly.py
+scripts/import_profile95.py
 scripts/import_turn94.py
 scripts/inclined86.py
 scripts/interface_pick.py
@@ -272,6 +275,7 @@ scripts/profile87.py
 scripts/profile87_outline.py
 scripts/profile_edges.py
 scripts/profile_edit88.py
+scripts/profile_seed95.py
 scripts/quick.py
 scripts/quick_batch.py
 scripts/quick_build.py
@@ -310,6 +314,7 @@ scripts/sheet91_points.py
 scripts/shift91.py
 scripts/sketch88.py
 scripts/sketch_cli88.py
+scripts/slot95.py
 scripts/spatial.py
 scripts/spline.py
 scripts/splitcase.py
@@ -321,6 +326,7 @@ scripts/step_extract.py
 scripts/step_frames.py
 scripts/step_prepare.py
 scripts/step_probe.py
+scripts/step_profile95.py
 scripts/step_section.py
 scripts/step_study.py
 scripts/step_view.py
