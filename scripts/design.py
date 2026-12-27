@@ -52,6 +52,9 @@ def resolve(doc):
     direct=doc.get("direct",{})
     require(isinstance(direct,dict) and direct.keys()<=doc["parameters"].keys() and
             all(isinstance(v,str) and v for v in direct.values()),"直接改型须给明确的驱动名")
+    if labels.get("轮廓厚度")=="profileT" and any(isinstance(k,str) and k.endswith("Dia") for k in doc["parameters"]):
+        from pocket_circle97 import resized
+        doc=resized(doc)
     payload={k:doc[k] for k in ("parameters","formulas","checks") if k in doc}
     payload["models"]={"part":{"mode":"features","input":dict(model=doc["model"],rings=doc.get("rings",[]))}}
     item=linkage.plan(payload)["updated"]["inputs"]["part"]
@@ -91,6 +94,9 @@ def resolve(doc):
 def revise(doc,words,previous=(),*,history=False):
     """With history=True include source values, even for newly bound points."""
     before=resolve(doc)
+    if isinstance(words,str) and "腔" in words and "直径" in words and doc["labels"].get("轮廓厚度")=="profileT":
+        from pocket_circle97 import prepare
+        doc=prepare(doc,words)
     if isinstance(words,str) and "点" in words and doc["labels"].get("轮廓厚度")=="profileT":
         from point90 import bind
         words=words.replace("外轮廓顶点","轮廓顶点").replace("外轮廓经点","轮廓经点")
@@ -114,6 +120,9 @@ def revise(doc,words,previous=(),*,history=False):
         linked.update(moved)
     changes={k:v for k,v in changes.items() if v!=doc["parameters"][k]}
     new=dict(doc,parameters={**doc["parameters"],**changes,**linked})
+    if doc["labels"].get("轮廓厚度")=="profileT" and any(k.endswith("Dia") for k in changes):
+        from pocket_circle97 import resized
+        new=resized(new,words)
     after=resolve(new)
     if paired:
         from meridian93 import confirm

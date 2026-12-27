@@ -444,11 +444,16 @@ def main(argv=None):
     if a.then:
         import flow86
         flow86.validate_then(a.then)
-    src = a.source.absolute()
-    require(src.suffix.lower()==".dxf" and not src.drive.startswith("\\\\") and ":" not in str(src)[len(src.drive):]
-            and src.resolve()==src and src.is_file(), "请指定本地普通 .dxf 文件")
-    with src.open("rb") as stream:
-        raw = stream.read(LIMIT+1)
+    if str(a.source) in (":demo-6:",":demo-9:"):
+        import example97
+        src = a.source
+        raw = example97.drawing(str(src))
+    else:
+        src = a.source.absolute()
+        require(src.suffix.lower()==".dxf" and not src.drive.startswith("\\\\") and ":" not in str(src)[len(src.drive):]
+                and src.resolve()==src and src.is_file(), "请指定本地普通 .dxf 文件")
+        with src.open("rb") as stream:
+            raw = stream.read(LIMIT+1)
     if a.layers:
         print(layer_summary(raw,a.encoding,a.brief))
         return 0

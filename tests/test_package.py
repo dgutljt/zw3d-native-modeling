@@ -206,6 +206,11 @@ class ReleaseTests(unittest.TestCase):
         run("workbuddy","--","--do","零件法兰;回转剖面(0,5)(0,32)(10,32)(10,5)闭合;端面孔Z0到10(18,0)D4;端面孔Z0到10(0,18)D4;端面孔Z0到10(-18,0)D4;端面孔Z0到10(0,-18)D4","--then","PCD改为40，端面孔直径改为6","--sketch","ring.html")
         self.assertIn('id="holes96">[1,3,',(cwd/"ring.html").read_text("utf-8"))
         self.assertTrue((root/"scripts/step_flange96.py").is_file())
+        self.assertIn("沉孔直径14",run("codex","--","--brief","--example","10.2","--then","孔1沉孔直径改为14","--final-only"))
+        run("dsh","--","--example","9.3","--sketch","example.html")
+        self.assertTrue((cwd/"example.html").is_file())
+        for module in ("step_recess97","import_recess97","pocket_circle97"):
+            self.assertTrue((root/"scripts"/(module+".py")).is_file())
         run("dsh","--","--dxf","panel.dxf","--thickness","14","--outline-layer","OUTLINE",
             "--holes-layer","HOLES","--window-layer","WINDOWS","--pocket-layer","POCKETS",
             "--pocket-depth","4","--then","窗1右移2，腔2左移2","--sketch","drag.html")

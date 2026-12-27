@@ -60,8 +60,7 @@ class SeedTests(TestCase):
 
     def test_do_not_flatten_constraints_or_reinterpret_other_cuts(self):
         base = "零件底板;轮廓厚10(0,0)(90,0)(90,70)(0,70)闭合;"
-        for tail in ("凹腔深4(10,10)(50,10)(50,30)(10,30)闭合",
-                     "通孔(16,16)D6沉孔D12深3","长圆槽(40,40)长30宽8沿V深4",
+        for tail in ("通孔组(16,16)(50,16)D6沉孔D12深3","长圆槽(40,40)长30宽8沿V深4",
                      "通孔组(10,10)(40,10)D6","孔阵列(15,15)3列2行列距20行距25D5"):
             with self.subTest(case=tail):
                 self.assertIsNone(seed(*pair(base+tail)))

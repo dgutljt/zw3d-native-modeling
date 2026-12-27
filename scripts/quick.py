@@ -194,17 +194,18 @@ def run_native(items, args, run):
 
 
 GUIDE = """接 client.py --，默认预览
+--examples / --example 10.2
 新建 --do "原生参数板80×60×8，通孔(0,0)D10" --sketch 图.html
 重建 --from-step 件.stp --sketch 图.html
 接图 --design-file 设计.txt
-追加 --on 件.stp --do "顶面 局部(18,0) D5通孔" --name 定位孔
-续改 --next 上轮 --do "定位孔孔径改为5.5" --then "定位孔孔径改为6"
+追加 --on 件.stp --do "顶面 局部(8,0) D5通孔" --name 甲孔
+续改 --next 上轮 --do "甲孔孔径改为6" --then "甲孔孔径加1"
 混合 --hybrid -h
 读图 --dxf 板.dxf --layers
 原位 --import 整机.stp
 试装 --fit 整机.stp
 看图 --view 新 --before 旧 --out 图.html
-查参 --index 上轮，追加 --append -h"""
+查参 --index 上轮 / --append -h"""
 
 
 def main(argv=None):
@@ -212,6 +213,13 @@ def main(argv=None):
     if argv and argv[0]=="--brief":
         import brief85
         return brief85.once(argv[1:])
+    if argv and argv[0]=="--example":
+        import example97
+        argv=example97.expand(argv)
+    if list(argv)==["--examples"]:
+        import example97
+        print(example97.listing())
+        return 0
     if argv and argv[0]!="--live" and any(
             a.partition("=")[0] in ("--from-step","--design-file","--save-design","--turn-step","--turn-text","--turn-file","--ocp-python") for a in argv):
         import turn_cli94

@@ -92,8 +92,13 @@ def _extract(data,folder,entry="turn"):
         try:
             return step_profile95.extract(whole)
         except ValueError as plate:
-            raise ValueError(f"无法确认回转件（{str(problem)[:45]}）、端面孔（{hole_issue[:45]}）"
-                             f"或等截面板（{str(plate)[:50]}）。请保留原件，或用普通导入") from plate
+            import step_recess97
+            try:
+                return step_recess97.extract(whole)
+            except ValueError as recess:
+                raise ValueError(f"无法确认回转件（{str(problem)[:30]}）、端面孔（{hole_issue[:30]}）、"
+                                 f"等截面板（{str(plate)[:36]}）或平底孔腔（{str(recess)[:50]}）。"
+                                 "请保留原件，或用普通导入") from recess
 
 
 def _worker():
@@ -141,9 +146,14 @@ def convert(path,ocp_dir=None,python=None,*,entry="turn"):
         raise ValueError("读取时 STEP 已变化，请重新预览")
     part=reply["part"]
     if entry=="auto" and "outer" in part:
-        from import_profile95 import design as plate
-        phrase=plate(part)
-        notice="等截面板，法向"+_triple(part["normal"])
+        if "pockets" in part or "blind_holes" in part:
+            from import_recess97 import design as stepped
+            phrase=stepped(part,"台阶板")
+            notice="单侧平底孔腔，法向"+_triple(part["normal"])
+        else:
+            from import_profile95 import design as plate
+            phrase=plate(part)
+            notice="等截面板，法向"+_triple(part["normal"])
         if part.get("candidates",1)>1:
             notice+=f"，{part['candidates']} 个可行方向，取最薄"
     else:

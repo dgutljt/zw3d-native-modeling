@@ -30,6 +30,7 @@ assets/drive83_ring.inc
 assets/drive83_section.inc
 assets/edit.inc
 assets/edit.json
+assets/examples97.json
 assets/exchange.inc
 assets/explode.inc
 assets/explode.json
@@ -120,6 +121,7 @@ references/drawing_wheel.md
 references/drive.md
 references/drive83.md
 references/dxf88.md
+references/examples97.md
 references/exchange.md
 references/feature_fields.md
 references/features.md
@@ -151,6 +153,7 @@ references/points91.md
 references/profile87.md
 references/quick.md
 references/recess90.md
+references/recess97.md
 references/reducer.md
 references/rename.md
 references/resume84.md
@@ -209,6 +212,7 @@ scripts/dwg_host.py
 scripts/dxf88.py
 scripts/edit.py
 scripts/edit_plan.py
+scripts/example97.py
 scripts/exchange.py
 scripts/explode.py
 scripts/feature_fields.py
@@ -236,6 +240,7 @@ scripts/hull89.py
 scripts/hybrid.py
 scripts/import_assembly.py
 scripts/import_profile95.py
+scripts/import_recess97.py
 scripts/import_turn94.py
 scripts/inclined86.py
 scripts/interface_pick.py
@@ -275,6 +280,7 @@ scripts/plain_cn.py
 scripts/plate90.py
 scripts/plate_cn.py
 scripts/plate_words90.py
+scripts/pocket_circle97.py
 scripts/point90.py
 scripts/profile87.py
 scripts/profile87_outline.py
@@ -333,6 +339,7 @@ scripts/step_frames.py
 scripts/step_prepare.py
 scripts/step_probe.py
 scripts/step_profile95.py
+scripts/step_recess97.py
 scripts/step_section.py
 scripts/step_study.py
 scripts/step_view.py

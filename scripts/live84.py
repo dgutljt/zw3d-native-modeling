@@ -160,6 +160,15 @@ def main(argv, host=None):
     if opts.brief:
         import brief85
     raw=argv[i+1:]
+    if raw and raw[0]=="--example":
+        import example97
+        try:
+            raw=example97.expand(raw,live=True)
+        except (ValueError,OSError,RuntimeError) as exc:
+            if not opts.brief:raise
+            brief85.send("R1 ERR "+str(exc)[:220])
+            brief85.send("CLOSED failure")
+            return 1
     notice=None
     if any(a.partition("=")[0] in ("--from-step","--design-file","--save-design","--turn-step","--turn-text","--turn-file","--ocp-python") for a in raw):
         import turn_cli94

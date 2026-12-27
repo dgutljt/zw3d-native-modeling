@@ -113,4 +113,5 @@ class SlotTests(TestCase):
         changed["model"]["operations"][1]["points"][0][0] = -8.
         self.assertIsNone(seed(spec,changed))
         self.assertIsNone(seed(*pair(BASE+slot+"深3")))
-        self.assertIsNone(seed(*pair(BASE+slot+"贯通;凹腔深2(26,0)(45,0)(45,12)(26,12)闭合")))
+        mix = BASE+slot+"贯通;凹腔深2(26,0)(45,0)(45,12)(26,12)闭合"
+        self.assertEqual(seed(*pair(mix)),mix)

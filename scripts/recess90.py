@@ -29,6 +29,9 @@ def add_inner(part, frame, points, number=None, depth=None):
         require(type(depth) in (int,float) and math.isfinite(depth) and 0<depth<part.params["profileT"],
                 name+"深度须大于0且小于板厚，贯通请用开窗")
         part.bind(key,name+"深度",depth)
+        if len(points)==4 and all(len(row)==4 for row in points):
+            from pocket_circle97 import attach
+            attach(part.doc,index,points)
         part.labels.update({name+"深":key,"凹"+name+"深度":key,"凹"+name+"深":key})
         for alias in ("腔深","凹腔深","腔深度","凹腔深度"):
             if index==1:
@@ -62,4 +65,10 @@ def describe(op, number, fmt):
         name,extent = "窗","贯通"
     else:
         name,extent = "腔","深"+fmt(op["length"]-1)
+        if arcs==len(points)==4:
+            from pocket_circle97 import circle
+            matched = circle(points)
+            if matched:
+                z,d = matched
+                return f"腔{number} 圆心({fmt(z.real)},{fmt(z.imag)}) 直径{fmt(d)} {extent}"
     return f"{name}{number} 起点({fmt(x)},{fmt(y)}) {len(points)}边含{arcs}弧 {extent}"

@@ -90,3 +90,6 @@ python -B "$S/scripts/zw3d.py" pair .\pair.json --out .\plan01
 - [从单件 STEP 新建](from_step95.md)　--from-step 自动选择等截面板或完整回转件，--design-file 接收图上保存的设计。
 
 - [法兰与轮毂](flange96.md)　同层端面孔、孔号、整圈分布圆与倾斜回转轴。
+
+- [本地示例](examples97.md)　--examples 查目录，--example 10.2 取指定版本。
+- [沉孔与平底盲腔](recess97.md)　单侧异深孔腔和圆腔改径。
