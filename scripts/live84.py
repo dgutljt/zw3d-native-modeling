@@ -4,20 +4,65 @@ from io import StringIO
 import os
 from pathlib import Path
 import queue
+import re
 import sys
 import threading
 
 from assembly import require
 
-START = ("--do", "--on", "--append", "--parametric", "--path", "--select", "--locate", "--next")
+START = ("--do", "--on", "--append", "--parametric", "--path", "--select", "--locate", "--next", "--dxf")
+
+
+def merged(argv):
+    return any(a.partition("=")[0] == "--then" for a in argv)
+
+
+def dxf_options(argv, *, session=False):
+    """Sessions only admit a single-part DXF extrusion, never a drawing export."""
+    allowed = {"--thickness", "--outline-layer", "--holes-layer", "--mm", "--title", "--step", "--encoding", "--material"}
+    if session:
+        allowed.update(("--out", "--execute"))
+    flags = [v.partition("=")[0] for v in argv[1:] if v.startswith("-")]
+    return set(flags) <= allowed and len(flags) == len(set(flags))
 
 
 def first(argv):
-    require(argv and argv[0] in START, "首条可用 --do、--on、--append、--parametric、--path、--select、--locate 或 --next")
-    blocked = ("--out", "--execute", "--compile", "--then", "--save", "--live", "--brief", "--help", "-h")
+    require(argv and argv[0] in START, "首条可用 --do、--on、--append、--parametric、--path、--select、--locate、--next 或 --dxf")
+    blocked = ("--out", "--execute", "--sketch", "--compile", "--save", "--live", "--brief", "--help", "-h", "--")
     require(all(a.partition("=")[0] not in blocked and "\n" not in a and "\r" not in a
                 for a in argv), "输出与执行开关放在分隔符 -- 前，每次只提交一轮")
+    if argv[0]=="--dxf":
+        require(dxf_options(argv),"逐句 --dxf 仅建单件。图层查询和草图导出请单独运行")
+    flags = [a.partition("=")[0] for a in argv if a.startswith("--")]
+    if "--then" in flags or "--final-only" in flags:
+        # Keep quick.main on the validated flow86 final-only path, including for
+        # --then=... spellings. Never enter a second serial session here.
+        allowed = {"--do","--next","--then","--name","--then-name","--step","--final-only"}
+        require(set(flags) <= allowed and "--then" in flags
+                and flags.count("--final-only")==1 and "--final-only" in argv
+                and flags.count("--do")==1 and flags.count("--next")==int(argv[0]=="--next")
+                and (argv[0]=="--do" or (argv[0]=="--next" and "--do" in argv[2:])),
+                "逐句首轮仅可用 --do 或 --next 目录 --do 配合 --then 和 --final-only。逐轮批次请单独运行")
     return list(argv)
+
+
+def _preflight(args, brief):
+    """Validate an opening before a host or output folder exists."""
+    from contextlib import redirect_stdout, redirect_stderr
+    import quick
+    log=StringIO()
+    try:
+        with redirect_stdout(log),redirect_stderr(log):
+            rc=quick.main(args)
+        require(rc in (None,0),"首轮合并预检没有通过")
+        return True
+    except (ValueError,RuntimeError,SystemExit,OSError,KeyError,TypeError,AttributeError) as exc:
+        if not brief:
+            raise
+        import brief85
+        brief85.send(brief85.receipt(log.getvalue(),1,error=str(exc) or type(exc).__name__))
+        brief85.send("CLOSED failure")
+        return False
 
 
 def dispatch(args):
@@ -82,7 +127,10 @@ def main(argv, host=None):
     require(host in (None,"auto",opts.host) or not opts.host,"宿主参数不一致")
     choice=opts.host or (host if host and host!="auto" else "codex")
     step="--step" in args
-    unified=args[0] in ("--on","--do","--append") or any(a.partition("=")[0]=="--do" for a in args)
+    unified=args[0] in ("--on","--do","--append","--dxf") or any(a.partition("=")[0]=="--do" for a in args)
+    combined=merged(args)
+    if (combined or args[0]=="--dxf") and not _preflight(args,opts.brief):
+        return 1
     import session
     opts.out.mkdir(parents=True)
     inbox=queue.Queue(1)
@@ -109,10 +157,14 @@ def main(argv, host=None):
                     reason="eof" if phrase is None else "close"
                     break
                 phrase=phrase.strip()
-                if phrase in ("查看上轮","查结构","看结构","索引",":i",":index"):
+                focus = re.fullmatch(r"(?:查|查看|:i\s+)((?:通)?(?:孔组?|槽)[1-9]?[0-9]?)",phrase)
+                if focus or phrase in ("查看上轮","查结构","看结构","索引",":i",":index"):
                     # Keep the editing cursor and STEP preference on the most recent part.
                     try:
-                        session.invoke(controller,choice,{"argv":["--index",str(last)]},response)
+                        query = ["--index",str(last)]
+                        if focus:
+                            query += ["--focus",focus[1]]
+                        session.invoke(controller,choice,{"argv":query},response)
                         message=response.getvalue().strip()
                         if opts.brief:
                             brief85.send(f"R{number} INFO "+brief85.line(message))
@@ -138,7 +190,8 @@ def main(argv, host=None):
                 args=continuation(last,phrase,step,unified=unified)
             request={"argv":[*dispatch(args),"--out",str(dest),"--execute"]}
             try:
-                ask=session.invoke(controller,choice,request,response,allow_choice=True)
+                opening = {"live_start":True} if number==1 and combined else {}
+                ask=session.invoke(controller,choice,request,response,allow_choice=True,**opening)
             except (ValueError,SystemExit) as e:
                 # An input error before any native work can be corrected in place.
                 # A failed/unfinished task or any written output always ends the controller.

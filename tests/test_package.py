@@ -138,6 +138,23 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("--before",run("dsh","--","--view","-h"))
         self.assertTrue((root / "scripts/review87.py").is_file())
         self.assertFalse(list(cwd.iterdir()))
+        gen = [sys.executable, "-I", "-B", "-S", "-X", "utf8",
+               str(root / "scripts/make_rocker.py"), "rocker.dxf"]
+        fixture = subprocess.run(gen,cwd=cwd,env=env,capture_output=True,timeout=15)
+        self.assertEqual(fixture.returncode,0,fixture.stderr)
+        self.assertIn("OUTLINE",run("codex","--","--dxf","rocker.dxf","--layers"))
+        sample = ("--","--dxf","rocker.dxf","--thickness","12","--outline-layer","OUTLINE",
+                  "--holes-layer","HOLES","--material","Q355B","--title","三角摇臂")
+        run("workbuddy",*sample,"--sketch","base.svg")
+        svg = (cwd/"base.svg").read_bytes()
+        self.assertEqual(svg.count(b"<circle "),4)
+        self.assertNotIn(b"href=",svg)
+        edit = run("dsh",*sample,"--then","厚度改为16，通孔1直径改为24",
+                   "--then","孔4移到(29,20)，通孔4直径改为32",
+                   "--final-only","--sketch","revised.svg")
+        self.assertIn("孔4 Ø32(29,20)",edit)
+        self.assertNotEqual(svg,(cwd/"revised.svg").read_bytes())
+        self.assertEqual({p.name for p in cwd.iterdir()},{"rocker.dxf","base.svg","revised.svg"})
         self.assertEqual(sorted(f.relative_to(self.work).as_posix() for f in root.rglob("*") if f.is_file()),
                          names)
         self.assertEqual(pkg.build(root), data)

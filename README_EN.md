@@ -6,7 +6,13 @@ Build parts from dimensional requests in Chinese, edit a group of holes on a STE
 
 ![Actual STEP geometry of a bracket, a lofted transition and a pilot flange](docs/examples.png)
 
-[Download the interactive examples](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v8.7/ZW3D-examples_v8.7.html). Open the file locally to orbit five STEP-derived parts, switch between fourteen design states and copy their preview commands. No installation or network connection is needed to explore the examples.
+[Download the interactive examples](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v8.8/ZW3D-examples_v8.8.html). Open the file locally to orbit six STEP-derived parts, switch between seventeen design states and copy their preview commands. No installation or network connection is needed to explore the examples.
+
+## Turn a DXF outline into a part
+
+Use [the included sample generator](scripts/make_rocker.py) or an existing millimetre DXF. List layers with `--dxf rocker.dxf --layers`, then pass `--dxf rocker.dxf --thickness 12 --outline-layer OUTLINE --holes-layer HOLES --sketch check.svg` after the client separator. The result is a numbered 2D preview, generated locally with the Python standard library. Change `--sketch check.svg` to `--out runA --step --execute` only after completing native setup and reviewing the execution notes below.
+
+This [DXF workflow](references/dxf88.md) accepts one closed planar boundary and an explicit layer for circular through-holes. It does not infer holes from annotation circles. You can move individual centres, set an oblong slot angle and [continue editing in one session](references/live84.md).
 
 ## Try a preview
 

@@ -9,6 +9,14 @@ $entry = Join-Path $S 'scripts/client.py'
 & $Py -I -B -X utf8 $entry --host workbuddy -- --live --out .\改盘1 --execute -- --parametric --step
 ~~~
 
+已知前几步，之后还想看结果再改，可将能合并的 [--then 批次](batches86.md) 整体作为首轮。下面先只建末版，收到 R1 OK 后逐句输入“查结构”“中心孔改为36”和 `:q`，复用同一次后台启动。查询不改动零件。
+
+~~~powershell
+& $Py -I -B -X utf8 $entry --host workbuddy -- --live --brief --out .\改盘2 --execute -- --do "新建原生止口盘" --then "中心孔改为34" --then "盘厚加2，六孔改八孔，沉孔跟随" --final-only --step
+~~~
+
+仅首轮允许 `--do … --then … --final-only` 或 `--next 作业目录 --do … --then … --final-only`。合并结果保存在 r01，后续按名称续改，例如“工艺孔深度改为7”。无法合并时请退出逐句模式，单独运行逐轮批次。去掉 --execute 可先预览整个合并首轮。
+
 建议在 --live 后加 --brief。可在成功后输入“查结构”，收到 INFO 后继续。若输入在实际建模前被拒绝并返回 ASK，可直接修正。收到 ERR 则先等退出并排查。成功结束后给 --next 或 --handoff 传会话根目录即可。
 
 等第一条回执后，在同一个进程的标准输入中逐行输入，每次等上一句完成。
@@ -18,6 +26,8 @@ $entry = Join-Path $S 'scripts/client.py'
 盘厚加2，六孔改八孔，沉孔跟随
 :q
 ~~~
+
+从 DXF 轮廓建单件时，分隔符后的首条可换成 `--dxf .\摇臂.dxf --thickness 12 --outline-layer OUTLINE --holes-layer HOLES --title 摇臂 --step`。先“查结构”确认孔号，或发“查孔4”只看这一组，再说“厚度改为16，通孔1直径改为24”。图层查询、草图导出请另行运行，DXF 首轮不能拼接 --then。
 
 首条也可换成 --select .\齿轮.stp --say "分度圆直径80的6个D7孔改为7.2" --step，下一句说“这些孔再扩大0.2”。有歧义时根据回执的位置和直径说“候选2改为7.2”，或换明确条件。首轮还能用 --locate、--path 或 --next 作业目录。传入 --step 后续沿用，--select 只查询时不导出。每轮一个 r01、r02 等目录，确认成功后交付该轮 pack。查询或待消歧的目录不能当成改型成果。
 

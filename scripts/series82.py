@@ -95,7 +95,7 @@ def main(argv):
         doc = items[-1][1]
         if args.final_only and doc.get("labels",{}).get("轮廓厚度")=="profileT":
             touched = list(dict.fromkeys(k for row in revisions_for_preview for k in row[3]))
-            dims = "、".join(f"{design.cn.label(doc,k)}{doc['parameters'][k]:g}mm"
+            dims = "、".join(f"{design.cn.label(doc,k)}{doc['parameters'][k]:g}{design.cn.unit(doc,k)}"
                             for k in touched[:4])
             if len(touched)>4:
                 dims += f"等{len(touched)}项"

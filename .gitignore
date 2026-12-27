@@ -48,6 +48,7 @@ checkpoints.json
 !/UPGRADE.md
 !/docs/
 !/docs/examples.png
+!/docs/rocker.svg
 !/examples/
 !/examples/*.md
 !/.github/ISSUE_TEMPLATE/

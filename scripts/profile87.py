@@ -71,8 +71,8 @@ def _outline(text):
 def _slot(part, frame, m, number):
     center, length, width, direction, depth = m.groups()
     x,y = _coords(center)
-    direction = direction.upper()
-    if direction in "XY":
+    direction = direction.removeprefix("沿").upper()
+    if direction in ("X","Y"):
         require(frame["normal"]==[0,0,1] and frame["x_axis"]==[1,0,0],
                 "自定平面请用局部方向沿U或沿V")
     prefix = "槽"+str(number)
@@ -83,10 +83,10 @@ def _slot(part, frame, m, number):
     part.labels.update({prefix+"长":a,prefix+"宽":b})
     part.checks[prefix+"总长须大于宽度"] = b+" < "+a
     h,r = f"({a}-{b})/2",b+"/2"
-    def at(u,v):
-        if direction in "VY":
-            u,v = "-("+v+")",u
-        return [f"={x!r}+({u})",f"={y!r}+({v})"]
+    import profile_edit88
+    angle = (90 if direction in ("V","Y") else 0 if direction in ("U","X")
+             else float(direction[2:-1]))
+    at = profile_edit88.slot_transform(part,key,prefix,x,y,angle)
     path = [at("-"+h,"-"+r), at(h,"-"+r)+at(a+"/2","0"),
             at(h,r),at("-"+h,r)+at("-"+a+"/2","0")]
     travel = "=profileT+2"
@@ -116,7 +116,7 @@ def build(part, clauses):
     for text in words:
         hole = re.fullmatch(rf"通孔(?:组)?((?:{POINT})+)(?:[DdØφΦ⌀]|直径){SIZE}",text)
         slot = re.fullmatch(rf"(?:长圆槽|腰形槽|长圆孔)({POINT})长{SIZE}宽{SIZE}"
-                            rf"沿([UuVvXxYy])(?:贯通|深{SIZE})?",text)
+                            rf"(沿[UuVvXxYy]|角度{NUM}[°度])(?:贯通|深{SIZE})?",text)
         if hole:
             centers = [_coords(p) for p in re.findall(POINT,hole[1])]
             holes += 1

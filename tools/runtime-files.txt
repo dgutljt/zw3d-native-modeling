@@ -115,6 +115,7 @@ references/drawing_views.md
 references/drawing_wheel.md
 references/drive.md
 references/drive83.md
+references/dxf88.md
 references/exchange.md
 references/feature_fields.md
 references/features.md
@@ -187,6 +188,7 @@ scripts/drive.py
 scripts/drive83.py
 scripts/drive83_check.py
 scripts/dwg_host.py
+scripts/dxf88.py
 scripts/edit.py
 scripts/edit_plan.py
 scripts/exchange.py
@@ -223,6 +225,7 @@ scripts/linkage.py
 scripts/live84.py
 scripts/local_rebuild.py
 scripts/locate83.py
+scripts/make_rocker.py
 scripts/mass_input.py
 scripts/mass_properties.py
 scripts/mechanism.py
@@ -241,6 +244,7 @@ scripts/plate_cn.py
 scripts/profile87.py
 scripts/profile87_outline.py
 scripts/profile_edges.py
+scripts/profile_edit88.py
 scripts/quick.py
 scripts/quick_batch.py
 scripts/quick_build.py
@@ -271,6 +275,8 @@ scripts/series82.py
 scripts/session.py
 scripts/session_bridge.py
 scripts/session_host.py
+scripts/sketch88.py
+scripts/sketch_cli88.py
 scripts/spatial.py
 scripts/spline.py
 scripts/splitcase.py

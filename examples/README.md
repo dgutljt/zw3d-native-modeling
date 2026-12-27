@@ -1,4 +1,4 @@
-# 五个可复现的建模示例
+# 六个可复现的建模示例
 
 ![三个示例的原生导出件](../docs/examples.png)
 
@@ -60,6 +60,43 @@ $disc = @('--do','新建原生止口盘','--then','盘厚加2，六孔改八孔�
 ## 5　斜面弯臂
 
 用平面法向、原点和 U 方向定位，沿外轮廓画两段凸弧和一段凹弧。加两个通孔和沿 V 轴的盲槽。连续改四个尺寸，最后一次建模。[完整命令](../references/profile87.md#倾斜的非对称弯臂)
+
+## 6　三角摇臂
+
+安装包和源码都有示例生成器。按[首页](../README.md)设置 `$S`、`$Py` 和 `$entry`。在技能目录以外的新工作目录运行下列离线操作。生成器写出与交互导览中“保存示例 DXF”相同的文件，二选一即可。
+
+~~~powershell
+& $Py -I -B -X utf8 "$S/scripts/make_rocker.py" .\rocker.dxf
+& $Py -I -B -X utf8 $entry -- --dxf .\rocker.dxf --layers
+$rocker = @('--dxf','.\rocker.dxf','--thickness','12','--outline-layer','OUTLINE','--holes-layer','HOLES','--material','Q355B','--title','三角摇臂')
+$changes = @('--then','厚度改为16，通孔1直径改为24','--then','孔4移到(29,20)，通孔4直径改为32')
+& $Py -I -B -X utf8 $entry -- @rocker --sketch .\摇臂初版.svg
+& $Py -I -B -X utf8 $entry -- @rocker @changes --sketch .\摇臂末版.svg
+~~~
+
+![DXF 摇臂的实际离线轮廓，标明四个孔的中心位置与直径](../docs/rocker.svg)
+
+原图的三个销孔中心构成边长 63、84、105 的直角三角形。各边外移 16，顶点间用 R16 切弧相接。另有 Ø36 减重孔。净面积为 6678 − 274π mm²，初版厚 12，体积约 69,806.44 mm³。末版厚 16，Ø22 孔扩到 Ø24，减重孔移到 (29,20) 并缩成 Ø32，体积约 95,337.20 mm³。
+
+核对[执行条件](../references/runtime.md#每次原生执行)后，下面任选一条。A 保留中间文件，B 直接做末件，C 允许逐句查看后再改。
+
+~~~powershell
+& $Py -I -B -X utf8 $entry -- --brief @rocker @changes --step --out .\A --execute
+& $Py -I -B -X utf8 $entry -- --brief @rocker @changes --final-only --step --out .\B --execute
+& $Py -I -B -X utf8 $entry -- --live --brief --out .\C --execute -- @rocker --step
+~~~
+
+选择 C 时，等到每次回执后再输入下一句。查孔无需传回完整图纸。
+
+~~~text
+查孔4
+厚度改为16，通孔1直径改为24
+孔4右移1，孔4下移1，通孔4直径改为32
+查孔4
+:q
+~~~
+
+也可以用 `--next .\B --do "孔4移到(28,21)，孔1直径改为22，厚度改为14"` 继续预览。保留整个作业或交接目录后，续改不依赖原始 DXF。更多适用范围见 [DXF 用法](../references/dxf88.md)。
 
 ## 在本机输出示例
 

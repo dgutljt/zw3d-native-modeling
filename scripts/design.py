@@ -106,6 +106,11 @@ def revise(doc,words,previous=()):
 
 def summarize(doc,spec,round_no,focus=None):
     name=spec["name"]
+    if doc["labels"].get("轮廓厚度")=="profileT":
+        from profile_edit88 import summary
+        text=summary(spec,round_no,focus,doc["parameters"])
+        if text is not None:
+            return text
     if focus in ("孔","孔组","孔阵列"):
         from patterns import expand
         notes=structure.holes(model_job.grouped(expand(spec["operations"])))

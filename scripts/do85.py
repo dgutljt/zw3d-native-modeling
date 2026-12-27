@@ -136,6 +136,10 @@ def route(argv):
     if a.name is None and text in ("查看上轮","查结构","看结构","索引") and a.next:
         require(not options,"查结构无需执行、导出或指定新目录")
         return ["--index",str(root)]
+    focus = re.fullmatch(r"(?:查|查看)((?:通)?(?:孔组?|槽)[1-9]?[0-9]?)",text)
+    if a.next and a.name is None and focus and _profile_job(root):
+        require(not options,"查孔槽无需执行、导出或指定新目录")
+        return ["--index",str(root),"--focus",focus[1]]
     is_selected=(root/"select84.json").is_file()
     direct=(root/"direct.json").is_file()
     # Parse the complete addition before choosing a branch. A sentence about

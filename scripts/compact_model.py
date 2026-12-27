@@ -270,6 +270,9 @@ class _Part:
             raise ValueError("不支持的组合子句 "+text[:48]+"，请参照 compact.md")
 
     def finish(self):
+        if self.labels.get("轮廓厚度")=="profileT":
+            import profile_edit88
+            profile_edit88.finish(self)
         if "webCount" in self.params:
             from bracket85 import finalize
             finalize(self)

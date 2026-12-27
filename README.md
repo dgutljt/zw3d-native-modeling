@@ -7,13 +7,13 @@
 
 ![中望原生建模导出的三个示例。斜耳支座、偏置方圆过渡件和带端面环槽的止口盘](docs/examples.png)
 
-**[下载可旋转的三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v8.7/ZW3D-examples_v8.7.html)**　保存到本地后用浏览器打开。对比五个零件的十四个状态，旋转、缩放，复制对应的建模指令。无需联网或安装 CAD。几何来自实际导出的 STEP。也可按[示例](examples/README.md)从头复现。
+**[下载可旋转的三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v8.8/ZW3D-examples_v8.8.html)**　保存到本地后用浏览器打开。对比六个零件的十七个状态，旋转、缩放，复制对应的建模指令。无需联网或安装 CAD。几何来自实际导出的 STEP。也可按[示例](examples/README.md)从头复现。
 
-> **V8.7** · 新增[直线与圆弧轮廓](references/profile87.md)。可在倾斜平面画弯臂，连续改孔径、板厚和槽长。也能把建支座、排孔、改斜耳和加深盲孔合成[一次末版建模](references/batches86.md)，保留两组孔名供以后续改。
+> **V8.8** · 直接用 [DXF 外形和通孔层](references/dxf88.md)建厚板，也能用[直线和圆弧](references/profile87.md)描述斜面弯臂。先画一张标有孔号的轮廓图，再说“孔4移到(29,20)，通孔4直径改为32”。连续修改可以保留同一次后台会话。
 
 ## 先试一条指令
 
-1. 从 [Releases](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) 下载 `zw3d-native-modeling_v8.7.zip` 和同名 `.sha256`。可用 PowerShell 的 `Get-FileHash` 对照校验值。把 ZIP 解压到新目录，进入包含 `SKILL.md` 和 `scripts` 的那一层。使用源码时直接进入仓库根目录。
+1. 从 [Releases](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) 下载 `zw3d-native-modeling_v8.8.zip` 和同名 `.sha256`。可用 PowerShell 的 `Get-FileHash` 对照校验值。把 ZIP 解压到新目录，进入包含 `SKILL.md` 和 `scripts` 的那一层。使用源码时直接进入仓库根目录。
 2. 准备可信的 64 位 Python 3.11+。把下面的解释器路径改成本机实际值。基础预览只用标准库，无需安装中望或编译器。
 3. 在 PowerShell 运行以下命令。`--host` 可换成 `workbuddy` 或 `dsh`，不传时自动识别。客户端参数放在 `--` 前，建模参数放在后面。
 
@@ -26,6 +26,29 @@ $entry = Join-Path $S 'scripts\client.py'
 ~~~
 
 预览应显示末版 **中心孔 Ø34、盘厚 16、8 个 Ø8 孔**。不会启动 CAD 或写入模型。想看支持哪些说法，可用 `-- --index`。
+
+## 用自己的图纸试一件
+
+没有图纸也能试。安装包自带的生成脚本会在当前目录新建一个三角摇臂的 DXF。建议先切换到独立的可写工作目录。只生成轮廓图时，无需 CAD、编译器或第三方库。
+
+~~~powershell
+& $Py -I -B -X utf8 "$S/scripts/make_rocker.py" .
+ocker.dxf
+& $Py -I -B -X utf8 $entry -- --dxf .
+ocker.dxf --layers
+$rocker = @('--dxf','.
+ocker.dxf','--thickness','12','--outline-layer','OUTLINE','--holes-layer','HOLES','--title','三角摇臂','--material','Q355B')
+& $Py -I -B -X utf8 $entry -- @rocker --sketch .\摇臂.svg
+~~~
+
+打开 `摇臂.svg`，应看到三段直线、三段圆弧和四个通孔。再画一版，检查第 4 孔的位置和直径。
+
+~~~powershell
+$changes = @('--then','厚度改为16，通孔1直径改为24','--then','孔4移到(29,20)，通孔4直径改为32')
+& $Py -I -B -X utf8 $entry -- @rocker @changes --sketch .\改后.svg
+~~~
+
+自己的图纸需为毫米制单外形文本 DXF。没有注明单位时先确认比例。只钻明确指定的通孔层。SVG 仅供核对，不含工程图公差。要做出原生件，请先按下文准备本机环境，在 `@rocker @changes` 后接 `--final-only --step --out .\摇臂末版 --execute`。要保留中间版本就去掉 `--final-only`。[查看完整例子](examples/README.md#6三角摇臂)
 
 ## 保留旧版或逐端升级
 
@@ -82,6 +105,7 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 
 | 当前需要 | 入口 |
 |---|---|
+| 从 DXF 建板件、查图层、核对孔号 | [DXF 和离线 SVG](references/dxf88.md) |
 | 沿直线和圆弧画连杆、斜面弯臂 | [中文轮廓、通孔与长圆槽](references/profile87.md) |
 | 已知多步，或只想建最后一版 | [`--then` 和 `--final-only`](references/batches86.md) |
 | 做一步看一步，少传重复内容 | [`--live --brief`](references/brief85.md) · [查结构和逐句续改](references/live84.md) |
@@ -103,7 +127,7 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 ~~~powershell
 & $Py -I -B -X utf8 .\tools\offline_ci.py
 & $Py -I -B -X utf8 .\tools\package_skill.py --audit
-& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v8.7.zip
+& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v8.8.zip
 ~~~
 
 打包只收录[清单](tools/runtime-files.txt)中的运行文件，另写 SHA-256。请勿提交工具配置、SDK、插件、私有模型或日志。详见[隐私与问题反馈](PRIVACY.md)和[发布范围](NOTICE.md)。

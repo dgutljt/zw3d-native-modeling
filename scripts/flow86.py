@@ -157,6 +157,11 @@ def _summary(names):
     return "，命名 " + "、".join(f"第{i}步={v}" for i,v in names.items()) if names else ""
 
 
+def validate_then(phrases):
+    require(1<=len(phrases)<=15 and all(v.strip() and "--" not in v and v.isprintable()
+            and len(v)<=512 for v in phrases), "每批 1 至 15 条简短后续操作")
+
+
 def _parse(argv):
     p = argparse.ArgumentParser(prog="quick.py --do … --then …", allow_abbrev=False)
     source=p.add_mutually_exclusive_group()
@@ -171,8 +176,7 @@ def _parse(argv):
     p.add_argument("--step",action="store_true")
     p.add_argument("--execute",action="store_true")
     args=p.parse_args(argv)
-    require(1<=len(args.then)<=15 and all(v.strip() and "--" not in v and v.isprintable()
-            and len(v)<=512 for v in args.then), "每批 1 至 15 条简短后续操作")
+    validate_then(args.then)
     require(not args.execute or args.out,"执行请指定 --out 新目录")
     if args.names or args.final_only:
         flags = [v.partition("=")[0] for v in argv]
@@ -323,10 +327,15 @@ def sequence(argv):
             return code
         print(f"另有 {len(args.then)} 步待上一轮结果定位，仅预览第一步。每轮独立保存{_summary(args.names)}。")
         return 0
+    return run_rounds(start,args.then,args.out,step=args.step,names=args.names)
+
+
+def run_rounds(start, then, out, *, step, names=None):
+    """Execute a validated first request and one verified --next per edit."""
     import session
     from replies86 import Replies
     import brief85
-    out = args.out
+    names = names or {}
     require(not os.path.lexists(out) and out.absolute()==out.resolve(),"--out 需为新的普通目录")
     controller = session.Session()
     replies = Replies()
@@ -335,12 +344,12 @@ def sequence(argv):
     out.mkdir(parents=True)
     try:
         notes=[]
-        for i,phrase in enumerate([args.do]+args.then,1):
+        for i,phrase in enumerate([None,*then],1):
             dest=out/f"r{i:02d}"
-            req=start if last is None else ["--next",str(last),"--do",phrase]
-            if i>1 and i in args.names:
-                req += ["--name",args.names[i]]
-            if args.step and i==len(args.then)+1:
+            req=list(start) if last is None else ["--next",str(last),"--do",phrase]
+            if i>1 and i in names:
+                req += ["--name",names[i]]
+            if step and i==len(then)+1:
                 req += ["--step"]
             req += ["--out",str(dest),"--execute"]
             log=StringIO()
@@ -355,16 +364,16 @@ def sequence(argv):
                 return 2
             require((dest/"verified.json").is_file() and (dest/"pack").is_dir(),
                     f"第 {i} 步没有生成模型，已停止。{brief85.line(log.getvalue())[:120]}")
-            if i in args.names:
+            if i in names:
                 marker=dest/"select84.json"
                 require(marker.is_file() and not marker.is_symlink() and
-                        json.loads(marker.read_text("utf-8-sig")).get("named")==args.names[i],
-                        f"第 {i} 步未确认绑定 {args.names[i]}，停止续改")
+                        json.loads(marker.read_text("utf-8-sig")).get("named")==names[i],
+                        f"第 {i} 步未确认绑定 {names[i]}，停止续改")
             last=dest
             detail = replies.result(req,log.getvalue(),i).removeprefix(f"R{i} OK ")
             notes.append(detail)
     finally:
         controller.close()
     save_latest(out, last)
-    print(f"{len(notes)} 步完成{_summary(args.names)}，末轮 {notes[-1]} | {last}/pack")
+    print(f"{len(notes)} 步完成{_summary(names)}，末轮 {notes[-1]} | {last}/pack")
     return 0

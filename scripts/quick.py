@@ -199,7 +199,8 @@ GUIDE = """接 client.py --，默认预览。
 续改 --next 上轮 --do "定位孔孔径改为5.5"
 连改 --do "新建原生止口盘" --then "中心孔改为34" --final-only
 混合 --hybrid --say "入口160×100，出口直径90，长180，壁厚3"
-轮廓 --do "零件吊板;轮廓厚8 (0,0)(60,0)(60,24)弧经(30,54)至(0,24)闭合"
+轮廓 --do "零件吊板;轮廓厚8 (0,0)(60,0)(60,24)(0,24)" --sketch 图.svg
+读图 --dxf 板.dxf --layers
 看图 --view 新作业 --before 旧作业 --out 对照.html
 查参 --index 上轮，追加语法 --append -h"""
 
@@ -209,6 +210,13 @@ def main(argv=None):
     if argv and argv[0]=="--brief":
         import brief85
         return brief85.once(argv[1:])
+    if argv and argv[0]=="--dxf":
+        import dxf88
+        return dxf88.main(argv[1:])
+    if argv and argv[0] in ("--sketch","--do","--next") and any(
+            a.partition("=")[0]=="--sketch" for a in argv):
+        import sketch_cli88
+        return sketch_cli88.main(argv)
     if argv and argv[0]=="--view":
         import view86
         return view86.main(argv[1:])

@@ -21,7 +21,7 @@ from session_bridge import Session
 
 ENTRIES = frozenset(("--do", "--on", "--append", "--parametric", "--path", "--select", "--resume", "--locate", "--next",
                      "--turn", "--hybrid", "--family", "--module", "--design", "--compact",
-                     "--say", "--make", "--direct", "--index"))
+                     "--say", "--make", "--direct", "--index", "--dxf"))
 LIMIT = 65536
 
 
@@ -48,14 +48,27 @@ def read_lines(fd, inbox):
         inbox.put(exc)
 
 
-def request(message):
+def request(message, *, live_start=False):
     native.check(isinstance(message, dict) and set(message) == {"argv"},
                  "Expected argv or a close request")
     argv = message["argv"]
     native.check(isinstance(argv, list) and 1 <= len(argv) <= 512 and
                  all(isinstance(v, str) and v and "\0" not in v for v in argv), "Invalid argv")
     native.check(argv[0] in ENTRIES or not argv[0].startswith("-"), "Unsupported session entry")
-    native.check(not any(v.split("=", 1)[0] in ("--then", "--compile", "--", "--dll", "--plugin")
+    if argv[0]=="--dxf":
+        import live84
+        native.check(live84.dxf_options(argv, session=True), "Expected a single DXF part")
+    blocked = {"--compile", "--sketch", "--", "--dll", "--plugin"}
+    if live_start:
+        # Only live84 can request this path. The output and execution suffix is
+        # still supplied by that controller, never by a phrase or a JSON client.
+        import live84
+        native.check(len(argv)>3 and argv[-3]=="--out" and argv[-1]=="--execute"
+                     and live84.merged(argv[:-3]), "Expected a live final-only opening")
+        live84.first(argv[:-3])
+    else:
+        blocked.add("--then")
+    native.check(not any(v.split("=", 1)[0] in blocked
                          or v.casefold().endswith((".dll", ".exe", ".py", ".cmd", ".bat", ".ps1"))
                          for v in argv), "Use one independent client command")
     out = None
@@ -70,8 +83,11 @@ def request(message):
     return argv, out
 
 
-def invoke(controller, host, message, capture, *, allow_choice=False, config=None):
-    argv, out = request(message)
+def invoke(controller, host, message, capture, *, allow_choice=False, config=None, live_start=False):
+    if live_start:
+        native.check(controller.round==0 and not controller.host.pid,
+                     "A combined opening is only valid on the first live turn")
+    argv, out = request(message,live_start=live_start)
     controller.begin(out)
     with native.foreground(controller), redirect_stdout(capture), redirect_stderr(capture):
         rc = client.main(["--host", host, *(["--config", str(config)] if config else []), "--", *argv])
