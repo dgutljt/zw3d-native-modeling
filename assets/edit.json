@@ -1,0 +1,7 @@
+{
+  "source": "sleeve/pack/Demo_阶梯轴套.Z3PRT",
+  "name": "Demo_改型轴套",
+  "set_mm": {"sLen1": 21, "sBore": 22},
+  "expect_span_mm": [42, 42, 41],
+  "expect_volume_mm3": 20869.599997796995
+}

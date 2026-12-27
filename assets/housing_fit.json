@@ -1,0 +1,62 @@
+{
+  "parts_dir": "parts",
+  "root": "BX3_轴承座试装.Z3ASM",
+  "assemblies": [
+    {
+      "file": "BX3_轴承座试装.Z3ASM",
+      "components": [
+        {
+          "file": "H3_三轴箱座.Z3PRT"
+        },
+        {
+          "file": "B6206.Z3PRT",
+          "xyz_mm": [
+            65,
+            112,
+            -18
+          ]
+        },
+        {
+          "file": "B6207.Z3PRT",
+          "xyz_mm": [
+            169,
+            80,
+            -18
+          ]
+        },
+        {
+          "file": "B6210.Z3PRT",
+          "xyz_mm": [
+            286,
+            98,
+            -18
+          ]
+        },
+        {
+          "file": "B6206.Z3PRT",
+          "xyz_mm": [
+            65,
+            112,
+            162
+          ]
+        },
+        {
+          "file": "B6207.Z3PRT",
+          "xyz_mm": [
+            169,
+            80,
+            161
+          ]
+        },
+        {
+          "file": "B6210.Z3PRT",
+          "xyz_mm": [
+            286,
+            98,
+            158
+          ]
+        }
+      ]
+    }
+  ]
+}

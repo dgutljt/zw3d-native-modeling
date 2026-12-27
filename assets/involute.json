@@ -1,0 +1,6 @@
+{
+  "root": "IV20.Z3ASM", "teeth": 20, "module_mm": 2, "pressure_deg": 30,
+  "radial_mm": 0.20, "flank_mm": 0.05, "hub_z_mm": 12,
+  "shaft": {"name": "IV20_Ext", "material": "40Cr", "length_mm": 58, "bore_mm": 0},
+  "hub": {"name": "IV20_Int", "material": "40Cr", "length_mm": 34, "od_mm": 58}
+}

@@ -1,0 +1,14 @@
+name: Offline release checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run isolated standard-library tests and rebuild runtime ZIP
+        run: python -I -B -X utf8 tools/offline_ci.py

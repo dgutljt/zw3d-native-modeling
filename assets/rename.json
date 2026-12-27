@@ -1,0 +1,10 @@
+{
+  "source": "pack",
+  "root": "Main.Z3ASM",
+  "mapping": {
+    "Main.Z3ASM": "Main_总装.Z3ASM",
+    "Pair.Z3ASM": "Pair_双套组件.Z3ASM",
+    "Demo_阶梯轴套.Z3PRT": "P01_定位轴套.Z3PRT"
+  },
+  "require_chinese": true
+}

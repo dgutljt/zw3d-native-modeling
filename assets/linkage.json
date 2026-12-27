@@ -1,0 +1,44 @@
+{
+  "parameters": {"shaft_mm": 20, "width_mm": 18, "module_mm": 2, "z1": 24, "z2": 60, "beta_deg": 15},
+  "formulas": {
+    "center_mm": "(d1_mm + d2_mm) / 2",
+    "d1_mm": "module_mm * z1 / cosd(beta_deg)",
+    "d2_mm": "module_mm * z2 / cosd(beta_deg)",
+    "length_mm": "width_mm + 24",
+    "ratio": "z2 / z1"
+  },
+  "checks": {
+    "小齿轮轮缘余量": "shaft_mm + 5 * module_mm < d1_mm",
+    "轴长大于齿宽": "0 < width_mm < length_mm"
+  },
+  "models": {
+    "shaft": {
+      "mode": "turn",
+      "input": {
+        "name": "L_输入轴",
+        "material": "40Cr调质",
+        "bore_mm": 0,
+        "segments": [{"od_mm": "=shaft_mm", "length_mm": "=length_mm"}]
+      }
+    },
+    "pinion": {
+      "mode": "gear",
+      "input": {
+        "name": "L_小齿轮",
+        "material": "20CrMnTi",
+        "teeth": "=z1", "module_mm": "=module_mm", "helix_deg": "=beta_deg",
+        "width_mm": "=width_mm", "bore_mm": "=shaft_mm"
+      }
+    },
+    "wheel": {
+      "mode": "gear",
+      "input": {
+        "name": "L_大齿轮",
+        "material": "20CrMnTi",
+        "teeth": "=z2", "module_mm": "=module_mm", "helix_deg": "=-beta_deg",
+        "width_mm": "=width_mm", "bore_mm": 30
+      }
+    }
+  },
+  "changes": {"shaft_mm": 22, "width_mm": 20}
+}

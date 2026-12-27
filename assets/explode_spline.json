@@ -1,0 +1,27 @@
+{
+  "pack": "spline/pack",
+  "root": "SP08_矩形花键副.Z3ASM",
+  "snapshot": "SP08_轴套分解.Z3ASM",
+  "steps": [
+    {
+      "members": [
+        "SP08_内花键套.Z3PRT"
+      ],
+      "label": "内花键套沿轴线滑动",
+      "offset_mm": [
+        0,
+        0,
+        72
+      ]
+    }
+  ],
+  "video": {
+    "title": "矩形花键连接",
+    "eye": [
+      1.5,
+      0.65,
+      1.12
+    ],
+    "step_s": 2.2
+  }
+}

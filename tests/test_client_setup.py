@@ -1,0 +1,256 @@
+"""Hermetic first-run checks. No compiler, CAD, desktop or user profile required."""
+from contextlib import redirect_stderr, redirect_stdout
+import hashlib
+from io import StringIO
+import json
+import os
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+if not (ROOT / "SKILL.md").is_file():
+    ROOT = ROOT.parent / "zw3d-native-modeling"
+sys.path.insert(0, str(ROOT / "scripts"))
+try:
+    import client
+    import client_config
+    import doctor
+    import native
+    import quick
+finally:
+    sys.path.pop(0)
+
+
+class FirstRun(unittest.TestCase):
+    def setUp(self):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self.user = root / "模拟 用户"
+        self.project = root / "项目"
+        self.project.mkdir()
+        (self.project / ".git").mkdir()
+        self.sdk = root / "中望 3D"
+        for name in ("zw3d.exe", "ZW3D.lib", "ZW3D_Remote.dll", "api/inc/VxApi.h"):
+            f = self.sdk / name
+            f.parent.mkdir(exist_ok=True, parents=True)
+            f.write_bytes(b"offline fixture")
+        self.zig = root / "工具 目录" / "zig.exe"
+        self.zig.parent.mkdir()
+        self.zig.write_bytes(b"fixture only, never run")
+        self.config = self.user / ".zw3d-native-modeling" / "local-tools.json"
+        self.flags = ["--setup", "--zw3d-home", str(self.sdk), "--zig", str(self.zig)]
+        self.enterContext(patch.object(Path, "home", return_value=self.user))
+        self.enterContext(patch.object(Path, "cwd", return_value=self.project))
+        self.enterContext(patch.dict(os.environ, {"PATH": str(self.project)}, clear=True))
+        self.enterContext(patch.object(sys, "platform", "win32"))
+        for name in ("native.build", "native.execute", "subprocess.Popen", "shutil.which"):
+            self.enterContext(patch(name, side_effect=AssertionError(name)))
+        self.enterContext(patch.object(doctor.runtime, "candidates", return_value={}))
+
+    def report(self, *args, host="workbuddy", status=0, command=client.main):
+        prefix = ["--host", host] if command is client.main else []
+        with redirect_stdout(StringIO()) as output:
+            actual = command([*prefix, *map(str, args), "--json"])
+        self.assertEqual(actual, status, output.getvalue())
+        return json.loads(output.getvalue())
+
+    def test_preview_and_apply_share_one_pin_across_hosts(self):
+        preview = self.report(*self.flags)
+        self.assertFalse(preview["applied"])
+        self.assertFalse(self.user.exists())
+        self.assertEqual(Path(preview["config"]), self.config)
+        self.assertTrue(self.report(*self.flags, "--apply")["applied"])
+        original = self.config.read_bytes()
+        self.assertEqual(json.loads(original), {
+            "home": str(self.sdk), "zig": str(self.zig),
+            "zig_sha256": hashlib.sha256(self.zig.read_bytes()).hexdigest()})
+        self.report(*self.flags, "--apply", status=2)
+        self.assertEqual(self.config.read_bytes(), original)
+        for host in ("codex", "workbuddy", "dsh"):
+            info = self.report("--check", host=host)
+            self.assertTrue(info["located"])
+            self.assertEqual(info["tools"]["source"], "user")
+            self.assertEqual(Path(info["entry"]), ROOT / "scripts/client.py")
+            self.assertEqual(info["version"], doctor.entry_version(ROOT))
+        data = self.report("--require", "native", command=doctor.main)
+        self.assertEqual(data["native_paths"]["ZW3D_ZIG"], str(self.zig))
+        self.assertNotIn("ZW3D_ZIG", os.environ)
+        self.assertNotIn("ZW3D_HOME", os.environ)
+
+    def test_native_direct_uses_shared_config_and_stops_on_invalid_pins(self):
+        (self.project / "zig.exe").write_bytes(b"not trusted")
+        with self.assertRaisesRegex(ValueError, "--setup"):
+            native.resolve_tools()
+        # A portable checkout cannot opt in to a project-local tools file.
+        (self.project / "local-tools.json").write_text("{}", encoding="utf-8")
+        with patch.object(native, "__file__", str(self.project / "scripts/native.py")):
+            with self.assertRaisesRegex(ValueError, "--setup"):
+                native.resolve_tools()
+        self.report(*self.flags, "--apply")
+        os.environ.update(ZW3D_HOME="relative", ZW3D_ZIG="zig.exe")
+        self.assertEqual(native.resolve_tools(), (self.sdk, self.zig))
+        self.zig.write_bytes(b"modified after selection")
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            native.resolve_tools()
+
+    def test_native_direct_preserves_environment_pair_and_install_pin(self):
+        os.environ["ZW3D_HOME"] = str(self.sdk)
+        with self.assertRaisesRegex(ValueError, "ZW3D_ZIG"):
+            native.resolve_tools()
+        os.environ["ZW3D_ZIG"] = str(self.zig)
+        self.assertEqual(native.resolve_tools(), (self.sdk, self.zig))
+        del os.environ["ZW3D_ZIG"], os.environ["ZW3D_HOME"]
+        old = self.user / ".workbuddy/skills/zw3d-native-modeling"
+        old.mkdir(parents=True)
+        (old / "local-tools.json").write_text(
+            json.dumps(client_config.validated(self.sdk, self.zig)), encoding="utf-8")
+        with patch.object(native, "__file__", str(old / "scripts/native.py")):
+            self.assertEqual(native.resolve_tools(), (self.sdk, self.zig))
+        with self.assertRaisesRegex(ValueError, "--setup"):
+            native.resolve_tools()
+
+    def test_explicit_choice_wins_inside_doctor_and_nested_dispatch(self):
+        self.report(*self.flags, "--apply")
+        other = self.project / "trusted" / "zig.exe"
+        other.parent.mkdir()
+        other.write_bytes(b"second fixture only")
+        config = self.user / "other.json"
+        self.report("--setup", "--apply", "--zw3d-home", self.sdk, "--zig", other,
+                    "--config", config)
+        result = self.report("--require", "native", "--config", config, command=doctor.main)
+        self.assertEqual(Path(result["native_paths"]["ZW3D_ZIG"]), other)
+        with client_config.tools(ROOT, config):
+            self.assertEqual(native.resolve_tools(), (self.sdk, other))
+            with client_config.tools(ROOT):
+                self.assertEqual(native.resolve_tools(), (self.sdk, other))
+        self.assertEqual(native.resolve_tools(), (self.sdk, self.zig))
+        self.assertNotIn("ZW3D_ZIG", os.environ)
+
+    def test_read_only_hints_never_become_configuration(self):
+        fake = self.project / "fixed"
+        compiler = fake / "Tools/zig-0.13.0/zig.exe" if os.name == "nt" else fake / "tools/zig-0.13.0/zig.exe"
+        compiler.parent.mkdir(parents=True)
+        compiler.write_bytes(b"candidate only")
+        ignored = fake / "Downloads/private/zig.exe"
+        ignored.parent.mkdir(parents=True)
+        ignored.write_bytes(b"never scan")
+        sdk = fake / "Program Files/ZWSOFT/ZW3D 2026"
+        for name in client_config.SDK:
+            target = sdk / name
+            target.parent.mkdir(exist_ok=True, parents=True)
+            target.write_bytes(b"candidate only")
+        with patch.object(client_config, "_fixed_roots", return_value=[fake]):
+            result = self.report("--setup")
+        self.assertFalse(result["applied"])
+        self.assertEqual(list(map(Path, result["candidates"]["zig"])), [compiler])
+        self.assertEqual(list(map(Path, result["candidates"]["home"])), [sdk])
+        self.assertFalse(self.config.exists())
+        with self.assertRaisesRegex(ValueError, "--setup"):
+            native.resolve_tools()
+
+    def test_no_project_or_path_fallback(self):
+        (self.project / "zig.exe").write_bytes(b"do not run")
+        local = self.project / "local-tools.json"
+        local.write_text(json.dumps(dict(home=str(self.sdk), zig=str(self.zig),
+                          zig_sha256=hashlib.sha256(self.zig.read_bytes()).hexdigest())), encoding="utf-8")
+        with patch.object(native, "resolve_tools", side_effect=AssertionError):
+            info = self.report("--check", status=2)
+            self.assertIn("--setup", " ".join(info["fixes"]))
+            self.assertFalse(self.report("--require", "native", command=doctor.main,
+                                         status=2)["checks"]["native"])
+            with self.assertRaises(ValueError):
+                client_config.select(self.project)
+            os.environ["ZW3D_HOME"] = str(self.sdk)
+            self.report("--check", status=2)
+            os.environ["ZW3D_ZIG"] = "zig.exe"
+            self.report("--check", status=2)
+            self.assertTrue(self.report("--check", "--require", "offline")["located"])
+
+    def test_explicit_pin_precedence_and_restoration_even_on_failure(self):
+        alt = self.user / "另一组工具.json"
+        self.report(*self.flags, "--config", alt, "--apply")
+        self.assertFalse(self.config.exists())
+        os.environ.update(ZW3D_ZIG="bogus", ZW3D_HOME="missing")
+        before = dict(os.environ)
+        info = self.report("--check", "--config", alt)
+        self.assertEqual(info["tools"]["source"], "explicit")
+        self.assertEqual(set(info["tools"]["ignored_env"]), {"ZW3D_HOME", "ZW3D_ZIG"})
+        self.assertTrue(self.report("--require", "native", "--config", alt,
+                                    command=doctor.main)["located"])
+        command = ["--say", "轴套", "--execute"]
+        def stop(argv):
+            self.assertEqual(argv, command)
+            self.assertEqual(native.resolve_tools(), (self.sdk, self.zig))
+            raise RuntimeError("stop before build")
+        with patch.object(quick, "main", side_effect=stop):
+            with self.assertRaisesRegex(RuntimeError, "stop before build"):
+                client.main(["--host", "dsh", "--config", str(alt), "--", *command])
+        self.assertEqual(dict(os.environ), before)
+        self.report("--check", status=2)
+        self.assertFalse(self.config.exists())
+
+    def test_invalid_pin_fails_closed_even_with_complete_environment(self):
+        self.report(*self.flags, "--apply")
+        os.environ.update(ZW3D_HOME=str(self.sdk), ZW3D_ZIG=str(self.zig))
+        self.zig.write_bytes(b"changed")
+        with patch.object(native, "resolve_tools", side_effect=AssertionError):
+            self.assertIn("SHA-256", " ".join(self.report("--check", status=2)["missing"]))
+            self.report("--require", "native", command=doctor.main, status=2)
+            for content in ('{}', '{"zig":"a","zig":"b"}', '[]', 'x' * 16385):
+                self.config.write_text(content, encoding="utf-8")
+                self.report("--check", status=2)
+            self.assertTrue(self.report("--check", "--require", "offline")["located"])
+
+    def test_execution_requires_a_trusted_pair_before_dispatch(self):
+        with patch.object(quick, "main", side_effect=AssertionError("must not dispatch")):
+            for option in ("--execute", "--compile"):
+                with self.assertRaises(ValueError):
+                    client.main(["--", "--say", "轴套", option])
+            for option in ("--exec", "--execute=true", "--comp"):
+                with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as error:
+                    client.main(["--", "--say", "轴套", option])
+                self.assertEqual(error.exception.code, 2)
+
+    def test_environment_and_legacy_compatibility(self):
+        old = self.user / ".workbuddy/skills/zw3d-native-modeling"
+        old.mkdir(parents=True)
+        record = dict(home=str(self.sdk), zig=str(self.zig),
+                      zig_sha256=hashlib.sha256(self.zig.read_bytes()).hexdigest())
+        (old / "local-tools.json").write_text(json.dumps(record), encoding="utf-8-sig")
+        self.assertEqual(client_config.select(old)["source"], "legacy")
+        self.report("--check", status=2)
+        os.environ.update(ZW3D_HOME=str(self.sdk), ZW3D_ZIG=str(self.zig))
+        self.assertEqual(self.report("--check")["tools"]["source"], "environment")
+        self.assertEqual(client_config.select(old)["source"], "environment")
+        self.assertEqual(self.report("--require", "native", "--zw3d-home", self.sdk, "--zig",
+                                     self.zig, command=doctor.main)["tools"]["source"], "arguments")
+        self.assertFalse(self.config.exists())
+
+    def test_no_implicit_write_or_unsafe_target(self):
+        for path in ("relative.json", ROOT / "local-tools.json", self.user / "bad.txt",
+                     self.user / ".." / "bad.json"):
+            self.report(*self.flags, "--config", path, status=2)
+        for flags in (["--apply"], ["--check", "--apply"], [*self.flags, "--", "--execute"]):
+            with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as error:
+                client.main(flags)
+            self.assertEqual(error.exception.code, 2)
+        (self.sdk / "ZW3D.lib").unlink()
+        info = self.report(*self.flags, "--apply", status=2)
+        self.assertIn("ZW3D.lib", " ".join(info["missing"]))
+        self.assertFalse(self.user.exists())
+
+    def test_conflict_is_diagnosed_without_loading_other_installation(self):
+        other = self.project / ".dsh/skills/zw3d-native-modeling"
+        other.mkdir(parents=True)
+        (other / "SKILL.md").write_text("# Old V1.0\n", encoding="utf-8")
+        (other / "client.py").write_text("raise AssertionError", encoding="utf-8")
+        info = self.report("--check", "--require", "offline", host="dsh")
+        self.assertIn("project-dsh", info["mismatch"])
+        self.assertIn("V1.0", info["installed"].values())
+        self.assertTrue(info["fixes"])
+
+
+if __name__ == "__main__":
+    unittest.main()

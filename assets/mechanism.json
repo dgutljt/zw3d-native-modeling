@@ -1,0 +1,14 @@
+{
+  "parts_dir": "pair/pack",
+  "steps": 3,
+  "components": [
+    {"id": "P", "file": "Pinion.Z3PRT"},
+    {"id": "W", "file": "Wheel.Z3PRT", "xyz_mm": [93.2548562369075, 0, 1], "rpy_deg": [0, 0, 176.25]}
+  ],
+  "motions": [
+    {"ids": ["P"], "axis": [0, 0, 1], "pivot_mm": [0, 0, 0], "angle_deg": 15},
+    {"ids": ["W"], "axis": [0, 0, 1], "pivot_mm": [93.2548562369075, 0, 0], "angle_deg": -7.5}
+  ],
+  "pairs": [["P", "W"]],
+  "clearance_mm": 0
+}

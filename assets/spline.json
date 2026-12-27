@@ -1,0 +1,23 @@
+{
+  "root": "SP08_矩形花键副.Z3ASM",
+  "teeth": 8,
+  "shaft": {
+    "name": "SP08_外花键轴",
+    "material": "40Cr",
+    "major_mm": 36,
+    "minor_mm": 32,
+    "tooth_width_mm": 6,
+    "length_mm": 58,
+    "bore_mm": 0
+  },
+  "hub": {
+    "name": "SP08_内花键套",
+    "material": "40Cr",
+    "major_mm": 36.3,
+    "minor_mm": 32.2,
+    "slot_width_mm": 6.08,
+    "length_mm": 34,
+    "od_mm": 52
+  },
+  "hub_z_mm": 12
+}

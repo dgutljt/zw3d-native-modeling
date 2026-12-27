@@ -1,0 +1,33 @@
+{
+  "layout": {
+    "root": "Refit.Z3ASM",
+    "parts_dir": "../sleeve/pack",
+    "assemblies": [
+      {
+        "file": "Refit.Z3ASM",
+        "components": [
+          {
+            "file": "Demo_阶梯轴套.Z3PRT"
+          },
+          {
+            "file": "Demo_阶梯轴套.Z3PRT",
+            "xyz_mm": [
+              0,
+              0,
+              37
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "component": 2,
+  "axis": [
+    0,
+    0,
+    1
+  ],
+  "step_mm": 2,
+  "max_steps": 1,
+  "clearance_mm": 0.5
+}

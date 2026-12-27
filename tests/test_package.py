@@ -1,0 +1,136 @@
+"""Synthetic inputs only. Never invoke a host application, SDK or compiler."""
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+import zipfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+try:
+    import package_skill as pkg
+finally:
+    sys.path.pop(0)
+
+
+class ReleaseTests(unittest.TestCase):
+    def setUp(self):
+        self.work = Path(self.enterContext(TemporaryDirectory())).resolve()
+
+    def fixture(self):
+        root = self.work / "skill"
+        paths = sorted(pkg.REQUIRED | {"assets/example.json", "references/demo.md"})
+        for name in paths:
+            p = root / name
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(b"{}\n")
+        manifest = self.work / "files.txt"
+        manifest.write_text("\n".join(paths) + "\n", encoding="utf8")
+        return root, manifest
+
+    def test_metadata_and_private_files_do_not_change_package(self):
+        root, manifest = self.fixture()
+        archive = pkg.build(root, manifest)
+        for item in ("local-tools.json", "assets/local-tools.json", "scripts/test_fake.py",
+                     "scripts/selftest.py", "scripts/__pycache__/client.pyc", "scripts/fake.dll",
+                     "pack/model.Z3PRT", "tools/release.py", ".env", ".git/config", "README.md"):
+            p = root / item
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(b"private")
+        os.utime(root / "SKILL.md", (1234567890, 1234567890))
+        self.assertEqual(archive, pkg.build(root, manifest))
+        self.assertNotIn(b"private", archive)
+        output = self.work / "dist" / "runtime.zip"
+        pkg.write_release(output, archive)
+        self.assertEqual(output.with_suffix(".zip.sha256").read_text("utf8"),
+                         f"{hashlib.sha256(output.read_bytes()).hexdigest()}  runtime.zip\n")
+        with self.assertRaises(FileExistsError):
+            pkg.write_release(output, b"other")
+        self.assertEqual(output.read_bytes(), archive)
+
+    def test_unreviewed_missing_or_unsafe_files_fail_closed(self):
+        root, manifest = self.fixture()
+        (root / "assets/private.json").write_bytes(b"{}")
+        with self.assertRaisesRegex(ValueError, "Review"):
+            pkg.build(root, manifest)
+        (root / "assets/private.json").unlink()
+        for item in ("../private.json", "scripts/../a.py", "scripts/test_bad.py", "assets/local-tools.json",
+                     "scripts/fake.exe", "assets/invalid.json:ads", "C:/Users/name/x.py"):
+            with self.subTest(item=item):
+                self.assertFalse(pkg.eligible(item))
+        (root / "SKILL.md").write_bytes(b"C:/Users/example/private")
+        with self.assertRaisesRegex(ValueError, "private"):
+            pkg.build(root, manifest)
+        (root / "SKILL.md").unlink()
+        with self.assertRaises(FileNotFoundError):
+            pkg.build(root, manifest)
+
+    def test_reproducible_runtime_and_portable_clients(self):
+        data = pkg.build(pkg.SOURCE)
+        with zipfile.ZipFile(io.BytesIO(data)) as package:
+            self.assertIsNone(package.testzip())
+            names = package.namelist()
+            self.assertEqual(names, [f"{pkg.NAME}/{s}" for s in pkg.inventory(pkg.SOURCE)])
+            package.extractall(self.work)
+        root = self.work / pkg.NAME
+        self.assertEqual(pkg.build(root), data)
+        cwd = self.work / "空白 目录"
+        cwd.mkdir()
+        user = self.work / "测试 用户"
+        sdk = self.work / "模拟 中望"
+        for name in ("zw3d.exe", "ZW3D.lib", "ZW3D_Remote.dll", "api/inc/VxApi.h"):
+            f = sdk / name
+            f.parent.mkdir(exist_ok=True, parents=True)
+            f.write_bytes(b"fixture only")
+        zig = self.work / "tools" / "zig.exe"
+        zig.parent.mkdir()
+        zig.write_bytes(b"fixture only, not executable")
+        cfg = user / ".zw3d-native-modeling/local-tools.json"
+        env = {k: os.environ[k] for k in ("SYSTEMROOT", "WINDIR", "LANG") if k in os.environ}
+        env.update(USERPROFILE=str(user), HOME=str(user), PATH=str(cwd),
+                   TMP=str(self.work), TEMP=str(self.work), TMPDIR=str(self.work),
+                   APPDATA=str(user / "Roaming"), LOCALAPPDATA=str(user / "Local"))
+        def run(host, *args, expected=0):
+            cmd = [sys.executable, "-I", "-B", "-S", "-X", "utf8",
+                   str(root / "scripts/client.py"), "--host", host, *args]
+            result = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True,
+                                    encoding="utf8", timeout=30, check=False)
+            self.assertEqual(result.returncode, expected, result.stderr or result.stdout)
+            return result.stdout
+        setup = ("workbuddy", "--setup", "--zw3d-home", str(sdk), "--zig", str(zig), "--json")
+        preview = json.loads(run(*setup))
+        self.assertFalse(preview["applied"])
+        self.assertEqual(Path(preview["config"]), cfg)
+        self.assertFalse(cfg.exists())
+        self.assertTrue(json.loads(run(*setup, "--apply"))["applied"])
+        pinned = cfg.read_bytes()
+        self.assertEqual(json.loads(pinned)["zig_sha256"], hashlib.sha256(zig.read_bytes()).hexdigest())
+        self.assertFalse(json.loads(run(*setup, "--apply", expected=2))["applied"])
+        self.assertEqual(cfg.read_bytes(), pinned)
+        for host in ("workbuddy", "codex", "dsh"):
+            with self.subTest(host=host):
+                report = json.loads(run(host, "--check", "--require", "offline", "--json"))
+                self.assertTrue(report["located"])
+                self.assertEqual(Path(report["root"]), root)
+                self.assertEqual(report["host"], host)
+                if sys.platform == "win32":
+                    shared = json.loads(run(host, "--check", "--json"))
+                    self.assertTrue(shared["located"])
+                    self.assertEqual(shared["tools"]["source"], "user")
+                    self.assertEqual(Path(shared["tools"]["config"]), cfg)
+                    self.assertEqual(cfg.read_bytes(), pinned)
+                preview = run(host, "--", "--say", "做一个轴套，外径42长30，内径20，材料45钢")
+                self.assertIn("轴套", preview)
+                self.assertIn("42", preview)
+                self.assertEqual(list(cwd.iterdir()), [])
+        self.assertEqual(sorted(f.relative_to(self.work).as_posix() for f in root.rglob("*") if f.is_file()),
+                         names)
+        self.assertEqual(pkg.build(root), data)
+
+
+if __name__ == "__main__":
+    unittest.main()

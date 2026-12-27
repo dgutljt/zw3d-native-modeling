@@ -1,0 +1,16 @@
+{
+  "origin": [0, 0, 0],
+  "tangent": [0, 0, 1],
+  "u": [1, 0, 0],
+  "route": [
+    {"line": 62, "ref": "进直段"},
+    {"arc": [128, 50, 0], "ref": "一弯"},
+    {"line": 48, "ref": "中直段"},
+    {"arc": [116, 35, 100], "ref": "二弯"},
+    {"line": 58, "ref": "出直段"}
+  ],
+  "sections": {"start": [76, 54, 10], "end": [58, 46, 12]},
+  "roll": {"start": 0, "end": 12},
+  "wall": 3, "rim": 19, "depth": 10, "bolt": 8,
+  "ribLen": 25, "ribHeight": 11, "ribThick": 5
+}

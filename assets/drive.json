@@ -1,0 +1,10 @@
+{
+  "pack": "pair/pack",
+  "root": "Pair.Z3ASM",
+  "driver": {"file": "Pinion.Z3PRT", "teeth": 24},
+  "driven": {"file": "Wheel.Z3PRT", "teeth": 48},
+  "rpm": 120,
+  "turns": 1,
+  "steps": 48,
+  "check_interference": true
+}

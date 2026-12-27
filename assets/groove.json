@@ -1,0 +1,59 @@
+{
+  "name": "F02_环槽座",
+  "material": "45钢",
+  "operations": [
+    {
+      "kind": "cylinder",
+      "base": [
+        0,
+        0,
+        0
+      ],
+      "d": 90,
+      "length": 24
+    },
+    {
+      "kind": "round",
+      "r": 45,
+      "z": 24,
+      "size": 3,
+      "face": "top"
+    },
+    {
+      "kind": "groove",
+      "r_min": 42,
+      "r_max": 47,
+      "z": 6,
+      "width": 3
+    },
+    {
+      "kind": "pocket",
+      "min": [
+        -18,
+        -15,
+        16
+      ],
+      "size": [
+        36,
+        30,
+        10
+      ],
+      "radius": 5
+    },
+    {
+      "kind": "hole",
+      "base": [
+        -48,
+        0,
+        12
+      ],
+      "d": 4,
+      "length": 96,
+      "axis": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}

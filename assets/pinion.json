@@ -1,0 +1,14 @@
+{
+  "name": "InputPinion", "material": "20CrMnTi",
+  "teeth": 20, "module_mm": 2, "helix_deg": 0,
+  "width_mm": 20, "bore_mm": 0,
+  "shaft": {
+    "left": [
+      {"od_mm": 20, "length_mm": 56},
+      {"od_mm": 24, "length_mm": 8}
+    ],
+    "right": [
+      {"od_mm": 20, "length_mm": 60}
+    ]
+  }
+}

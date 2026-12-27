@@ -1,0 +1,20 @@
+{
+  "parts_dir": "pack",
+  "root": "Main.Z3ASM",
+  "assemblies": [
+    {
+      "file": "Pair.Z3ASM",
+      "components": [
+        {"file": "Demo_阶梯轴套.Z3PRT"},
+        {"file": "Demo_阶梯轴套.Z3PRT", "xyz_mm": [0, 0, 45], "rpy_deg": [0, 0, 45], "mode": "lock"}
+      ]
+    },
+    {
+      "file": "Main.Z3ASM",
+      "components": [
+        {"file": "Pair.Z3ASM"},
+        {"file": "Pair.Z3ASM", "xyz_mm": [80, 0, 0], "rpy_deg": [0, 0, 90]}
+      ]
+    }
+  ]
+}

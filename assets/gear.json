@@ -1,0 +1,9 @@
+{
+  "name": "Demo_斜齿轮",
+  "material": "20CrMnTi",
+  "teeth": 24,
+  "module_mm": 2.5,
+  "helix_deg": 15,
+  "width_mm": 20,
+  "bore_mm": 25
+}

@@ -1,0 +1,16 @@
+{
+  "root": "Matched.Z3ASM",
+  "base": "../case1",
+  "bearings": [
+    "../b3",
+    "../b2",
+    "../b1"
+  ],
+  "shaft_d_mm": [
+    20,
+    25,
+    30
+  ],
+  "bolts": "../bolt",
+  "pins": "../pin"
+}

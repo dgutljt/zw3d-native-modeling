@@ -1,0 +1,12 @@
+{
+  "name": "P16_行星锥齿轮",
+  "material": "20CrMnTi",
+  "teeth": 16,
+  "mate_teeth": 30,
+  "module_mm": 4,
+  "width_mm": 20,
+  "bore_mm": 26,
+  "backing_mm": 2,
+  "root_fillet_mm": 2.2,
+  "thinning_mm": 0.12
+}

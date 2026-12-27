@@ -1,0 +1,13 @@
+{
+  "name": "F01_阶梯法兰",
+  "material": "45钢",
+  "operations": [
+    {"kind":"cylinder","base":[0,0,0],"d":100,"length":10},
+    {"kind":"cylinder","base":[0,0,9],"d":48,"length":17},
+    {"kind":"bore","base":[0,0,-1],"d":20,"length":28,"variable":"HubBore","trial_d":20.1},
+    {"kind":"keyway","min":[9,-3,-1],"size":[3.8,6,28]},
+    {"kind":"bolt_circle","pcd":76,"count":6,"d":7,"z":-1,"length":12,"counterbore":{"d":12,"z":6,"length":5}},
+    {"kind":"chamfer","r":24,"z":26,"size":1,"face":"top"}
+  ],
+  "expected":{"bounds_mm":[-50,-50,0,50,50,26],"volume_mm3":94689.93737437,"trial_volume_mm3":94615.97313768}
+}

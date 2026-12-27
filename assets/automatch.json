@@ -1,0 +1,14 @@
+{
+  "root": "Auto.Z3ASM",
+  "base": "../housing",
+  "bearings": [
+    "../br10",
+    "../br06",
+    "../br07"
+  ],
+  "shaft_d_mm": [
+    30,
+    35,
+    50
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Demo_阶梯轴套",
+  "material": "45钢",
+  "bore_mm": 20,
+  "segments": [
+    {"length_mm": 18, "od_mm": 32},
+    {"length_mm": 8, "od_mm": 42},
+    {"length_mm": 12, "od_mm": 30}
+  ]
+}

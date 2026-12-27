@@ -1,0 +1,9 @@
+{
+  "name": "H5", "material": "ADC12-F",
+  "depth_mm": 70, "seat_mm": 18, "wall_mm": 6, "gap_mm": 5,
+  "axes": [
+    {"x_mm": 0,      "y_mm": 0, "bore_mm": 42, "tip_mm": 44},
+    {"x_mm": 70.08,  "y_mm": 0, "bore_mm": 47, "tip_mm": 104},
+    {"x_mm": 175.16, "y_mm": 0, "bore_mm": 55, "tip_mm": 155}
+  ]
+}

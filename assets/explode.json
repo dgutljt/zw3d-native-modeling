@@ -1,0 +1,19 @@
+{
+  "pack": "fit/pack",
+  "root": "BX3_轴承座试装.Z3ASM",
+  "snapshot": "BX3_轴承座爆炸图.Z3ASM",
+  "axis": "Z",
+  "gap_mm": 44,
+  "video": {
+    "title": "三轴箱座与六处轴承",
+    "fps": 25,
+    "width": 1920,
+    "step_s": 0.84,
+    "eye": [
+      0.86,
+      0.56,
+      1
+    ],
+    "switch_side": true
+  }
+}

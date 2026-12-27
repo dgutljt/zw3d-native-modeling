@@ -1,0 +1,61 @@
+{
+  "parts_dir": "pack",
+  "root": "Main.Z3ASM",
+  "assemblies": [
+    {
+      "file": "Pair.Z3ASM",
+      "components": [
+        {
+          "file": "Demo_阶梯轴套.Z3PRT"
+        },
+        {
+          "file": "Demo_阶梯轴套.Z3PRT",
+          "mode": "journal",
+          "xyz_mm": [
+            0,
+            0,
+            38
+          ],
+          "mate": {
+            "base": [
+              20,
+              0,
+              38,
+              38
+            ],
+            "moving": [
+              20,
+              0,
+              38,
+              0
+            ],
+            "gap_mm": 0,
+            "axis_same": true,
+            "plane_same": false
+          }
+        }
+      ]
+    },
+    {
+      "file": "Main.Z3ASM",
+      "components": [
+        {
+          "file": "Pair.Z3ASM"
+        },
+        {
+          "file": "Pair.Z3ASM",
+          "xyz_mm": [
+            80,
+            0,
+            0
+          ],
+          "rpy_deg": [
+            0,
+            0,
+            90
+          ]
+        }
+      ]
+    }
+  ]
+}

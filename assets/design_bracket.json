@@ -1,0 +1,304 @@
+{
+  "parameters": {
+    "angle_deg": 20,
+    "t": 14,
+    "bore": 36,
+    "radius": 10,
+    "chamfer": 1.2
+  },
+  "formulas": {
+    "c": "cosd(angle_deg)",
+    "s": "sind(angle_deg)",
+    "z0": "t-6",
+    "seatX": "55-78*s",
+    "seatZ": "z0+78*c",
+    "rimX": "seatX+21*c",
+    "rimZ": "seatZ+21*s",
+    "lean": "tand(20)-tand(angle_deg)"
+  },
+  "checks": {
+    "板根内埋": "t>6",
+    "根部不高出底板": "0<=12*s<6",
+    "支架朝向": "0<=angle_deg<90",
+    "凸台孔口余量": "0<bore<60-2*chamfer",
+    "孔口倒角": "0<chamfer<9",
+    "地脚孔避开圆角": "0<radius<27"
+  },
+  "labels": {
+    "倾角": "angle_deg",
+    "底板厚度": "t",
+    "中心孔直径": "bore",
+    "底板圆角": "radius",
+    "孔口倒角": "chamfer"
+  },
+  "model": {
+    "name": "斜置双筋支架",
+    "material": "Q355B",
+    "operations": [
+      {
+        "kind": "box",
+        "min": [
+          0,
+          -55,
+          0
+        ],
+        "size": [
+          150,
+          110,
+          "=t"
+        ]
+      },
+      {
+        "kind": "edge_fillet",
+        "size": "=radius",
+        "select": {
+          "kind": "parallel",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "length": "=t",
+          "count": 4
+        }
+      },
+      {
+        "kind": "linear_pattern",
+        "count": 2,
+        "delta": [
+          111,
+          0,
+          0
+        ],
+        "operations": [
+          {
+            "kind": "hole",
+            "base": [
+              18,
+              -40,
+              -1
+            ],
+            "d": 12,
+            "length": "=t+2"
+          },
+          {
+            "kind": "hole",
+            "base": [
+              18,
+              40,
+              -1
+            ],
+            "d": 12,
+            "length": "=t+2"
+          }
+        ]
+      },
+      {
+        "kind": "plane_extrude",
+        "origin": [
+          55,
+          -42,
+          "=z0"
+        ],
+        "normal": [
+          "=c",
+          0,
+          "=s"
+        ],
+        "x_axis": [
+          0,
+          1,
+          0
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            84,
+            0
+          ],
+          [
+            84,
+            78,
+            42,
+            120
+          ],
+          [
+            0,
+            78
+          ]
+        ],
+        "length": 12
+      },
+      {
+        "kind": "cylinder",
+        "base": [
+          "=seatX-3*c",
+          0,
+          "=seatZ-3*s"
+        ],
+        "d": 60,
+        "length": 24,
+        "axis": [
+          "=c",
+          0,
+          "=s"
+        ]
+      },
+      {
+        "kind": "mirror",
+        "axis": "y",
+        "operations": [
+          {
+            "kind": "plane_extrude",
+            "origin": [
+              0,
+              34,
+              0
+            ],
+            "normal": [
+              0,
+              -1,
+              0
+            ],
+            "x_axis": [
+              1,
+              0,
+              0
+            ],
+            "points": [
+              [
+                "=54+3*lean",
+                "=t-3"
+              ],
+              [
+                124,
+                "=t-3"
+              ],
+              [
+                124,
+                "=t+8"
+              ],
+              [
+                "=38+74*lean",
+                "=t+68"
+              ],
+              [
+                "=31+74*lean",
+                "=t+68"
+              ]
+            ],
+            "length": 8
+          }
+        ]
+      },
+      {
+        "kind": "plane_holes",
+        "origin": [
+          0,
+          40,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "x_axis": [
+          1,
+          0,
+          0
+        ],
+        "centers": [
+          [
+            81,
+            "=t+18"
+          ]
+        ],
+        "length": 80,
+        "d": 21
+      },
+      {
+        "kind": "plane_holes",
+        "origin": [
+          "=55-6*c",
+          -42,
+          "=z0-6*s"
+        ],
+        "normal": [
+          "=c",
+          0,
+          "=s"
+        ],
+        "x_axis": [
+          0,
+          1,
+          0
+        ],
+        "centers": [
+          [
+            42,
+            78
+          ]
+        ],
+        "length": 31,
+        "d": "=bore"
+      },
+      {
+        "kind": "edge_chamfer",
+        "size": "=chamfer",
+        "select": {
+          "kind": "rim",
+          "axis": [
+            "=c",
+            0,
+            "=s"
+          ],
+          "center": [
+            "=rimX",
+            0,
+            "=rimZ"
+          ],
+          "d": "=bore"
+        }
+      }
+    ]
+  },
+  "aliases": [
+    "支架"
+  ],
+  "features": {
+    "两侧加强筋": [
+      [
+        5,
+        "operations"
+      ]
+    ],
+    "安装孔位置": [
+      [
+        2,
+        "delta"
+      ],
+      [
+        2,
+        "operations",
+        0,
+        "base"
+      ],
+      [
+        2,
+        "operations",
+        1,
+        "base"
+      ]
+    ],
+    "孔口边": [
+      [
+        8,
+        "select"
+      ]
+    ]
+  }
+}

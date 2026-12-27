@@ -1,0 +1,28 @@
+{
+  "kind": "bevel",
+  "root": "B16_30_直齿锥齿轮副.Z3ASM",
+  "driver": {
+    "name": "P16_行星锥齿轮",
+    "material": "20CrMnTi",
+    "teeth": 16,
+    "mate_teeth": 30,
+    "module_mm": 4,
+    "width_mm": 20,
+    "bore_mm": 26,
+    "backing_mm": 2,
+    "root_fillet_mm": 2.2,
+    "thinning_mm": 0.12
+  },
+  "driven": {
+    "name": "S30_半轴锥齿轮",
+    "material": "20CrMnTi",
+    "teeth": 30,
+    "mate_teeth": 16,
+    "module_mm": 4,
+    "width_mm": 20,
+    "bore_mm": 48,
+    "backing_mm": 2,
+    "root_fillet_mm": 1.2,
+    "thinning_mm": 0.12
+  }
+}

@@ -1,0 +1,93 @@
+# 中望 3D 原生建模 · ZW3D Native Modeling
+
+[![Windows 离线检查](https://github.com/dgutljt/zw3d-native-modeling/actions/workflows/offline.yml/badge.svg)](https://github.com/dgutljt/zw3d-native-modeling/actions/workflows/offline.yml)
+[下载运行包](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) · [English](README_EN.md) · [实做示例](examples/README.md) · [更新记录](CHANGELOG.md) · [三端配置](references/clients.md)
+
+**用中文给出尺寸，在本机中望 3D 建件，再接着改。** 可以从一句话、一份 STEP、一个原生单件或上轮作业开始。适用于 Codex、WorkBuddy 和 DeepSeek Harness（DSH），也可以直接从终端运行。
+
+![中望原生建模导出的三个示例。斜耳支座、偏置方圆过渡件和带端面环槽的止口盘](docs/examples.png)
+
+图中三个零件均由本项目从参数生成，按实际导出的 STEP 网格渲染。可用[对应指令](examples/README.md)从头复现。
+
+> **V8.6** · 例如先做一个斜耳支座，在底面排三个孔，在斜面上打一个盲孔。再说“倾角改为 24 度，筋数改为 4，安装槽位置不动”。程序对着新模型重新找面和孔，之后还可以单独改盲孔深度。
+
+## 先试一条指令
+
+1. 从 [Releases](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) 下载 `zw3d-native-modeling_v8.6.zip` 和同名 `.sha256`。可用 PowerShell 的 `Get-FileHash` 对照校验值。把 ZIP 解压到新目录，进入包含 `SKILL.md` 和 `scripts` 的那一层。使用源码时直接进入仓库根目录。
+2. 准备可信的 64 位 Python 3.11+。把下面的解释器路径改成本机实际值。基础预览只用标准库，无需安装中望或编译器。
+3. 在 PowerShell 运行以下命令。`--host` 可换成 `workbuddy` 或 `dsh`，不传时自动识别。客户端参数放在 `--` 前，建模参数放在后面。
+
+~~~powershell
+$Py = 'C:\Tools\Python312\python.exe'
+$S = (Get-Location).Path
+$entry = Join-Path $S 'scripts\client.py'
+& $Py -I -B -X utf8 $entry --host codex --check --require offline
+& $Py -I -B -X utf8 $entry -- --brief --do "新建原生止口盘" --then "中心孔改为34" --then "盘厚加2，六孔改八孔，沉孔跟随"
+~~~
+
+预览应显示末版 **中心孔 Ø34、盘厚 16、8 个 Ø8 孔**。不会启动 CAD 或写入模型。想看支持哪些说法，可用 `-- --index`。
+
+## 生成原生文件
+
+| 用途 | 本机条件 |
+|---|---|
+| 创建或修改 Z3PRT、Z3ASM | Windows x64，已许可的中望 3D 2026、同版 C++ SDK、Zig 0.13.0 |
+| 读矢量 PDF、深度分析 STEP、处理 DWG | 按需准备[相应依赖](references/runtime.md)，基础预览和常规原生建模无需全部安装 |
+| 给客户端自动发现 | 将整个 `zw3d-native-modeling` 文件夹放到对应的技能目录。保留旧版备份，并在会话中确认实际读取版本 |
+
+**首次配置**　`--setup` 只读列出候选。先核实程序来源、版本、安装目录和摘要。下列路径仅作示例。配置预览不会运行 Zig。
+
+~~~powershell
+& $Py -I -B -X utf8 $entry --setup
+$Zw = 'C:\Program Files\ZWSOFT\ZW3D 2026'
+$Zig = 'C:\Tools\zig-0.13.0\zig.exe'
+& $Py -I -B -X utf8 $entry --setup --zw3d-home $Zw --zig $Zig
+~~~
+
+确认无误后新建当前用户的工具配置。已有文件会保留。三个客户端可共用该配置，也可用 [`--config`](references/clients.md) 分别指定。
+
+~~~powershell
+& $Py -I -B -X utf8 $entry --setup --zw3d-home $Zw --zig $Zig --apply
+& $Py -I -B -X utf8 $entry --check
+~~~
+
+**实际执行**　确认有权启动本机程序、编译并临时加载插件。请先阅读[运行与隔离](references/runtime.md#每次原生执行)。在技能目录外、与 `APPDATA` 同盘的可写短路径运行。已有中望进程或 8000 端口被占用时应停止，程序不会操作现有窗口或键鼠。只用可信输入副本，输出目录必须尚未存在。
+
+~~~powershell
+$job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','盘厚加2，六孔改八孔，沉孔跟随')
+& $Py -I -B -X utf8 $entry --host workbuddy -- --brief @job --step --out .\盘A --execute
+& $Py -I -B -X utf8 $entry --host dsh -- --brief --next .\盘A --do "中心孔改为36"
+~~~
+
+第一条在一次后台会话中保存三版，交付件在 `盘A\r03\pack`。第二条从末版预览改动。实际续改再指定新的 `--out` 和 `--execute`。想保留设计关系，请保存完整作业目录或[导出交接副本](references/handoff83.md)。
+
+## 选一个适合的入口
+
+| 当前需要 | 入口 |
+|---|---|
+| 已知多步，或只想建最后一版 | [`--then` 和 `--final-only`](references/batches86.md) |
+| 做一步看一步，少传重复内容 | [`--live --brief`](references/brief85.md) · [查结构和逐句续改](references/live84.md) |
+| 选中一组孔，命名后继续改 | [几何选改](references/select84.md) · [中文短句](references/do85.md) |
+| 加孔、槽、凸台、沉孔、环槽或圆角 | [面上追加](references/append85.md) · [复杂组合件](references/compact.md) |
+| 弯管、方圆过渡、原生配置和特征复用 | [弯管](references/path83.md) · [混合放样](references/hybrid.md) · [配置](references/config82.md) · [模块](references/modules82.md) |
+| 读图、拆件、装配和故障续建 | [视图](references/drawing_views.md) · [导入](references/exchange.md) · [装配](references/assemble.md) · [保存点](references/resume84.md) · [完整目录](references/catalog.md) |
+
+## 能力边界
+
+- 中文短句支持明确的尺寸和关系。存在多种可能时请给基准、方向、位置或候选编号。任意曲面加工、从 STEP 恢复原厂参数树、陌生散件自动装对均不作保证。[试装结果](references/fit.md)须人工确认。
+- 斜面追加面向可确认局部坐标的平面。90° 沉头用通孔的 45° 入口倒角实现。材料与质量、配合、公差、可制造性仍需按工程用途复核。
+- 本地脚本可以离线工作。使用聊天客户端前请核实模型、附件和回执的共享范围。`--host` 用来标记来源。三端本机运行结果不代表每一台电脑都能自动发现技能或启动中望。
+
+## 从源码测试与打包
+
+完整源码包含自动发现的离线测试。Windows 上可用以下命令验证，不需要 CAD。可选库缺失的测试会标明跳过。CI 不调用真实中望。
+
+~~~powershell
+& $Py -I -B -X utf8 .\tools\offline_ci.py
+& $Py -I -B -X utf8 .\tools\package_skill.py --audit
+& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v8.6.zip
+~~~
+
+打包只收录[清单](tools/runtime-files.txt)中的运行文件，另写 SHA-256。请勿提交工具配置、SDK、插件、私有模型或日志。详见[隐私与问题反馈](PRIVACY.md)和[发布范围](NOTICE.md)。
+
+本项目独立开发，与中望软件及各客户端厂商无隶属关系。

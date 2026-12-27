@@ -1,0 +1,12 @@
+{
+  "name": "G1_变位键槽斜齿轮",
+  "material": "20CrMnTi",
+  "teeth": 24,
+  "module_mm": 2.5,
+  "helix_deg": 15,
+  "width_mm": 20,
+  "bore_mm": 25,
+  "profile_shift": 0.2,
+  "tip_shortening": 0.04,
+  "keyway": {"width_mm": 8, "depth_mm": 3.3}
+}

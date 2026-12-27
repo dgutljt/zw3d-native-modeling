@@ -1,0 +1,40 @@
+# ZW3D Native Modeling
+
+[简体中文](README.md) · [Download](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) · [Reproducible examples](examples/README.md) · [Runtime notes](references/runtime.md)
+
+Build parts from dimensional requests in Chinese, edit a group of holes on a STEP file, or continue from a previous job. Codex, WorkBuddy, DeepSeek Harness (DSH) and a local terminal can use the same scripts. Native runs use a licensed, local copy of ZW3D.
+
+![Actual STEP geometry of a bracket, a lofted transition and a pilot flange](docs/examples.png)
+
+## Try a preview
+
+Download the runtime ZIP and its SHA-256 file from Releases. Check the digest and extract into a fresh directory. In PowerShell, open the folder containing `SKILL.md`. Set a trusted absolute path to 64-bit Python 3.11 or later. The following example only needs the standard library.
+
+~~~powershell
+$Py = 'C:\Tools\Python312\python.exe'
+$entry = (Resolve-Path '.\scripts\client.py').Path
+& $Py -I -B -X utf8 $entry --host codex --check --require offline
+$job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','盘厚加2，六孔改八孔，沉孔跟随')
+& $Py -I -B -X utf8 $entry -- --brief @job
+~~~
+
+This asks for a flange with a 34 mm bore, a plate 2 mm thicker than the original and eight counterbored holes in place of six. The final plate is 16 mm thick. Chinese commands use supported phrases. When a step needs a real face measurement, the preview stops at the first step and flags the remaining work.
+
+## Native run
+
+Use Windows x64, licensed ZW3D 2026, its matching C++ SDK and a trusted Zig 0.13.0 installation. Use [the setup guide](references/clients.md) to check paths and create a local configuration. `--setup` lists possible locations without launching a compiler. Supply explicit verified locations and add `--apply` only after reviewing the preview. Use `--check` to confirm file discovery. Licensing and actual CAD execution require a local test.
+
+Read the [execution conditions](references/runtime.md#每次原生执行) before running. You need permission to compile and load a temporary plugin. Close ZW3D yourself, leave TCP port 8000 free and work on trusted copies. Use a short, writable directory outside the skill on the same drive as APPDATA. Native paths and part names must round-trip through the system ANSI code page. The Chinese examples require a compatible locale.
+
+~~~powershell
+& $Py -I -B -X utf8 $entry --host workbuddy -- --brief @job --step --out .\runA --execute
+& $Py -I -B -X utf8 $entry --host dsh -- --brief --next .\runA --do "中心孔改为36"
+~~~
+
+The first command creates three separate revisions in one background session. The last deliverables are in `runA\r03\pack`. The second command previews a 36 mm bore based on that revision. Preserve the full job or export a [handoff](references/handoff83.md) to retain editable relationships.
+
+Use [`--final-only`](references/batches86.md) for supported parameter changes when intermediate files are unnecessary. Use [`--live --brief`](references/live84.md) when each decision depends on the preceding result. An imported STEP file carries geometry, and recovery of an original feature tree is outside the scope of this project. Automatic assembly proposals require review.
+
+## Development
+
+From the full checkout, run `python -I -B -X utf8 tools/offline_ci.py` on Windows with a trusted interpreter. CI tests the standard-library path and the reproducible runtime archive without launching CAD. Optional geometry and PDF tests are skipped where their dependencies are unavailable. See [privacy guidance](PRIVACY.md) and [distribution terms](NOTICE.md).
