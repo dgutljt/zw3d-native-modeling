@@ -193,8 +193,8 @@ def run_native(items, args, run):
     return result
 
 
-GUIDE = """接 client.py --，默认预览
---examples / --example 10.2
+GUIDE = """默认预览
+--examples / --example 10.2 / --batch -h
 新建 --do "原生参数板80×60×8，通孔(0,0)D10" --sketch 图.html
 重建 --from-step 件.stp --sketch 图.html
 接图 --design-file 设计.txt
@@ -204,7 +204,7 @@ GUIDE = """接 client.py --，默认预览
 读图 --dxf 板.dxf --layers
 原位 --import 整机.stp
 试装 --fit 整机.stp
-看图 --view 新 --before 旧 --out 图.html
+看图 --view 新 --out 图.html
 查参 --index 上轮 / --append -h"""
 
 
@@ -213,6 +213,9 @@ def main(argv=None):
     if argv and argv[0]=="--brief":
         import brief85
         return brief85.once(argv[1:])
+    if argv and argv[0]=="--batch":
+        import batch98
+        return batch98.main(argv[1:])
     if argv and argv[0]=="--example":
         import example97
         argv=example97.expand(argv)

@@ -125,3 +125,5 @@ $Cfg = Join-Path $HOME '.zw3d-native-modeling\tools-2026.json'
 
 - 单次调用可接 [--hybrid](hybrid.md)、[--family](config82.md)、[--module](modules82.md)。多轮已知才用 `--then`。变截面件与原生配置可用 `--next` 续改。查单个配置用 `--next 上轮 --focus S25`。
 - 三端只需建模包。动画扩展仅给 Codex，勿在此入口转发。切勿跨机加载旧作业 DLL。
+
+要做几件独立零件时，可用 [--batch](batch98.md)。三端只需传入一次参数，无需保持交互连接。

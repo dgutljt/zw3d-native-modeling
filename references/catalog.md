@@ -93,3 +93,5 @@ python -B "$S/scripts/zw3d.py" pair .\pair.json --out .\plan01
 
 - [本地示例](examples97.md)　--examples 查目录，--example 10.2 取指定版本。
 - [沉孔与平底盲腔](recess97.md)　单侧异深孔腔和圆腔改径。
+
+- [独立多件](batch98.md)　--batch 配合 --also，共用一次后台启动，单独交付。

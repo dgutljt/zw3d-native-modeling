@@ -46,7 +46,7 @@ def _leaf(name):
 
 def compatible(source, current, kind, tracked=False):
     """Explicit compatibility for known, validated v1 handoff kinds."""
-    versions = ("V8.6", "V8.6.1", "V8.7", "V8.8", "V8.9", "V9.0", "V9.1", "V9.2", "V9.3", "V9.4", "V9.5", "V9.6", "V9.7")
+    versions = ("V8.6", "V8.6.1", "V8.7", "V8.8", "V8.9", "V9.0", "V9.1", "V9.2", "V9.3", "V9.4", "V9.5", "V9.6", "V9.7", "V9.8")
     if source not in versions and source not in ("V8.4","V8.5"):
         return False
     if current in versions:

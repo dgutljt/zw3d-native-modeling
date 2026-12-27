@@ -261,7 +261,7 @@ def main(argv=None):
     cli.add_argument("--require", choices=("offline", "native", "direct", "pdf", "fit"))
     cli.add_argument("--json", action="store_true")
     split = argv.index("--") if "--" in argv else len(argv)
-    if argv and argv[0] in ("--index","--example","--examples","--do","--on","--next","--append","--hybrid","--brief"):
+    if argv and argv[0] in ("--index","--batch","--example","--examples","--do","--on","--next","--append","--hybrid","--brief"):
         cli.error("建模命令前需加分隔符 --。示例见 client.py -- --index")
     args = cli.parse_args(argv[:split])
     options = [v.partition("=")[0] for v in argv[:split]]

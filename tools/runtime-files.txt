@@ -100,6 +100,7 @@ assets/webgear.json
 references/advanced.md
 references/append85.md
 references/assemble.md
+references/batch98.md
 references/batches86.md
 references/bearing.md
 references/bevel.md
@@ -176,6 +177,8 @@ scripts/assemble.py
 scripts/assembly.py
 scripts/audit.py
 scripts/automatch.py
+scripts/batch98.py
+scripts/batch_args98.py
 scripts/bearing.py
 scripts/bevel.py
 scripts/blind_features.py

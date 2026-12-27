@@ -137,7 +137,7 @@ def run(argv, invoke, *, fast=False):
         _lean.reset(token)
     if rc in (None,0) and trial.entries:
         try:
-            if (root/"verified.json").is_file() or (root/"sequence86.json").is_file():
+            if any((root/name).is_file() for name in ("verified.json","sequence86.json","batch98.json")):
                 trial.finish()
         except Exception:
             # Only optional post-success housekeeping is inside this handler.

@@ -51,6 +51,7 @@ checkpoints.json
 !/docs/
 !/docs/examples.png
 !/docs/rocker.svg
+!/docs/start.html
 !/examples/
 !/examples/*.md
 !/.github/ISSUE_TEMPLATE/
