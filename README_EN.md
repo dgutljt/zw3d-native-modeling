@@ -6,6 +6,8 @@ Build parts from dimensional requests in Chinese, edit a group of holes on a STE
 
 ![Actual STEP geometry of a bracket, a lofted transition and a pilot flange](docs/examples.png)
 
+[Download the interactive examples](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v8.6.1/ZW3D-examples_v8.6.1.html). Open the file locally to orbit three real STEP meshes, switch between eight design states and copy their preview commands. No installation or network connection is needed to explore the examples.
+
 ## Try a preview
 
 Download the runtime ZIP and its SHA-256 file from Releases. Check the digest and extract into a fresh directory. In PowerShell, open the folder containing `SKILL.md`. Set a trusted absolute path to 64-bit Python 3.11 or later. The following example only needs the standard library.
