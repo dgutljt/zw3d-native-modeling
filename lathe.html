@@ -59,7 +59,12 @@ h1 small{color:#95dfd1;font:600 14px var(--mono);letter-spacing:.04em}
   padding:0;background:transparent;border:0;font-family:var(--mono),"Microsoft YaHei",sans-serif;
   font-size:15px;letter-spacing:.015em;max-height:10em}
 #copy,#close{font-weight:600;color:white;background:var(--teal);min-height:46px;padding-inline:22px}
-#copy{grid-column:2;grid-row:1/3;min-width:145px}
+.outputActions{grid-column:2;grid-row:1/3;display:flex;align-items:stretch;gap:8px}
+#copy{min-width:132px}
+#save94{background:#fff;border:1px solid #b3d2d3;color:var(--teal);font-size:14px;min-height:44px}
+#save94:not(:disabled):hover{background:var(--soft)}
+#saveIssue94{color:var(--red);font-size:13px;grid-column:1/-1;margin:2px 0}
+#frameNote94{font-size:13px;line-height:1.55;color:var(--teal);overflow-wrap:anywhere;margin:0 0 12px}
 #notification{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;pointer-events:none;
   background:var(--ink);color:#fff;border-radius:10px;padding:11px 18px;font-size:14px;z-index:3;
   box-shadow:0 3px 16px #112c3e24}
@@ -225,6 +230,7 @@ input[aria-invalid=true]{color:#a52219;border-color:#bc4432;background:#fff5f1}
   .kind{font-size:12px}
   .part{padding-bottom:12px}
   .result{display:flex;flex-direction:column;align-items:stretch}
+  .outputActions>*{flex:1;padding-inline:3px}
   .action-title{justify-content:space-between;font-size:14px;flex-wrap:wrap}
   .action-title .ico{display:none}
   .action-title small{font-size:12px}
@@ -251,6 +257,43 @@ input[aria-invalid=true]{color:#a52219;border-color:#bc4432;background:#fff5f1}
 @media(max-width:550px){.latheSpin #spinGuide93{font-size:12px;padding:3px 11px 10px}
  .latheSpin #spinTools93{gap:4px}.latheSpin #spinTools93 button{padding:4px 6px}
  .draw-head #viewTools{margin-left:auto}.latheSpin .draw-head{justify-content:flex-start}}
+.latheSpin #inspector94{display:none}
+#inspector94{padding:11px 16px;background:#fff;border-top:1px solid var(--edge);font-size:13px}
+#inspector94 .line{gap:8px;flex-wrap:wrap}
+#inspector94 .tools{gap:4px}
+#inspector94 :is(select,input,button){height:36px;min-height:36px;border:1px solid #cbdbe3;
+  border-radius:7px;padding:4px 8px;color:var(--ink);background:#f9fbfc}
+#inspector94 select{font:inherit;cursor:pointer}
+#inspector94 select:focus-visible{outline:2px solid var(--teal)}
+#inspector94 button{font-weight:600}
+#inspector94 :is(#seek94,#scale94){color:var(--teal);background:var(--soft);border-color:#bbded7}
+#inspector94 #scale94{font:13px var(--mono);min-width:55px}
+#inspector94 #index94{width:52px}
+#inspector94 #apply94{background:var(--teal);border-color:var(--teal);color:#fff}
+#inspector94 button:not(:disabled):hover{border-color:var(--teal)}
+#inspector94 #value94{width:112px}
+#inspector94 #value94.axial{padding-right:23px}
+#inspector94 #sign94{background:none;color:#507184;border:none;padding:0;font-size:17px}
+#inspector94 #value94[aria-invalid=true]{background:#fff3ef;border-color:#bc4432}
+#inspector94 #edit94{margin-top:9px}
+#edgeTitle94{color:var(--teal);font-weight:600}
+#edgeField94{gap:7px!important}
+#edgeLabel94{white-space:nowrap}
+#edgeNote94{color:var(--sub)}
+#drawing .edge94{stroke:transparent;cursor:pointer;pointer-events:stroke;fill:none}
+#drawing .edge94:hover{stroke:#00756e33}
+#drawing.panning{cursor:grabbing}
+#rows .row.paired94{background:#e1f3ef;box-shadow:inset 3px 0 var(--teal)}
+@media(max-width:560px){
+  #inspector94{padding:9px}
+  #inspector94 :is(select,input,button){height:39px;padding:3px 6px}
+  #inspector94 #value94{width:105px}
+  #inspector94 #index94{width:45px}
+  #inspector94 .tools{gap:3px}
+  #inspector94 .line{gap:5px}
+  #inspector94 #scale94{min-width:47px}
+  #inspector94 #edit94{margin-top:7px}
+}
 </style>
 </head>
 <body>
@@ -286,6 +329,7 @@ input[aria-invalid=true]{color:#a52219;border-color:#bc4432;background:#fff5f1}
 <main class="shell">
   <nav class="presets" id="presets" aria-label="从空白或示例开始"></nav>
   <p id="revision" hidden><strong>从已有剖面续改</strong> 顶点和经点编号固定。拖点或改表格可生成改动，橙色虚线保留原形。</p>
+  <p id="frameNote94" hidden></p>
   <div class="workspace">
     <section class="drawing" aria-label="回转件的轴向剖面">
       <div class="draw-head">
@@ -329,6 +373,36 @@ input[aria-invalid=true]{color:#a52219;border-color:#bc4432;background:#fff5f1}
         <div><span><i></i>顶点</span><span><i class="through"></i>经点</span><span id="oldKey" hidden><i class="before"></i>原形</span></div>
         <output id="position" aria-live="off"></output>
       </div>
+      <div id="inspector94" hidden>
+        <div class="line">
+          <div class="tools" role="group" aria-label="按编号定位">
+            <select id="target94" aria-label="定位类型">
+              <option value="edge">边</option><option value="vertex">顶点</option><option value="via">经点</option>
+            </select>
+            <input id="index94" value="1" inputmode="numeric" aria-label="定位编号" autocomplete="off">
+            <button id="seek94">定位</button>
+            <button id="prev94" aria-label="上一个编号">‹</button>
+            <button id="next94" aria-label="下一个编号">›</button>
+          </div>
+          <div class="tools" role="group" aria-label="剖面缩放">
+            <button id="less94" aria-label="缩小剖面">−</button>
+            <button id="scale94" aria-label="恢复全图" title="恢复全图">100%</button>
+            <button id="more94" aria-label="放大剖面">＋</button>
+          </div>
+        </div>
+        <div id="edit94" class="line" hidden>
+          <span id="edgeTitle94"></span>
+          <div id="edgeField94" class="tools">
+            <label id="edgeLabel94" for="value94"></label>
+            <div class="signed"><input id="value94" inputmode="decimal" autocomplete="off">
+              <button id="sign94" aria-label="切换端面 Z 正负" title="切换正负">±</button>
+            </div>
+            <button id="apply94">应用</button>
+            <button id="cancel94">取消</button>
+          </div>
+          <span id="edgeNote94"></span>
+        </div>
+      </div>
       <p id="warning" role="alert" hidden></p>
     </section>
     <section class="controls" aria-label="剖面点表">
@@ -361,9 +435,13 @@ input[aria-invalid=true]{color:#a52219;border-color:#bc4432;background:#fff5f1}
   <section class="result" aria-labelledby="resultTitle">
     <h2 class="action-title" id="resultTitle"><svg class="ico"><use href="#i-code"/></svg><span id="outputLabel">中文建模指令</span><small id="countNote">坐标统一输出为 (Z, 半径)</small></h2>
     <textarea rows="1" id="command" aria-labelledby="resultTitle" readonly spellcheck="false"></textarea>
-    <button id="copy"><svg class="ico"><use href="#i-copy"/></svg><span>复制中文</span></button>
+    <div class="outputActions">
+      <button id="copy"><svg class="ico"><use href="#i-copy"/></svg><span>复制中文</span></button>
+      <button id="save94" disabled title="仅在本机保存当前完整建模指令，不执行建模">另存完整句 .txt</button>
+    </div>
+    <p id="saveIssue94" role="status" hidden></p>
   </section>
-  <footer>仅在本页编辑剖面草案。刷新前请复制指令，在本机离线预览并复核后再建模。</footer>
+  <footer>刷新前请复制指令或另存完整建模句。另存仅下载文本，请在本机离线预览并复核后再建模。</footer>
 </main>
 <div id="notification" role="status" hidden></div>
 <dialog id="guide" aria-labelledby="guideTitle">
@@ -372,10 +450,14 @@ input[aria-invalid=true]{color:#a52219;border-color:#bc4432;background:#fff5f1}
   <p id="drawGuide"><strong>从空白开始</strong>　按顺序点顶点，或在表格末行输入坐标并点“加入”。点“闭合”或点回首点完成一圈。选顶点可在其后插入新点。只画一个闭环。</p>
   <p id="arcGuide"><strong>画圆弧</strong>　选起点，点“圆弧”，再点弧要经过的位置。若还没画终点，再指定终点。经点编号跟随起点。点对应行的“圆弧”可改回直线。</p>
   <p><strong>调整尺寸</strong>　拖动点或改表格，点号可选中对应点。方向键按步距微调，Ctrl+Z 撤销。切换到直径时，纵向读数加倍。输出始终用半径。</p>
+  <p><strong>按边改型</strong>　闭合后点剖面边，或按起点编号定位。改端面 Z 或圆柱内外径后点“应用”，两端一起移动。直径框始终填直径。圆弧、锥面和轴线请改点表。</p>
+  <p><strong>看清小特征</strong>　按号定位或按 ＋ 放大。放大后拖空白处平移，点百分比恢复全图。</p>
   <p id="copyGuide">把整句粘贴给本机客户端，请它先离线预览。也可放进 <code>client.py -- --do "…"</code> 的引号中。</p>
+  <p><strong>换机建模</strong>　另存完整句会把当前整个剖面保存为一行 UTF-8 文本。续改页统一用“回转件”，省去原名称和材料。另一台机器可直接拿这句话新建零件，先离线预览。</p>
   <button id="close">回到画布</button>
 </dialog>
 <script type="application/json" id="initial">null</script>
+<script type="application/json" id="frame94">[]</script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -504,8 +586,27 @@ function sampleProfile(rows,segments=72) {
   }
   return points;
 }
+// The optional 3D frame travels with the command. Keep sketch coordinates local.
+let frameText94="";
+function readFrame94() {
+  const invalid=()=>{throw new Error("回转基准无效。请从原作业重新导出，核对原点与单位轴向。")};
+  let f;
+  try { f=JSON.parse($("frame94").textContent); } catch {invalid();}
+  if (!Array.isArray(f)) invalid();
+  if (!f.length) return "";
+  if (f.length!==2 || !f.every(v=>Array.isArray(v) && v.length===3 && v.every(Number.isFinite)) ||
+      Math.abs(Math.hypot(...f[1])-1)>2e-12) invalid();
+  const decimal=v=>{
+    // JS uses scientific notation below 1e-6. Check that conversion is lossless.
+    const s=v && Math.abs(v)<1e-6?v.toFixed(12).replace(/0+$/,""):String(v);
+    if (!/^-?\d{1,8}(?:\.\d{1,12})?$/.test(s) || Number(s)!==v) invalid();
+    return s;
+  };
+  const xyz=v=>"("+v.map(decimal).join(",")+")";
+  return "原点"+xyz(f[0])+"轴向"+xyz(f[1]);
+}
 function outline(rows) {
-  let text="回转剖面";
+  let text="回转剖面"+frameText94;
   const coord=p=>"("+fmt(p[0])+","+fmt(p[1])+")";
   rows.forEach((row,i)=>{
     text+=coord(row);
@@ -539,6 +640,30 @@ function result(g) {
   return text.length<=4096?{text}:{issue:"建模指令超过 4096 字，请减少点数或简化小数。"};
 }
 
+// A portable build is independent of the previous job and the eight-point edit budget.
+function portable94(g,command) {
+  if (!base) return {text:command.text};
+  if (draft94 || mode || !g.closed || g.message) return {};
+  if (g.rows.some(row=>row.some(n=>Math.abs(n)>=100000)))
+    return {issue:"另存完整句需要 Z 和半径的绝对值都小于 100000 mm。"};
+  const text="零件回转件;"+outline(g.rows);
+  return text.length<=4096?{text}:{issue:"完整建模句超过 4096 字，暂时无法另存。"};
+}
+function save94() {
+  if ($("save94").disabled || dragging || draft94 || !current) return;
+  const {text}=portable94(current,result(current));
+  if (!text) return;
+  const link=document.createElement("a");
+  const url=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));
+  try {
+    link.download="回转件.txt"; link.href=url;
+    link.click();
+    notify("已请求下载完整建模句，请在下载列表中确认。");
+  } finally {
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+}
+
 const presets=[
   ["空白绘制",[]],
   ["阶梯轴",[[0,0],[0,12],[16,12],[16,19],[40,19],[40,10],[68,10],[68,0]]],
@@ -566,12 +691,12 @@ const mark=()=>factor===1?"R":"Ø";
 const label=(i,k)=>pointName(i,k>=2)+" "+(k%2?unit():"Z");
 const display=(n,k)=>typeof n==="number"?fmt(n*(k%2?factor:1)):n.raw;
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-function parse(raw,radial) {
+function parse(raw,radial,divisor=factor) {
   const value=raw.normalize("NFKC").trim().replace(/^−/,"-");
   if (!/^[+-]?(?:\d{1,6}(?:\.\d{0,6})?|\.\d{1,6})$/.test(value))
     return {raw,error:"请填毫米数值，最多六位小数。"};
-  const n=Number(value)/(radial?factor:1);
-  if (radial && n<0) return {raw,error:unit()+"不能为负，落在轴上时填 0。"};
+  const n=Number(value)/(radial?divisor:1);
+  if (radial && n<0) return {raw,error:(divisor===1?"半径":"直径")+"不能为负。"};
   if (n!==float(n)) return {raw,error:"直径折半后，半径不能超过六位小数。"};
   if (base?Math.abs(n)>100000:Math.abs(n)>=100000)
     return {raw,error:"请将 Z 和半径的绝对值控制在 100000 mm 以内。"};
@@ -595,6 +720,7 @@ function remember(previous) {
   forward.length=0;
 }
 function select(i,k=0,reveal=false) {
+  clear94();
   picked=i>=0 && state.rows[i]?{i,k}:null;
   if (reveal && picked) {
     const cell=cells.find(c=>c.i===i && c.k===k);
@@ -609,13 +735,13 @@ function commit(next,i=-1,k=0,fit=false) {
   if (!same(next,state)) remember(clone(state));
   state=next; editing=null;mode=null;
   select(i,k);
-  if (fit) windowBox=null;
+  if (fit) windowBox=lens94=null;
   render();select(i,k,true);
 }
 function restore(from,to) {
   if (!from.length || dragging) return;
   if (editing) editing.blur();
-  to.push(state); state=from.pop(); mode=null;editing=null;windowBox=null;
+  to.push(state); state=from.pop(); mode=null;editing=null;windowBox=lens94=null;
   select(state.rows.length-1);
   render();
 }
@@ -634,6 +760,11 @@ function blurInput(input) {
 function pick(i,k) {
   select(i,k);
   if (mode && mode.i!==i) mode=null;
+  if (lens94 && view && !current.invalid) {
+    const [x,y]=screen(pair(current.rows[i],k));
+    if (x<55 || x>svg.clientWidth-35 || y<30 || y>svg.clientHeight-34)
+      lens94={...lens94,...focus94()};
+  }
   render();
 }
 function sizeMode(f) {
@@ -762,6 +893,7 @@ function table() {
   }
   for (const {i,k,line,inputs} of cells) {
     line.classList.toggle("selected",!!picked && picked.i===i && picked.k===k);
+    line.classList.toggle("paired94",paired94(i) && (!k || i===edge94));
     line.classList.toggle("changed",!!base && !same(pair(base[i],k),pair(state.rows[i],k)));
     inputs.forEach((input,j)=>{
       const value=state.rows[i][k+j];
@@ -774,9 +906,10 @@ function table() {
 }
 function guidance() {
   const n=state.rows.length;
-  if (base) return "拖动顶点或经点，橙色虚线为原剖面。";
+  if (draft94) return "点“应用”同时调整两端，或点“取消”保留原形。";
+  if (base) return "点边改尺寸，拖点改型。橙色虚线为原剖面。";
   if (mode) return (mode.type==="arc"?"点选第 "+(mode.i+1)+" 边的圆弧经点":"点选顶点 "+(mode.i+1)+" 后的新顶点")+"，或在表格末尾输入坐标。";
-  if (state.closed) return "拖动顶点或菱形经点改型。下方淡色轮廓为回转对照。";
+  if (state.closed) return "点边改尺寸，拖点改型。按编号定位可放大细节。";
   if (!n) return "点画布放首点，Z 向右、R 向上。也可在表格中输入坐标。";
   if (state.rows[n-1].length===4) return "已给经点，请点圆弧终点。"+(n>=3?"也可点“闭合”连回首点。":"");
   return n<3?"按轮廓顺序放顶点。画弧先点“圆弧”，再给经点和终点。":"继续点击加点。点回首点或点“闭合”完成一圈。";
@@ -784,9 +917,154 @@ function guidance() {
 function readout(p) {
   return "Z "+fmt(p[0])+"   "+mark()+" "+fmt(p[1]*factor);
 }
+
+// A loop edge starts at its numbered vertex. The closing edge ends at vertex 1.
+// Orient the exact arcs, not the chords, as in meridian93.kind.
+let edge94=-1, draft94=false, error94="", lens94=null, pan94=null;
+const paired94=i=>edge94>=0 && (i===edge94 || i===(edge94+1)%state.rows.length);
+function kind94(g,i) {
+  const {a,b,c}=g.edges[i];
+  if (c) return "圆弧";
+  if (a[0]===b[0]) return "端面";
+  if (a[1]!==b[1]) return "锥面";
+  if (a[1]===0) return "轴线";
+  let area=0, tail=0;
+  function accumulate(x) {
+    const n=area+x;
+    tail+=Math.abs(area)>=Math.abs(x)?(area-n)+x:(x-n)+area;
+    area=n;
+  }
+  for (const e of g.edges) {
+    accumulate(cross(e.a,e.b));
+    if (e.c) accumulate(e.sign*e.r**2*(e.span-Math.sin(e.span)));
+  }
+  return (area+tail<0?-1:1)*(b[0]-a[0])<0?"外径":"内径";
+}
+function clear94() {
+  edge94=-1; draft94=false; error94="";
+}
+function update94() {
+  const i=edge94, valid=current.closed && !mode && !current.message;
+  $("inspector94").hidden=!current.closed || !!mode || !!current.invalid;
+  $("edit94").hidden=i<0 || !valid;
+  $("show93").disabled=draft94;
+  $("rows").inert=$("presets").inert=$("editTools").inert=draft94;
+  for (const id of ["prev94","next94","index94","target94","seek94"]) $(id).disabled=draft94;
+  if (i<0 || !valid) return;
+  const k=kind94(current,i), axial=k==="端面", editable=axial || k==="外径" || k==="内径";
+  const {a}=current.edges[i], j=(i+1)%current.rows.length;
+  $("edgeTitle94").textContent="边 "+(i+1)+" · 顶点 "+(i+1)+" → "+(j+1);
+  $("edgeField94").hidden=!editable;
+  $("edgeNote94").hidden=editable;
+  if (!editable) {
+    $("edgeNote94").textContent=k+"，请在点表中调整"+(k==="圆弧"?"经点或两端":"两端顶点")+"。";
+    return;
+  }
+  $("edgeLabel94").textContent=axial?"端面 Z":k+" Ø";
+  $("sign94").hidden=!axial;
+  $("value94").classList.toggle("axial",axial);
+  if (!draft94) $("value94").value=fmt(axial?a[0]:2*a[1]);
+  $("value94").setAttribute("aria-invalid",String(!!error94));
+  $("apply94").disabled=!draft94;
+}
+function apply94() {
+  if (!draft94 || edge94<0 || dragging) return;
+  const reject=why=>{error94=why;render()};
+  const i=edge94, j=(i+1)%current.rows.length;
+  const kind=kind94(current,i), axial=kind==="端面";
+  if (!axial && !["内径","外径"].includes(kind)) return;
+  const n=parse($("value94").value,!axial,2);
+  if (typeof n!=="number") return reject(n.error);
+  if (!axial && n<=0) return reject("圆柱直径须大于零。");
+  const next=clone(state), axis=axial?0:1;
+  next.rows[i][axis]=next.rows[j][axis]=n;
+  const after=geometry(next.rows,true);
+  if (after.message) return reject(after.message);
+  const d=rows=>rows[j][1-axis]-rows[i][1-axis];
+  if (kind94(after,i)!==kind || d(current.rows)*d(after.rows)<=0)
+    return reject("边 "+(i+1)+" 的类型或方向将改变。请按顶点调整。");
+  const output=result(after);
+  if (output.issue && !output.field) return reject(output.issue);
+  if (!same(state,next)) remember(state);
+  state=next; draft94=false; error94="";
+  if (lens94) lens94={...lens94,...center94(after.edges[i])};
+  render();
+}
+function center94(e) {
+  const [z,r]=e.c?at(e,e.start+e.sign*e.span/2):add(e.a,sub(e.b,e.a),.5);
+  return {z,r};
+}
+function focus94() {
+  if (edge94>=0) return center94(current.edges[edge94]);
+  if (picked) {
+    const [z,r]=pair(current.rows[picked.i],picked.k);
+    return {z,r};
+  }
+  const {lo,hi,r}=bounds(current.rows,current.edges);
+  return {z:(lo+hi)/2,r:r/2};
+}
+function zoom94(k,center) {
+  if (dragging || pan94 || !view) return;
+  lens94=k<=1?null:{...(center||lens94||focus94()),k:Math.min(32,k)};
+  draw();
+}
+function choose94(i,target,locate) {
+  if (dragging || pan94 || draft94 || !view || !state.closed || mode) return;
+  const edge=target==="edge", via=target==="via";
+  if (edge && current.message) return notify("请先按提示修正剖面，或切换到顶点定位。");
+  if (via && current.rows[i].length!==4) return notify("第 "+(i+1)+" 边没有经点。用 ‹ 或 › 查找相邻经点。");
+  select(i,via?2:0);
+  if (edge) {picked=null;edge94=i;}
+  $("index94").value=i+1; $("target94").value=target;
+  if (locate) {
+    const e=current.edges[i], extent=edge?(e.c?e.r*e.span:e.d)*view.normal:0;
+    const k=edge?2**Math.ceil(Math.log2(60/extent)):4;
+    lens94=k<=1?null:{...focus94(),k:Math.min(32,k)};
+  }
+  render();
+  const row=$("row"+i+"_"+(via?2:0)), list=$("rows");
+  if (row) list.scrollTop+=row.getBoundingClientRect().top-list.getBoundingClientRect().top-3;
+}
+function seek94(step=0) {
+  const value=$("index94").value.normalize("NFKC").trim(), n=state.rows.length;
+  const target=$("target94").value;
+  if (!/^[1-9]\d{0,2}$/.test(value) || Number(value)>n) return notify("请输入 1 到 "+n+" 的编号。");
+  let i=Number(value)-1;
+  if (step) {
+    for (let j=0;j<n;j++) {
+      i=(i+step+n)%n;
+      if (target!=="via" || state.rows[i].length===4) break;
+      if (j+1===n) return notify("此剖面没有圆弧经点。");
+    }
+  }
+  choose94(i,target,true);
+}
+function setup94() {
+  $("seek94").onclick=()=>seek94();
+  $("prev94").onclick=()=>seek94(-1);
+  $("next94").onclick=()=>seek94(1);
+  $("more94").onclick=()=>zoom94((lens94?.k||1)*2);
+  $("less94").onclick=()=>zoom94((lens94?.k||1)/2);
+  $("scale94").onclick=()=>$("fit").click();
+  $("index94").onkeydown=ev=>{if(ev.key==="Enter") seek94()};
+  $("value94").onkeydown=ev=>{if(!ev.isComposing && ev.key==="Enter") apply94()};
+  $("value94").oninput=()=>{
+    if (!draft94 || error94) {draft94=true;error94="";render();}
+  };
+  $("sign94").onclick=()=>{
+    const input=$("value94"), v=input.value.normalize("NFKC").trim().replace(/^−/,"-");
+    input.value=v.startsWith("-")?v.slice(1):"-"+v.replace(/^\+/,"");
+    input.oninput();input.focus();
+  };
+  $("apply94").onclick=apply94;
+  $("cancel94").onclick=()=>{clear94();render()};
+}
+
 function render() {
   current=evaluate();
-  const command=result(current), n=state.rows.length;
+  if (!current.closed) lens94=null;
+  update94();
+  const command=draft94?{issue:error94,hint:"请先应用或取消当前边尺寸。"}:result(current), n=state.rows.length;
   table();
   $("undo").disabled=!back.length; $("redo").disabled=!forward.length;
   examples.forEach((b,i)=>b.setAttribute("aria-pressed",same(state.rows,presets[i][1]) && (state.closed || !n)?"true":"false"));
@@ -824,6 +1102,10 @@ function render() {
   $("warning").hidden=!command.issue;
   if ($("warning").textContent!==(command.issue||"")) $("warning").textContent=command.issue||"";
   $("copy").disabled=$("quickCopy").disabled=!command.text;
+  const full=portable94(current,command);
+  $("save94").disabled=!full.text;
+  $("saveIssue94").hidden=!full.issue;
+  $("saveIssue94").textContent=full.issue||"";
   const box=$("command"), output=command.text||command.issue||command.hint;
   if (box.value!==output) {box.value=output;$("notification").hidden=true;}
   box.style.height="auto"; box.style.height=(box.scrollHeight+1)+"px";
@@ -881,14 +1163,19 @@ function viewport(w,h,small,g) {
   const scale=Math.min((w-2*side)/axial,(h-top-bottom)/(radial*(g.closed?2:1)));
   const x0=w/2-scale*(hi+lo)/2;
   const axis=g.closed?(h+top-bottom)/2:h-bottom;
-  return {x0,axis,scale};
+  if (lens94 && g.closed) {
+    const s=scale*lens94.k;
+    return {x0:w/2-s*lens94.z,axis:h/2+s*lens94.r,scale:s,normal:scale};
+  }
+  return {x0,axis,scale,normal:scale};
 }
 function draw() {
   const w=svg.clientWidth, h=svg.clientHeight;
   if (!current || w<120 || h<100) return;
   const small=w<520, lineColor="#234d61", aqua="#006b66", violet="#65549d", amber="#ae5516", red="#ab352b";
   const {rows,edges,closed,bad}=current;
-  const item=(tag,props,words)=>put(tag,layer,props,words);
+  let panel=layer;
+  const item=(tag,props,words)=>put(tag,panel,props,words);
   const line=(x1,y1,x2,y2,stroke,dash="",weight=1)=>item("line",{
     x1,y1,x2,y2,stroke,"stroke-width":weight,"stroke-dasharray":dash||"none"});
   const label=(x,y,content,cls="",extra={})=>item("text",{
@@ -903,15 +1190,18 @@ function draw() {
   }
   view=viewport(w,h,small,current);
   const {x0,axis,scale}=view;
+  $("scale94").textContent=(lens94?.k||1)*100+"%";
+  $("less94").disabled=!lens94;
+  $("more94").disabled=lens94?.k>=32;
   const dz=nice((small?49:65)/scale), dr=nice((small?29:40)*factor/scale)/factor;
   const left=small?27:40, right=w-(small?20:29);
   // Fixed reference grid. The lower, mirrored silhouette is not editable.
   for (let z=Math.ceil((left-x0)/scale/dz)*dz;z<=(right-x0)/scale;z+=dz) {
     const x=x0+z*scale;
     line(x,13,x,closed?h-13:axis+5,Math.abs(z)<EPS?"#abc6cb":"#e0e9ef");
-    if (x>left+8 && x<right-10) label(x,axis+14,fmt(z),"minor");
+    if (x>left+8 && x<right-10) label(x,Math.min(axis+14,h-11),fmt(z),"minor");
   }
-  for (let r=dr;r<(axis-8)/scale;r+=dr) {
+  for (let r=dr*Math.max(1,Math.ceil((axis-h+8)/scale/dr));r<(axis-8)/scale;r+=dr) {
     const y=axis-r*scale;
     line(left,y,right,y,"#dfeaf0");
     if (closed && h>2*axis-y+8) line(left,2*axis-y,right,2*axis-y,"#eaf0f4");
@@ -930,6 +1220,11 @@ function draw() {
   line(7,axis,w-13,axis,lineColor,"14 4 2 4",1.3);
   item("path",{d:"M"+(w-6)+" "+axis+"l-10 -3.5v7z",fill:lineColor});
   label(w-13,axis+(small?14:-13),"Z","num");
+  if (lens94) {
+    const clip=item("clipPath",{id:"zoomClip94"});
+    put("rect",clip,{x:left,y:1,width:w-left,height:h-23});
+    panel=item("g",{"clip-path":"url(#zoomClip94)"});
+  }
   if (rows.length) {
     item("path",{d:pathString(current,view),stroke:current.message?red:aqua,
       fill:closed && !current.message?"url(#hatch)":"none","stroke-width":2.25,"stroke-linejoin":"round"});
@@ -942,7 +1237,7 @@ function draw() {
     item("path",{d:"M "+screen(edges[i].a).join(" ")+" "+piece(edges[i],view),
       stroke:red,"stroke-width":3.2,fill:"none"});
   }
-  if (closed && !current.message) {
+  if (closed && !current.message && !lens94) {
     const b=bounds(rows,edges), a=screen([b.lo,b.r]), z=screen([b.hi,b.r]);
     const y=a[1]-(small?24:32), x=z[0]+(small?26:38), lower=2*axis-a[1];
     const dim="#6a8999";
@@ -964,6 +1259,13 @@ function draw() {
       label(x,dy,"Ø"+fmt(b.r*2),"dim",{transform:"rotate(-90 "+x+" "+dy+")"});
     }
   }
+  if (closed && !mode && !current.message) {
+    edges.forEach((e,i)=>{
+      const d="M "+screen(e.a).join(" ")+" "+piece(e,view);
+      if (edge94===i) item("path",{d,stroke:"#d77725","stroke-width":4.5,fill:"none"});
+      item("path",{d,class:"edge94","data-edge":i+1,"stroke-width":small?16:12});
+    });
+  }
   const handles=[];
   for (const [i,row] of rows.entries()) {
     if (row.length===4 && !closed && i===rows.length-1) {
@@ -972,21 +1274,23 @@ function draw() {
     }
     for (let k=0;k<row.length;k+=2) {
       const [x,y]=screen(pair(row,k));
-      handles.push({i,k,x,y});
+      if (x>=0 && x<w && y>=0 && y<h && (!lens94 || x>=left && y<h-22))
+        handles.push({i,k,x,y});
     }
   }
   const placed=[];
-  const active=p=>picked && picked.i===p.i && picked.k===p.k;
+  const dense=handles.length>(small?14:26);
+  const active=p=>picked?picked.i===p.i && picked.k===p.k:paired94(p.i) && (!p.k || p.i===edge94);
   handles.sort((a,b)=>Number(active(b))-Number(active(a)));
   for (const p of handles) {
     const {i,k,x,y}=p;
     const focused=active(p), error=bad.has(i);
-    if (!focused && rows.length>(small?16:35)) continue;
+    if (!focused && !error && dense && !k && i%5!==4 && i!==0) continue;
     const text=k?"经"+(i+1):String(i+1);
     const width=text.length*6+5;
     for (const [u,v] of [[0,-17],[15,0],[-15,0],[0,18],[14,-14],[-14,-14],[14,15],[-14,15]]) {
       const tx=x+u+Math.sign(u)*width/3, ty=y+v;
-      if (tx<width/2+4 || tx>w-width/2-3 || ty<7 || ty>h-8) continue;
+      if (tx<width/2+4+(lens94?left:0) || tx>w-width/2-3 || ty<7 || ty>h-(lens94?30:8)) continue;
       if (placed.some(q=>Math.abs(q.x-tx)<(q.w+width)/2+3 && Math.abs(q.y-ty)<15)) continue;
       if (handles.some(q=>q!==p && Math.abs(q.x-tx)<width/2+9 && Math.abs(q.y-ty)<14)) continue;
       label(tx,ty,text,"num"+(k?" via":"")+(error?" warn":""));
@@ -999,9 +1303,10 @@ function draw() {
     const color=bad.has(i)?red:k?violet:aqua, focus=active(p);
     if (focus) item("circle",{cx:x,cy:y,r:11.5,fill:color,"fill-opacity":.15});
     const handle=item("g",{class:"handle","data-point":(k?"A":"V")+(i+1)});
-    const attrs={fill:focus?color:"white",stroke:color,"stroke-width":2.1};
+    const compact=dense && !focus;
+    const attrs={fill:focus?color:"white",stroke:color,"stroke-width":compact?1.5:2.1};
     if (k) put("rect",handle,{x:x-5,y:y-5,width:10,height:10,rx:1,transform:"rotate(45 "+x+" "+y+")",...attrs});
-    else put("circle",handle,{cx:x,cy:y,r:5.4,...attrs});
+    else put("circle",handle,{cx:x,cy:y,r:compact?3:5.4,...attrs});
     if (focus) put("circle",handle,{cx:x,cy:y,r:1.75,fill:"white"});
   }
   view.handles=handles;
@@ -1047,10 +1352,46 @@ function within(p) {
   const max=base?100000:99999.999999;
   return Math.abs(p[0])<=max && p[1]>=0 && p[1]<=max;
 }
+// Dense profiles may have overlapping hit targets. Pick the nearest real edge,
+// without letting a broad transparent stroke steal a visible handle.
+function nearby94(p,type) {
+  const q=[(p[0]-view.x0)/view.scale,(view.axis-p[1])/view.scale];
+  let index=-1, least=(type==="touch"?10:6)/view.scale;
+  current.edges.forEach((e,i)=>{
+    const v=sub(q,e.a), t=dot(e.u,v);
+    let d=Math.min(mag(v),distance(q,e.b));
+    if (!e.c && t>=0 && t<=e.d) d=Math.abs(cross(e.u,v));
+    if (e.c && offset(e,angle(q,e.c))<=e.span) d=Math.abs(distance(q,e.c)-e.r);
+    if (d<least) {least=d;index=i;}
+  });
+  return index;
+}
 function startDrag(ev) {
-  if (dragging || !view || ev.button!==0 || !ev.isPrimary) return;
+  if (dragging || pan94 || !view || ev.button!==0 || !ev.isPrimary) return;
   const p=pointer(ev), handle=mode?null:locate(p,ev.pointerType);
-  if (!handle && state.closed && !mode) return;
+  if (state.closed && !mode) {
+    if (draft94) return notify("请先应用或取消当前边尺寸。");
+    const visible=handle && (ev.target.closest(".handle") ||
+      Math.hypot(handle.x-p[0],handle.y-p[1])<(ev.pointerType==="touch"?8:5));
+    if (!visible && !current.message) {
+      const index=nearby94(p,ev.pointerType);
+      if (index>=0) {
+        ev.preventDefault();
+        svg.focus({preventScroll:true});
+        choose94(index,"edge",false);
+        return;
+      }
+    }
+    if (!handle) {
+      if (lens94) {
+        ev.preventDefault();
+        pan94={id:ev.pointerId,center:lens94,p};
+        svg.setPointerCapture(ev.pointerId);
+        svg.classList.add("panning");
+      }
+      return;
+    }
+  }
   if (!handle && pendingPoint()) return;
   ev.preventDefault();
   if (editing) editing.blur();
@@ -1064,6 +1405,14 @@ function startDrag(ev) {
   } else ghost(p);
 }
 function motion(ev) {
+  if (pan94 && view && ev.pointerId===pan94.id) {
+    const {p,center:{z,r,k}}=pan94, [x,y]=pointer(ev);
+    const {lo,hi,r:max}=windowBox;
+    lens94={k,z:Math.min(hi,Math.max(lo,z+(p[0]-x)/view.scale)),
+      r:Math.min(max,Math.max(0,r+(y-p[1])/view.scale))};
+    draw();
+    return;
+  }
   if (!dragging) {
     if (ev.pointerType==="mouse") ghost(pointer(ev));
     return;
@@ -1081,6 +1430,13 @@ function motion(ev) {
   render();
 }
 function finishDrag(ev,cancel=false) {
+  if (pan94 && (!ev || ev.pointerId===pan94.id)) {
+    const {id,center}=pan94; pan94=null;
+    svg.classList.remove("panning");
+    if (svg.hasPointerCapture(id)) svg.releasePointerCapture(id);
+    if (cancel) {lens94=center;draw();}
+    return;
+  }
   if (!dragging || ev && ev.pointerId!==dragging.id) return;
   const g=dragging;
   dragging=null;
@@ -1103,10 +1459,10 @@ function finishDrag(ev,cancel=false) {
 function keyboard(ev) {
   if ($("guide").open) return;
   if (ev.key==="Escape") {
-    finishDrag(null,true); mode=null; render();return;
+    finishDrag(null,true); mode=null; clear94(); render();return;
   }
   if ((ev.ctrlKey || ev.metaKey) && ["z","y"].includes(ev.key.toLowerCase())) {
-    if (["nz","nr"].includes(ev.target.id)) return;
+    if (["nz","nr","index94","value94"].includes(ev.target.id)) return;
     ev.preventDefault();
     if (ev.key.toLowerCase()==="y" || ev.shiftKey) restore(forward,back);else restore(back,forward);
     return;
@@ -1123,6 +1479,12 @@ function keyboard(ev) {
 }
 function setup() {
   base=initialRows();
+  frameText94=readFrame94();
+  if (frameText94) {
+    $("frameNote94").hidden=false;
+    $("frameNote94").textContent="局部坐标 · "+frameText94+"。原点单位 mm。二维图和旋转预览沿局部 Z 轴显示，输出保留原位。";
+  }
+  $("save94").onclick=save94;
   original=base?geometry(base,true):null;
   state={rows:clone(base||presets[2][1]),closed:true,name:"回转件",material:""};
   $("presets").hidden=$("editTools").hidden=$("part").hidden=!!base;
@@ -1131,6 +1493,8 @@ function setup() {
   if (base) {
     $("outputLabel").textContent="中文改型指令";
     $("quickCopy").textContent="复制改动";
+    $("copy").lastElementChild.textContent="复制改动";
+    $("save94").title="另存当前完整剖面，使用通用名称“回转件”，不含原名称和材料";
     $("copyGuide").textContent="请将改动应用到导出本页时的那一轮作业，先用 client.py -- --next 上轮目录 --do \"…\" 离线预览。";
     $("guideTitle").textContent="修改已有回转剖面";
   } else {
@@ -1156,7 +1520,8 @@ function setup() {
   $("undo").onclick=()=>restore(back,forward);
   $("redo").onclick=()=>restore(forward,back);
   $("reset").onclick=()=>{if(base) commit({...state,rows:clone(base)},0,0,true)};
-  $("fit").onclick=()=>{windowBox=null;draw()};
+  $("fit").onclick=()=>{windowBox=lens94=null;draw()};
+  setup94();
   $("help").onclick=()=>$("guide").showModal();
   $("close").onclick=()=>$("guide").close();
   $("snap").onclick=()=>{
@@ -1207,7 +1572,7 @@ catch (error) {
   $("warning").hidden=false;
   $("warning").textContent="此页面无法初始化。"+error.message;
   $("hint").textContent="请使用完整、可信的页面文件。";
-  for (const field of document.querySelectorAll("button,input")) field.disabled=true;
+  for (const field of document.querySelectorAll("button,input,select")) field.disabled=true;
 }
 </script>
 <script>
