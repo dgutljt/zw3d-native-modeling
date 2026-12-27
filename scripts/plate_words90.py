@@ -1,5 +1,6 @@
 """Short, explicit dimension language for the native plate. No inferred holes."""
 import json
+import math
 import re
 import unicodedata
 from decimal import Decimal
@@ -8,6 +9,7 @@ from assembly import require
 
 _SIZE = r"(?:\d{1,6}(?:\.\d{1,3})?|\.\d{1,3})"
 _SIGNED = r"[+-]?"+_SIZE
+_CORNER = r"(?:[四4](?:个)?角(?:均为|均|统一)?(?:倒?圆角|倒圆)?|圆角)(?:半径)?"
 _START = re.compile(r"^(?:请)?(?:建|创建|新建|生成|画|做)?(?:一块|一个|一件)?(?:原生)?参数(?:化)?(?:矩形)?板")
 _AXES = {"右":("X",1),"左":("X",-1),"上":("Y",1),"下":("Y",-1)}
 
@@ -45,37 +47,77 @@ def create(text):
         dims = re.fullmatch(rf"长({_SIZE})宽({_SIZE})厚({_SIZE})(?:mm|毫米)?",first)
     require(dims, "原生参数板需给长×宽×厚，如 原生参数板120×80×12，通孔(-28,0)D12")
     cmd = ["--plate","--size",*dims.groups()]
-    for token in more:
-        hole = re.fullmatch(rf"(?:通)?孔\(({_SIGNED}):({_SIGNED})\)(?:[DdØφΦ⌀]|直径)({_SIZE})(?:mm|毫米)?",token)
+    # Explicitly centered, column count first. Allow the labels and pitches
+    # to be separated by commas without merging independent operations.
+    rest = iter(more)
+    for token in rest:
+        if token.startswith(("居中孔阵", "居中矩形孔阵")):
+            group = re.sub(r"(?<=孔阵)([0-9]+)[×*xX]([0-9]+)", r"\1列\2行", token)
+            for _ in range(4):
+                grid = re.fullmatch(
+                    rf"居中(?:矩形)?孔阵([0-9]+)列([0-9]+)行,?"
+                    rf"(?:孔距|[Xx](?:孔)?距)({_SIZE})(?:[×*xX]|,?[Yy](?:孔)?距)({_SIZE}),?"
+                    rf"(?:[DdØφΦ⌀]|孔径|直径)({_SIZE})(?:mm|毫米)?", group)
+                if grid:
+                    break
+                group += "," + next(rest, "")
+            require(grid, "居中孔阵请按列、行、X 距、Y 距、孔径给出，如 居中孔阵3列2行，孔距38×42，D10")
+            cmd += ["--grid", *grid.groups()]
+            continue
+        corner = re.fullmatch(rf"({_CORNER})([Rr]?)({_SIZE})(?:[mM]{{2}}|毫米)?", token)
+        if corner:
+            require(corner[2] or "圆" in corner[1] or "半径" in corner[1],
+                    "请明确四角圆角半径，如 四角R12")
+            require("--corner" not in cmd, "四角共用一个半径，只指定一次")
+            cmd += ["--corner", corner[3]]
+            continue
+        center = re.fullmatch(rf"中心(?:大|通)?孔(?:[DdØφΦ⌀]|直径)({_SIZE})(?:mm|毫米)?",token)
+        hole = re.fullmatch(rf"(?:定位|独立)?(?:通)?孔\(({_SIGNED}):({_SIGNED})\)(?:[DdØφΦ⌀]|直径)({_SIZE})(?:mm|毫米)?",token)
         named = re.fullmatch(r"(材料|材质|命名)([\w.-]{1,40})",token)
-        if hole:
+        if center:
+            cmd += ["--hole","0","0",center[1]]
+        elif hole:
             cmd += ["--hole",*hole.groups()]
         elif named:
             flag = "--title" if named[1]=="命名" else "--material"
             require(flag not in cmd and not named[2].startswith("-"),"材料和名称只指定一次，不能以 - 开头")
             cmd += [flag,named[2]]
         else:
-            raise ValueError("请分项列出通孔坐标及直径、名称或材料。原生参数板最多两孔，其他形状用轮廓入口")
+            raise ValueError("请分项列出通孔坐标及直径、名称或材料。可同时指定两处独立通孔和一组居中孔阵")
     return cmd
 
 
 def revised(v, phrase):
-    from plate90 import validate, number
+    from plate90 import validate, number, grid_keys
     aliases={}
     for key,names in (("plateL","长 长度 板长"),("plateW","宽 宽度 板宽"),("plateT","厚 厚度 板厚")):
         aliases.update({s:key for s in names.split()})
+    if "cornerR" in v:
+        aliases["四角R"] = "cornerR"
+    grid = "gridCols" in v
+    mixed = grid and "holeX" in v
+    if grid:
+        diameter = grid_keys(v)[-1]
+        aliases.update({"X孔距":"pitchX", "X距":"pitchX", "列距":"pitchX", "横向孔距":"pitchX",
+                        "Y孔距":"pitchY", "Y距":"pitchY", "行距":"pitchY", "纵向孔距":"pitchY",
+                        "孔阵孔径":diameter,"孔阵直径":diameter,"阵列孔径":diameter})
+        if not mixed:
+            aliases.update({"孔径":diameter, "孔直径":diameter, "通孔直径":diameter})
     def hole(no):
+        require(not grid or mixed and no, "请指定独立孔编号，孔阵仅可整组改孔距或孔径")
         require(no in ("1","2") or not no and "hole2X" not in v and "holeX" in v,
                 "请指定孔1或孔2")
         k = "hole2" if no=="2" else "hole"
         require(k+"X" in v,"上轮未建该孔。改变孔数请另建参数板")
         return k
     for n in ("1","2",""):
-        if not n and ("hole2X" in v or "holeX" not in v):
+        if not n and (grid or "hole2X" in v or "holeX" not in v):
             continue
         key="hole2" if n=="2" else "hole"
         if key+"X" not in v:
             continue
+        if n and v[key+"X"] == v[key+"Y"] == 0:
+            aliases.update({s:key+"D" for s in ("中心孔径","中心孔直径","中心孔孔径","中心大孔直径","中心通孔直径")})
         for prefix in ("孔"+n,"通孔"+n):
             for suffix,axis in (("直径","D"),("孔径","D"),("径","D"),("中心X","X"),("中心Y","Y"),
                                 ("X","X"),("Y","Y"),("横坐标","X"),("纵坐标","Y")):
@@ -87,12 +129,25 @@ def revised(v, phrase):
         changes[key]=float(val)
     for word in clauses(clean(phrase)):
         word=re.sub(r"(?<=\d)(?:毫米|[mM]{2})(?=$|改|设)", "", word)
+        corner = re.match(rf"{_CORNER}[Rr]?(?=从|改|设|增|减|加|保持|不)", word)
+        if corner:
+            require("cornerR" in v, "上轮为直角板，增加四角圆角请新建参数板")
+            word = "四角R" + re.sub(r"^从[Rr]", "从", word[corner.end():])
+        if grid:
+            word = re.sub("^[xy](?=(?:孔)?距)",lambda m:m[0].upper(),word)
         keep=re.fullmatch(r"(.+?)(?:保持)?(?:不变|不动)",word)
         if keep:
             scope=keep[1]
             target=re.fullmatch(r"(?:通)?孔([12])(?:位置|孔位|中心)",scope)
-            if scope in ("孔位","孔径") and "holeX" in v:
-                guards.update(k for k in v if k.startswith("hole") and k[-1] in ("XY" if scope=="孔位" else "D"))
+            if scope in ("孔位","孔径") and (grid or "holeX" in v):
+                keys = ("pitchX","pitchY","holeX","holeY","hole2X","hole2Y") if scope=="孔位" else ("holeD","hole2D","gridD")
+                guards.update(k for k in keys if k in v)
+            elif scope=="孔距" and grid:
+                guards.update(("pitchX","pitchY"))
+            elif scope in ("孔阵","阵列") and grid:
+                guards.update(("pitchX","pitchY",diameter))
+            elif scope=="中心孔" and "中心孔径" in aliases:
+                guards.update(aliases["中心孔径"][:-1]+axis for axis in "XYD")
             elif target:
                 key=hole(target[1])
                 guards.update((key+"X",key+"Y"))
@@ -101,6 +156,12 @@ def revised(v, phrase):
             else:
                 raise ValueError("请明确要保持的板尺寸、孔位或孔径")
             continue
+        if grid:
+            double = re.fullmatch(rf"孔距(?:改为|改成|改到|设为)({_SIZE})[×*xX]({_SIZE})", word)
+            if double:
+                set_one("pitchX", double[1])
+                set_one("pitchY", double[2])
+                continue
         pair=re.fullmatch(rf"(?:通)?孔([12]?)(?:中心|位置)?(?:移动到|移到|移至|改为|设为)\(({_SIGNED}):({_SIGNED})\)",word)
         if pair:
             key=hole(pair[1])
@@ -113,8 +174,14 @@ def revised(v, phrase):
             key=hole(move[1])+axis
             set_one(key,Decimal(str(v[key]))+sign*Decimal(move[3]))
             continue
-        match=re.fullmatch(rf"(.+?)(?:从({_SIGNED}))?(改为|改成|改到|设为|增加|加|减小|减少|减)(?:[DØφΦ])?({_SIGNED})",word)
-        require(match and match[1] in aliases, "请明确改动，如 板厚改为16，孔1移到(0,0)，孔2直径加2")
+        symbol = "[Rr]" if corner else "[DØφΦ]"
+        match=re.fullmatch(rf"(.+?)(?:从({_SIGNED}))?(改为|改成|改到|设为|增加|加|减小|减少|减){symbol}?({_SIGNED})",word)
+        if mixed and match and match[1] in ("孔径","孔直径","通孔直径"):
+            raise ValueError("有独立孔和孔阵，请指定孔1直径、孔阵孔径等")
+        if corner:
+            require(match and match[1]=="四角R","请明确四角共用半径，如 四角R改为16")
+        require(match and match[1] in aliases, "居中孔阵可整组修改，如 X孔距改为40，孔径加2" if grid
+                else "请明确改动，如 板厚改为16，孔1移到(0,0)，孔2直径加2")
         name,old,verb,raw=match.groups()
         key=aliases[name]
         if old is not None:
@@ -146,10 +213,13 @@ def summary(root,focus=""):
     import plate90
     _,v,path,_=plate90.previous(root)
     if focus and focus not in ("结构","全部","孔位","孔"):
-        hit=re.fullmatch("(?:通)?孔([12])",focus)
+        hit=re.fullmatch("(?:通)?孔([1-9][0-9]?)",focus)
         require(hit and "hole"+hit[1] in plate90.holes(v),"没有该孔号，请查结构")
         x,y,r=plate90.holes(v)["hole"+hit[1]]
-        return f"{path.stem} 孔{hit[1]} Ø{2*r:g} ({x:g},{y:g})，底面中心 XY mm"
+        role = ""
+        if "gridD" in v:
+            role = "，独立孔" if "hole"+hit[1] in plate90.independent(v) else "，孔阵成员，尺寸整组联动"
+        return f"{path.stem} 孔{hit[1]} Ø{2*r:g} ({x:g},{y:g}){role}，底面中心 XY mm"
     return f"{path.stem} 原生参数板 {plate90.describe(v)}，底面中心 XY mm"
 
 
@@ -186,6 +256,10 @@ def sequence(args,first,options):
         return plate90.main(["--next",str(root),"--set",assignment(start,v),*options])
     # Preserve metadata and the original hole count, even after several edits.
     req=["--size",*(f"{v[k]:.3f}" for k in plate90.DIMS)]
+    if "cornerR" in v:
+        req+=["--corner",f"{v['cornerR']:.3f}"]
+    if "gridCols" in v:
+        req+=["--grid",str(v["gridCols"]),str(v["gridRows"]),*(f"{v[k]:.3f}" for k in plate90.grid_keys(v)[2:])]
     for keys in plate90.HOLES:
         if keys[0] in v:
             req+=["--hole",*(f"{v[k]:.3f}" for k in keys)]
@@ -201,8 +275,14 @@ def sketch(v):
     x,y,a,b = -v["plateL"]/2,-v["plateW"]/2,v["plateL"]/2,v["plateW"]/2
     t = v["plateT"]
     frame = dict(normal=[0,0,1],x_axis=[1,0,0])
-    operations = [dict(frame,kind="plane_extrude",origin=[0,0,0],length=t,
-                       points=[[x,y],[a,y],[a,b],[x,b]])]
+    points = [[x,y],[a,y],[a,b],[x,b]]
+    if "cornerR" in v:
+        # Each arc starts at a tangent point and passes through the 45° point.
+        r = v["cornerR"]
+        q = r*(1-math.sqrt(.5))
+        points = [[x+r,y],[a-r,y,a-q,y+q],[a,y+r],[a,b-r,a-q,b-q],
+                  [a-r,b],[x+r,b,x+q,b-q],[x,b-r],[x,y+r,x+q,y+q]]
+    operations = [dict(frame,kind="plane_extrude",origin=[0,0,0],length=t,points=points)]
     for u,w,radius in plate90.holes(v).values():
         operations.append(dict(frame,kind="plane_holes",origin=[0,0,-1],length=t+2,
                                centers=[[u,w]],d=2*radius))

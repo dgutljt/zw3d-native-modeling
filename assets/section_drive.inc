@@ -1,4 +1,4 @@
-// First feature only: fully constrain one meridian in the local Z/r sketch plane.
+// First feature only: fully constrain a planar contour in the supplied sketch frame.
 #pragma once
 #include "zwapi_entity.h"
 #include "zwapi_sketch_dimension.h"
@@ -60,7 +60,8 @@ static int sectionDimension(const SectionEdge& edge,int i,int axis,const char* k
 }
 
 template <size_t M,size_t N>
-static int drivenRevolve(const SectionDriver (&values)[M], const SectionEdge (&edges)[N]) {
+static int drivenSketch(const SectionDriver (&values)[M], const SectionEdge (&edges)[N],
+                        svxMatrix plane,int& sketch) {
     constexpr int n=(int)N;
     for(const auto& item:values) {
         svxVariable v={};
@@ -72,8 +73,7 @@ static int drivenRevolve(const SectionDriver (&values)[M], const SectionEdge (&e
             snprintf(v.Expression,sizeof v.Expression,"%.13f",v.Value);
         CHECK(cvxPartVarAdd(&v));
     }
-    svxMatrix plane={};plane.xz=plane.yx=plane.zy=1;
-    int sketch=0,ids[N]={},arcs=0;
+    int ids[N]={},arcs=0;
     CHECK(cvxPartSkNew(&plane,&sketch));
     for(int i=0;i<n;i++) {
         const auto &a=edges[i], &b=edges[(i+1)%n];
@@ -140,6 +140,14 @@ static int drivenRevolve(const SectionDriver (&values)[M], const SectionEdge (&e
     ZwEntityHandleFree(&origin.entityHandle);
     CHECK(sectionStatus(true));
     CHECK(cvxSkActivate(0,0));
+    return 0;
+}
+
+template <size_t M,size_t N>
+static int drivenRevolve(const SectionDriver (&values)[M], const SectionEdge (&edges)[N]) {
+    svxMatrix plane={};plane.xz=plane.yx=plane.zy=1;
+    int sketch=0;
+    CHECK(drivenSketch(values,edges,plane,sketch));
     svxRevolveData rev;
     CHECK(cvxPartRevolveInit(&rev));
     rev.idProfile=sketch;rev.Combine=VX_BOOL_NONE;rev.Start=0;rev.End=360;

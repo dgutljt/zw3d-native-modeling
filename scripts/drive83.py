@@ -20,7 +20,7 @@ DEFAULTS = {
                     holeD=7, cboreD=11.2, cboreDepth=5.5, pilotD=29.8, pilotH=2.4,
                     rimC=.6, hubC=1, boreC=.5, holeCount=6, angleDeg=30),
 }
-STRUCTURE = {"holeCount", "angleDeg"}
+STRUCTURE = {"holeCount", "angleDeg", "gridCols", "gridRows"}
 LABELS = dict(中心孔="centerD", 中心孔径="centerD", 外径="outerD", 盘厚="plateT",
               凸台直径="hubD", 凸台高度="hubH", 凸台高="hubH", 分度圆="pcd",
               孔圈直径="pcd", 通孔="holeD", 通孔直径="holeD", 沉孔直径="cboreD",
@@ -242,17 +242,18 @@ def execute(args, data, start, brief, make_header, readback, prior):
     h = make_header(data, native.literal)
     run.mkdir(parents=True)
     write_json(run/"plan.json", data)
-    job = native.build(run, "drive83", h)
-    if args.compile:
-        print("编译通过，未启动中望。")
-        return 0
     pack, trial = run/"pack", run/"trial"
-    pack.mkdir()
-    trial.mkdir()
-    if action == "edit":
-        shutil.copyfile(args.next/"pack"/leaf, pack/leaf)
-        require(digest(pack/leaf) == data["source_sha256"], "复制时原生件变化")
-    rows = native.execute(run, *job)
+    with native.single_host(run, eligible=args.execute):
+        job = native.build(run, "drive83", h)
+        if args.compile:
+            print("编译通过，未启动中望。")
+            return 0
+        pack.mkdir()
+        trial.mkdir()
+        if action == "edit":
+            shutil.copyfile(args.next/"pack"/leaf, pack/leaf)
+            require(digest(pack/leaf) == data["source_sha256"], "复制时原生件变化")
+        rows = native.execute(run, *job)
     stages = readback(rows, data)
     if args.next:
         require(prior(args.next)[3] == data["source_sha256"], "执行期间基版变化")

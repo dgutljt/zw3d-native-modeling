@@ -62,9 +62,8 @@ def main(argv):
     for i,words in enumerate(changes,1):
         try:
             require(words.strip(),"请输入明确尺寸")
-            new,_,spec,edits,_=design.revise(doc,words,prev)
+            new,_,spec,prev,_=design.revise(doc,words,prev,history=True)
             model_job.plan([spec])
-            prev={k:[doc["parameters"][k],v] for k,v in edits.items()}
             doc=new
         except ValueError as exc:
             raise ValueError(f"第 {i} 次修改，{exc}") from exc

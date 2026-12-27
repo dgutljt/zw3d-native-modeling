@@ -493,12 +493,11 @@ def _base_edit(seed, text, items):
     import design
     import model_job
     doc, state, gen, prev = design.load_previous(seed.src)
-    new, before, spec, changes, linked = design.revise(doc, text, prev)
-    if not changes:
+    new, before, spec, edits, linked = design.revise(doc, text, prev, history=True)
+    if not edits:
         return "", None
     model_job.plan([spec])
-    edits = {k:[doc["parameters"][k],v] for k,v in changes.items()}
-    label = "、".join(f"{design.cn.label(doc,k)}{a:g}→{b:g}{design.cn.unit(doc,k)}" for k,(a,b) in edits.items())
+    label = "、".join(f"{design.cn.label(new,k)}{a:g}→{b:g}{design.cn.unit(new,k)}" for k,(a,b) in edits.items())
 
     def change(dest):
         model_job.build([spec], dest, True, quiet=True, step="none")

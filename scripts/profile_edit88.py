@@ -4,9 +4,14 @@ import unicodedata
 from decimal import Decimal
 
 from assembly import require
+import point90
 
 _NUM = r"(?:[0-9]{1,6}(?:\.[0-9]{1,6})?|\.[0-9]{1,6})"
-_TARGET = r"(?:通孔|孔|长圆槽|槽)[1-9][0-9]?"
+_TARGET = rf"(?:(?:通孔|孔|长圆槽|槽)[1-9][0-9]?|{point90.TARGET})"
+
+
+def coordinate(key):
+    return re.fullmatch(r"(?:bore|slot)[0-9]+[UV]|"+point90.KEY,key)
 
 
 def position(part,key,name,x,y):
@@ -82,7 +87,9 @@ def move(doc,s,changes):
         require(key is not None, "找不到独立参数 "+label+"。请用本版新建的独立孔或长圆槽，孔组不能单移")
         require(key not in changes,"同一参数重复指定 "+label)
         limit=360 if suffix=="角度" else 100000
-        require(abs(value)<=limit and value==round(value,6), label+" 超界或精度超过六位小数")
+        # DXF arc samples may carry extra digits. Keep these on a relative move.
+        precise = delta and re.fullmatch(point90.KEY,key)
+        require(abs(value)<=limit and (precise or value==round(value,6)), label+" 超界或精度超过六位小数")
         changes[key]=float(value)
     if pair:
         record("中心U",Decimal(pair[2]))

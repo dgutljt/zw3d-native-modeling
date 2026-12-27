@@ -75,6 +75,10 @@ def parse(doc,text,previous=()):
             if s.startswith(name) and s not in doc["labels"]:
                 s=s[len(name):].removeprefix("的")
                 break
+        if profile and s.startswith(("窗","腔","开窗","凹腔")):
+            from shift91 import record
+            if record(doc,s,changes):
+                continue
         if profile and profile_edit88.move(doc,s,changes):
             continue
         if "webCount" in params or "mountL" in params or doc["labels"].get("倾角") == "tilt_deg":
@@ -103,6 +107,8 @@ def parse(doc,text,previous=()):
         guard=re.fullmatch(r"(?:保持)?(.+?)(跟着调整|跟随|随动|不变|别动|保持不变|不动|保持原样)",s)
         if guard:
             name=guard[1]
+            if profile and (item:=re.fullmatch(r"(开窗|凹腔|窗|腔)([1-9][0-9]?)(?:整体)?",name)):
+                name=item[1][-1]+item[2]
             require(name not in guards,"关联要求重复 "+name)
             guards[name]=guard[2] in ("跟着调整","跟随","随动")
             continue
@@ -121,11 +127,13 @@ def parse(doc,text,previous=()):
             name,old,verb,mark,target=match.groups()
             require(name or len(parts)==1,"多项修改请逐项写明参数")
             key=_key(doc,name,previous)
+            require(not profile or not key.startswith("loopShift"),
+                    "窗腔整体平移请给明确的相对方向与距离，例如 窗1右移5")
             u=unit(doc,key)
             if mark:
                 ok=("圆角","半径") if mark.lower()=="r" else ("倒角",) if mark.lower()=="c" else ("直径","孔径")
                 require(u=="mm" and label(doc,key).endswith(ok),"尺寸符号与目标类型不符")
-            if profile and re.fullmatch(r"(?:bore|slot)[0-9]+[UV]",key):
+            if profile and profile_edit88.coordinate(key):
                 u="coordinate"
             if old is not None:
                 require(_value(old,u)==Decimal(str(params[key])),label(doc,key)+" 的原值不符")
@@ -137,7 +145,7 @@ def parse(doc,text,previous=()):
                 require("厚" in label(doc,key),"加厚或减薄仅用于厚度参数")
         u=unit(doc,key)
         require(key not in changes,"同一参数重复指定 "+label(doc,key))
-        coordinate=profile and re.fullmatch(r"(?:bore|slot)[0-9]+[UV]",key)
+        coordinate=profile and profile_edit88.coordinate(key)
         require(new==round(new,6 if coordinate else 3) and (-100000<=new<=100000 if coordinate else
                 -360<=new<=360 if u=="°" else
                 2<=new<=32 if u=="根" else 3<=new<=160 if u=="个" else 0<new<=100000),"目标值或单位不合适 "+label(doc,key))

@@ -30,7 +30,7 @@ figure svg{width:100%;max-height:65vh;min-height:260px;overflow:hidden}
 figure text{pointer-events:none;user-select:none}
 figure g[data-part]{cursor:pointer}
 figure g.active :is(path,circle){stroke:var(--blue);stroke-width:2.7;fill:#cde7ff}
-figure g:hover :is(path,circle){stroke:var(--blue);stroke-width:3}
+
 .tools{padding:18px 24px 0;flex-wrap:wrap}
 #info{font-size:15px;font-weight:600}
 .tools button{padding:2px 9px;min-width:32px}
@@ -75,6 +75,7 @@ footer{margin-top:12px;color:#4b6679;font-size:12px}
 @media(max-width:930px){aside{padding:16px}main{padding:14px 0}.layout{grid-template-columns:minmax(0,1fr) 316px}.legend small{margin-left:0}}
 @media(max-width:760px){.layout{display:block}.top,main{width:95%}.top{min-height:54px}header small{display:none}aside{border-left:0;border-top:1px solid var(--line)}.legend{padding:8px 15px 13px;gap:10px}.legend small{margin-left:auto}figure{padding:0 4px}figure svg{max-height:49vh;min-height:190px}.tools{padding:12px 15px 0;gap:5px}#info{font-size:13px}.tools .row{gap:4px}.tools button{padding:2px 5px;min-width:26px}#picks{max-height:120px;margin:10px 0}#detail{padding-top:12px}.request{padding:14px}.request .row{gap:5px}.request button{font-size:13px;padding:6px 8px}#title,h1{font-size:18px}.legend small{display:none}}
 @media(max-width:390px){.tools{justify-content:center}#info{width:100%;text-align:center}.request h2{font-size:16px}.request .fit{align-items:flex-start}#count{display:block;margin-left:0}#picks button{flex-basis:53px;font-size:13px;padding:5px}.tag{padding:2px 6px}}
+__POINT_STYLE__
 </style></head><body>
 <header><div class="top"><h1><svg viewBox="0 0 32 32" width="29" height="29" aria-hidden="true"><path d="M6 5H26Q29 5 29 8V24Q29 27 26 27H6Q3 27 3 24V8Q3 5 6 5Z" fill="none" stroke="#8ce8db" stroke-width="2"/><circle cx="10" cy="11" r="2.2" fill="#fff"/><circle cx="22" cy="21" r="2.2" fill="#fff"/><path d="M16 8V24M7 16H25" stroke="#8ce8db" stroke-dasharray="2 2"/></svg>中望 3D　轮廓选改</h1><small>局部 U / V　 ·　毫米</small><span class="tag">离线预览</span></div></header>
 <main>
@@ -82,10 +83,12 @@ footer{margin-top:12px;color:#4b6679;font-size:12px}
 <div class="tools"><div id="info"></div>
 <div class="row"><button id="out" aria-label="缩小">−</button><output id="ratio">100%</output><button id="in" aria-label="放大">＋</button><button id="home">复位</button></div></div>
 <figure>__FIGURE__</figure>
-<div class="legend"><span>贯通</span><span>有深度</span><span>已选中</span><small>图形为当前版本，尺寸输入仅生成改型请求</small></div>
+<div class="legend"><span>贯通</span><span>有深度</span><span>已选中</span><span class="change">拟改尺寸</span><small>实线与标注保留原版</small></div>
+<p id="trace" hidden></p>
 </section>
 <aside>
-<div class="row"><h2>选择特征</h2><input id="search" type="search" placeholder="编号或类型" aria-label="筛选特征"></div>
+<div id="switch" hidden><button id="dimensionMode" aria-pressed="true">特征尺寸</button><button id="pointMode" aria-pressed="false">轮廓点</button></div>
+<div id="featurebar" class="row"><h2>选择特征</h2><select id="scope" aria-label="选择轮廓" hidden></select><input id="search" type="search" placeholder="编号或类型" aria-label="筛选特征"></div>
 <div id="picks" aria-label="特征列表"></div>
 <div id="detail"><div class="row"><h2 id="title"></h2><button id="clearOne">还原此项</button></div><p id="note"></p><div id="fields"></div></div>
 <div id="revisions" hidden><small>已编辑尺寸　·　点选可继续修改</small><div id="summary"></div></div>
@@ -94,7 +97,7 @@ footer{margin-top:12px;color:#4b6679;font-size:12px}
 <div class="fit"><h2>改型请求<span id="count"></span></h2><div class="row"><button id="clear">全部还原</button><button id="copy">复制改动</button></div></div>
 <textarea id="cmd" readonly rows="2" aria-label="改型请求文本" placeholder="点击轮廓内的孔、槽或腔，输入目标尺寸。"></textarea>
 <p id="warn" role="status"></p>
-<p id="tip">将这段话用于相同版本的下一轮改型。图中保留原尺寸，实际结果请在建模入口预览并核对。</p></div>
+<p id="tip">将这段话用于相同版本的下一轮改型。虚线仅辅助定位，请在建模入口预览并核对尺寸、相交和余量。</p></div>
 <footer>本页只含轮廓数据，不连接中望。坐标取自局部平面。关闭页面将清空输入。</footer>
 </main>
 <script>
@@ -109,6 +112,8 @@ function fieldText(f){return values.get(f.key)??normal(f.value)}
 function isDirty(f){return values.has(f.key)}
 function node(tag,text,cls){const v=document.createElement(tag);v.textContent=text;if(cls)v.className=cls;return v}
 el("info").textContent="厚 "+normal(model.thickness)+" mm　·　"+model.stats;
+__POINT_SCRIPT__
+__GHOST_SCRIPT__
 function resize(mult){
   scale=Math.max(1,Math.min(4,scale*mult));
   let x=374,y=369.5;
@@ -118,17 +123,18 @@ function resize(mult){
     x=(Math.min(...boxes.map(b=>b.x))+Math.max(...boxes.map(b=>b.x+b.width)))/2;
     y=(Math.min(...boxes.map(b=>b.y))+Math.max(...boxes.map(b=>b.y+b.height)))/2;
   }
+  if(cards[selected].kind==="vertex")[x,y]=mapUV(...coords(selected));
   const w=748/scale,h=565/scale;
   graph.setAttribute("viewBox",[Math.min(Math.max(0,x-w/2),748-w),Math.min(Math.max(87,y-h/2),652-h),w,h].join(" "));
   el("ratio").textContent=Math.round(scale*100)+"%";
-  el("out").disabled=scale<=1;el("in").disabled=scale>=4;
+  el("out").disabled=scale<=1;el("in").disabled=scale>=4;pins();
 }
 el("out").onclick=()=>resize(2/3);el("in").onclick=()=>resize(1.5);el("home").onclick=()=>resize(0);
 function choose(i,scroll=true){
   selected=i;
   const c=cards[i];
   for(const v of symbols)v.classList.toggle("active",c.ids.includes(+v.dataset.part));
-  resize(1);
+  if(!drag)resize(1);
   for(const b of picks.querySelectorAll("button")){
     b.setAttribute("aria-pressed",String(+b.dataset.index===i));
     if(scroll&&+b.dataset.index===i){
@@ -138,7 +144,7 @@ function choose(i,scroll=true){
   }
   el("title").textContent=c.name;el("note").textContent=c.note;
   const list=el("fields");list.replaceChildren();
-  if(!c.fields.length)list.append(node("small","轮廓固定，供定位核对。"));
+  if(!c.fields.length)list.append(node("small",model.loops.some(l=>c.ids.includes(l.op))?"切换到「轮廓点」即可改形状。":"轮廓固定，供定位核对。"));
   for(const f of c.fields){
     const l=node("label",f.name), box=node("div",""), input=node("input","");
     input.value=fieldText(f);input.inputMode="decimal";input.autocomplete="off";input.maxLength=16;
@@ -157,8 +163,9 @@ function populate(){
   const q=el("search").value.trim().replace(/\s/g,"");
   picks.replaceChildren();
   for(const [i,c] of cards.entries()){
+    if((c.loop||null)!==activeLoop)continue;
     if(q && !c.name.includes(q) && !(c.kind==="hole"&&("通"+c.name).includes(q)))continue;
-    const b=node("button",c.name);b.dataset.index=i;b.onclick=()=>choose(i,false);picks.append(b)
+    const b=node("button",c.short||c.name);b.dataset.index=i;b.onclick=()=>choose(i,false);picks.append(b)
   }
   if(!picks.children.length)picks.append(node("p","没有匹配的特征"));
 }
@@ -174,10 +181,15 @@ function collect(){
     if(!valid||!Number.isFinite(n)||Math.abs(n)>100000||(f.mode==="positive"&&n<=0)||(f.mode==="angle"&&Math.abs(n)>360)){
       warn=f.target+" 的数值超出范围或格式有误。";break;
     }
+    if(model.native&&(text.split(".")[1]||"").length>3){
+      warn=f.target+" 最多三位小数。";break;
+    }
     if(n===f.value)continue;
-    words.push(f.target+"改为"+normal(n)+(f.unit==="°"?"度":""));
+    if(f.mode==="shift")words.push(c.name+"整体沿"+(n>0?"+":"-")+f.axis+"移动"+normal(Math.abs(n)));
+    else words.push(f.target+"改为"+normal(n)+(f.unit==="°"?"度":""));
     edits.push([c,f])
   }
+  if(!warn&&model.native)warn=checkPlate(curr);
   const t=curr.get("profileT")??model.thickness;
   for(const c of cards)for(const f of c.fields){
     const v=curr.get(f.key);
@@ -200,7 +212,7 @@ function collect(){
       const name=f.target+"　"+normal(f.value)+" → "+(fieldText(f)||"…");
       const b=node("button",name);b.type="button";
       b.onclick=()=>{
-        el("search").value="";populate();choose(i);
+        goTo(i);
         el("fields").querySelector('[data-key="'+f.key+'"]').focus();
       };
       changed.append(b);changes++;
@@ -208,12 +220,29 @@ function collect(){
   }
   el("revisions").hidden=!changes;
   const cmd=words.join("，");
-  if(cmd.length>500)warn="改动过多，请分两轮提交。";
+  if(cmd.length>500||words.length>16)warn="改动过多，请分两轮提交。";
+  warn=feedback(curr,words.length,warn);
   el("cmd").value=warn?"":cmd;el("copy").disabled=!!warn||!cmd;el("warn").textContent=warn;
   el("clearOne").disabled=!cards[selected].fields.some(isDirty);el("clear").disabled=!values.size;
   el("count").textContent=warn?"请检查输入":words.length?words.length+" 项修改":"暂无修改";
 }
-for(const g of symbols)g.onclick=()=>{el("search").value="";populate();choose(+g.dataset.part)};
+setupPoints();
+for(const g of symbols){
+  const index=cards.findIndex(c=>c.ids.includes(+g.dataset.part));
+  if(index>=0&&axes(cards[index]).length===2){
+    g.style.touchAction="none";
+    g.style.cursor="grab";
+    g.onpointerdown=e=>{if(!activeLoop)pinDown(e,index)};
+  }
+  g.onclick=()=>{
+  // Individual profile holes have their own cards first. A centered native
+  // array has one card for all members, even when a user clicks the last one.
+  const i=cards.findIndex(c=>c.ids.includes(+g.dataset.part));
+  const loop=activeLoop&&model.loops.find(x=>x.op===+g.dataset.part);
+  if(loop)goTo(loop.indices[0][0]);
+  else if(i>=0)goTo(i)
+  };
+}
 el("search").oninput=()=>{populate();const b=picks.querySelector("button");choose(b?+b.dataset.index:selected,false)};
 el("clearOne").onclick=()=>{for(const f of cards[selected].fields)values.delete(f.key);choose(selected,false)};
 el("clear").onclick=()=>{values.clear();choose(selected,false)};
@@ -222,6 +251,6 @@ el("copy").onclick=async()=>{
   try{await navigator.clipboard.writeText(cmd.value);el("count").textContent="已复制"}
   catch(e){el("count").textContent="已选中，请手动复制"}
 };
-populate();choose(0,false);
+goTo(0);
 </script>
 </body></html>'''

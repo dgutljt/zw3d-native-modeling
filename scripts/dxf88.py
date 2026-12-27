@@ -387,14 +387,14 @@ def _revisions(a, doc, spec):
     touched = set()
     for step,phrase in enumerate(a.then,2):
         try:
-            new,_,after,changes,features = design.revise(doc,phrase.strip().rstrip("。"),previous)
+            new,_,after,changes,features = design.revise(doc,phrase.strip().rstrip("。"),previous,history=True)
             if not changes:
                 require(a.final_only, "尺寸未变，逐轮保存需要实际改动")
                 continue
             model_job.plan([after])
         except ValueError as exc:
             raise ValueError(f"第 {step} 步，{exc}") from exc
-        previous = {k:[doc["parameters"][k],v] for k,v in changes.items()}
+        previous = changes
         touched.update(changes)
         generation += 1
         doc,spec,linked = new,after,features
@@ -419,7 +419,7 @@ def main(argv=None):
     p.add_argument("--mm",action="store_true",help="确认无单位文件以毫米绘制，不做换算")
     p.add_argument("--title",help="零件名，默认取文件名")
     p.add_argument("--material",help="材料名称，如 Q355B，默认待定")
-    p.add_argument("--then",action="append",default=[],help="逐轮改厚度、孔径、孔心或腔深，例如 腔1深度改为3")
+    p.add_argument("--then",action="append",default=[],help="改厚度、孔径、孔心、腔深、轮廓点或移动窗腔，如 窗1右移5")
     p.add_argument("--final-only",action="store_true",help="逐项计算后只建末版")
     p.add_argument("--sketch",type=Path,metavar="新图.svg",help="只画末版局部轮廓图，不启动中望")
     p.add_argument("--out",type=Path,help="未用过的新作业目录")
@@ -480,6 +480,12 @@ def main(argv=None):
     if a.then:
         mode = "仅建末版" if a.final_only else "分别保存，末版"
         line = f"{len(a.then)+1} 步，{mode}  "+line
+        keys = [k for k in doc["parameters"] if k in touched and k.startswith(("vtx","via","loopShift"))]
+        if keys:
+            from design_cn import label
+            line += "，"+"、".join(f"{label(doc,k)}={doc['parameters'][k]:.12g}" for k in keys[:4])
+            if len(keys)>4:
+                line += f"等{len(keys)}项"
     if a.material:
         line += "，材料"+a.material
     if skipped:

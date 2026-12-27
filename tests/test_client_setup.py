@@ -56,6 +56,33 @@ class FirstRun(unittest.TestCase):
         self.assertEqual(actual, status, output.getvalue())
         return json.loads(output.getvalue())
 
+    def test_welcome_uses_only_the_local_offline_sample(self):
+        other = self.user / ".dsh" / "skills" / client.NAME
+        other.mkdir(parents=True)
+        (other / "SKILL.md").write_text("# Demo V1.2\n", encoding="utf8")
+        (other / "client.py").write_text("raise AssertionError", encoding="utf8")
+        with patch.object(sys, "path", [str(ROOT / "scripts"), *sys.path]), \
+             patch.object(client_config, "select", side_effect=AssertionError), \
+             patch.object(client_config, "suggestions", side_effect=AssertionError), \
+             redirect_stdout(StringIO()) as buf:
+            self.assertEqual(client.main(["--host", "workbuddy", "--welcome"]), 0)
+        for token in (str(client.HERE / "client.py"), sys.executable, "codex 未发现", "workbuddy 未发现",
+                      "dsh V1.2", str(other), "未启动中望", "中心Ø34", "Ø120×16", "8×Ø8", "--check"):
+            self.assertIn(token, buf.getvalue())
+        self.assertFalse(self.config.exists())
+
+    def test_welcome_rejects_other_commands_and_wrong_python(self):
+        with patch.object(quick, "main", side_effect=AssertionError), redirect_stderr(StringIO()):
+            for extra in (["--setup"], ["--check"], ["--json"], ["--config", "x"],
+                          ["--apply"], ["--", "--do", "板件", "--execute"]):
+                with self.assertRaises(SystemExit) as exc:
+                    client.main(["--welcome", *extra])
+                self.assertEqual(exc.exception.code, 2)
+            with patch.object(sys, "maxsize", 2**31-1), redirect_stdout(StringIO()) as buf:
+                self.assertEqual(client.main(["--welcome"]), 2)
+            self.assertIn("64 位 Python 3.11+", buf.getvalue())
+        self.assertFalse(self.config.exists())
+
     def test_setup_and_check_report_all_missing_files_together(self):
         incomplete = self.project / "中望 2026"
         incomplete.mkdir()

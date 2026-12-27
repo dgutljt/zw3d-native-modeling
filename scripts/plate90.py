@@ -1,4 +1,4 @@
-"""Independent native XY plate, optionally with one or two fully driven through holes."""
+"""Native XY plate with up to two independent holes and one centered group."""
 import argparse
 import json
 import math
@@ -12,7 +12,12 @@ import drive83
 
 DIMS = ("plateL", "plateW", "plateT")
 HOLES = (("holeX", "holeY", "holeD"), ("hole2X", "hole2Y", "hole2D"))
-TABLES = tuple(set(DIMS + sum(HOLES[:n], ())) for n in range(len(HOLES)+1))
+GRID = ("gridCols", "gridRows", "pitchX", "pitchY", "holeD")
+# Keep the old holeD on a grid-only part. On a mixed plate it belongs to
+# independent hole 1, so the group has a separate gridD driver.
+MIXED_GRID = GRID[:-1] + ("gridD",)
+TABLES = tuple(set(DIMS + sum(HOLES[:n], ()) + group)
+               for n in range(len(HOLES)+1) for group in ((), MIXED_GRID if n else GRID))
 
 
 def parser():
@@ -22,10 +27,14 @@ def parser():
     source.add_argument("--size", nargs=3, metavar=("长", "宽", "厚"), help="沿 X、Y、Z，单位 mm")
     source.add_argument("--next", type=Path, help="本入口已成功重开的作业目录")
     p.add_argument("--hole", action="append", nargs=3, default=[], metavar=("X", "Y", "D"),
-                   help="首建最多两处通孔，如 --hole -28 0 12 --hole 28 14 10")
+                   help="最多两处独立通孔，可与 --grid 并用。独立孔先编号，如 --hole 0 0 32")
+    p.add_argument("--grid", action="append", nargs=5, default=[], metavar=("列", "行", "X距", "Y距", "D"),
+                   help="居中阵列每向至少 2 个，阵列最多 16 孔。如 --grid 3 2 38 42 10")
+    p.add_argument("--corner", action="append", default=[], metavar="R",
+                   help="首建四角同半径外圆角，如 --corner 8。续改用 --set cornerR=10")
     p.add_argument("--material", help="首建材料名，默认待定")
     p.add_argument("--title", help="首建零件名，默认 Plate90")
-    p.add_argument("--set", action="append", default=[], help="续改如 plateT=16,holeX=19,hole2Y=-16")
+    p.add_argument("--set", action="append", default=[], help="续改如 plateT=16,holeX=19,hole2Y=-16。混合板用 gridD 改阵列孔径，纯阵列用 holeD")
     p.add_argument("--trial", action="append", default=[], help="可选独立副本试改，每一项都从名义件开始")
     p.add_argument("--step", action="store_true", help="另导出名义件 STEP")
     p.add_argument("--out", type=Path)
@@ -53,28 +62,64 @@ def assignments(items, values):
     return changes
 
 
-def holes(v):
+def grid_keys(v):
+    return MIXED_GRID if "holeX" in v else GRID
+
+
+def independent(v):
     return {f"hole{i+1}": (v[x], v[y], v[d]/2)
-            for i, (x, y, d) in enumerate(HOLES) if d in v}
+            for i, (x, y, d) in enumerate(HOLES) if x in v}
+
+
+def holes(v):
+    result = independent(v)
+    if "gridCols" in v:
+        nx, ny = v["gridCols"], v["gridRows"]
+        first, radius = len(result)+1, v[grid_keys(v)[-1]]/2
+        for j in range(ny):
+            for i in range(nx):
+                result[f"hole{first+j*nx+i}"] = ((2*i+1-nx)*v["pitchX"]/2, (2*j+1-ny)*v["pitchY"]/2, radius)
+    return result
+
+
+def corners(v):
+    if "cornerR" not in v:
+        return {}
+    r = v["cornerR"]
+    x, y = v["plateL"]/2-r, v["plateW"]/2-r
+    return {f"corner{i}": (u,w,r) for i,(u,w) in enumerate(((-x,-y),(x,-y),(x,y),(-x,y)),1)}
 
 
 def validate(v):
-    require(isinstance(v, dict) and set(v) in TABLES, "参数板驱动表不完整")
+    require(isinstance(v, dict) and set(v) - {"cornerR"} in TABLES, "参数板驱动表不完整")
+    if "gridCols" in v:
+        nx, ny = v["gridCols"], v["gridRows"]
+        require(type(nx) is int and type(ny) is int and nx >= 2 and ny >= 2 and nx*ny <= 16,
+                "居中孔阵每向至少 2 个，总计最多 16 个，列、行数均须为整数")
     for k, x in v.items():
         require(type(x) in (int, float) and -100000 <= x <= 100000 and round(x, 3) == x and
-                (k.endswith(("X", "Y")) or x >= .02), f"{k} 尺寸无效")
+                (k.startswith("hole") and k.endswith(("X", "Y")) or x >= .02), f"{k} 尺寸无效")
+    radius = v.get("cornerR", 0.)
+    require(not radius or min(v["plateL"], v["plateW"])-2*radius >= .02-1e-9,
+            "四角圆角过大，直边至少保留 0.02 mm")
     seen = []
     for i, (x, y, r) in holes(v).items():
         require(v["plateL"]/2-abs(x)-r >= .02-1e-9 and v["plateW"]/2-abs(y)-r >= .02-1e-9,
                 f"{i} 越界或距板边不足 0.02 mm")
-        require(all(math.hypot(x-u, y-w)-r-s >= .02-1e-9 for u, w, s in seen), "两孔相交或间距不足 0.02 mm")
-        seen.append((x, y, r))
+        # Outside both straight tangent spans the nearest boundary is the quarter arc.
+        dx, dy = abs(x)-v["plateL"]/2+radius, abs(y)-v["plateW"]/2+radius
+        if dx > 0 and dy > 0:
+            require(radius-math.hypot(dx,dy)-r >= .02-1e-9, f"{i} 越界或距圆角不足 0.02 mm")
+        for other,u,w,s in seen:
+            require(math.hypot(x-u, y-w)-r-s >= .02-1e-9,
+                    f"{other} 与 {i} 两孔相交或间距不足 0.02 mm")
+        seen.append((i, x, y, r))
     return v
 
 
 def volume(v):
     area = v["plateL"] * v["plateW"] - sum(math.pi*r*r for _, _, r in holes(v).values())
-    return area * v["plateT"]
+    return (area - (4-math.pi)*v.get("cornerR",0.)**2) * v["plateT"]
 
 
 def bounds(v):
@@ -104,11 +149,14 @@ def check_geometry(part, v, stage):
             stage + " 净体积不符")
     expected, walls = holes(v), part["cylinders"]
     require(walls.keys() == expected.keys(), stage + " 通孔数量不符")
+    curved, measured = corners(v), part.get("corners", {})
+    require(measured.keys() == curved.keys(), stage + " 圆角数量不符")
+    expected, walls = {**expected, **curved}, {**walls, **measured}
     for key, (x, y, radius) in expected.items():
         wall = walls[key]
         require(wall["faces"] >= 1 and close(wall["xy_mm"], (x, y), .0001)
                 and abs(wall["radius_mm"]-radius) <= .0001 and close(wall["z_mm"], (0., v["plateT"]), .002),
-                f"{stage} {key} 孔心、直径或贯穿深度不符")
+                f"{stage} {key} 圆心、半径或贯穿深度不符")
 
 
 def _load(root):
@@ -125,8 +173,9 @@ def _load(root):
     v = validate(data["values"])
     part = payload["nominal"]
     found = part["drivers_mm"]
-    require(v == data["requested_mm"] and v.keys() == found.keys()
-            and all(abs(found[k]-x) <= 1e-7 for k, x in v.items()), "参数板驱动记录不符")
+    drivers = drive83.drivers(v)
+    require(drivers == data["requested_mm"] and drivers.keys() == found.keys()
+            and all(abs(found[k]-x) <= 1e-7 for k, x in drivers.items()), "参数板驱动记录不符")
     check_geometry(part, v, "上轮")
     src = path/"pack"/leaf
     sha = data["files_sha256"][leaf]
@@ -143,22 +192,30 @@ def previous(root):
 def plan(args):
     old, sha = {}, None
     if args.next:
-        require(not args.hole and args.material is None and args.title is None,
-                "续改只改尺寸，改孔数、名称或材料请重新首建")
+        require(not args.hole and not args.grid and not args.corner and args.material is None and args.title is None,
+                "续改只改尺寸，改孔数、增删圆角、改名称或材料请重新首建")
         mat, old, src, sha = _load(args.next)
         leaf = src.name
-        v = validate({**old, **assignments(args.set, old)})
+        v = validate({**old, **assignments(args.set, drive83.drivers(old))})
     else:
         require(not args.set and len(args.hole) <= 2, "首建请给 --size 和至多两项 --hole，--set 用于续改")
+        require(len(args.grid) <= 1, "首建至多一组 --grid，可另加两处 --hole")
         mat = material("待定" if args.material is None else args.material)
         leaf = filename("Plate90" if args.title is None else args.title)
         v = dict(zip(DIMS, map(number, args.size)))
+        if args.corner:
+            require(len(args.corner)==1, "四角共用一个半径，--corner 只指定一次")
+            v["cornerR"] = number(args.corner[0])
         for keys, xyz in zip(HOLES, args.hole):
             v.update(zip(keys, map(number, xyz)))
+        if args.grid:
+            nx, ny, *dims = args.grid[0]
+            require(all(re.fullmatch("[2-8]", n) for n in (nx, ny)), "列、行请填 2 至 8 的整数，合计至多 16 孔")
+            v.update(zip(grid_keys(v), (int(nx), int(ny), *map(number, dims))))
         validate(v)
     delta = {k: x for k, x in v.items() if old and x != old[k]}
     action = "create" if not old else "edit" if delta else "unchanged"
-    trials = assignments(args.trial, v)
+    trials = assignments(args.trial, drive83.drivers(v))
     require(action != "unchanged" or not (args.step or trials), "尺寸未变，请先给出新尺寸再导出或试改")
     for k, x in trials.items():
         require(v[k] != x, "请给出不同的试改值")
@@ -168,8 +225,12 @@ def plan(args):
 
 
 def header(data, literal):
-    n = len(holes(validate(data["values"])))
-    return f"#define PLATE90\n#define PLATE90_HOLES {n}\n" + drive83.header(data, literal)
+    v = validate(data["values"])
+    n, singles = len(holes(v)), len(independent(v))
+    grid = f"#define PLATE90_GRID {n-singles}\n" if "gridCols" in v else ""
+    corner = "#define PLATE90_CORNER\n" if "cornerR" in v else ""
+    prefix = f"#define PLATE90\n#define PLATE90_HOLES {n}\n#define PLATE90_SINGLES {singles}\n"
+    return prefix + grid + corner + drive83.header(data, literal)
 
 
 def measure(rows, stage, v):
@@ -181,19 +242,23 @@ def measure(rows, stage, v):
     require(opened == "0" and len(history) == int(count) > 0 and
             all(len(r) == 4 and r[1] and r[2:] == ["0", "0"] for r in history)
             and len({r[0] for r in history}) == len(history), stage + " 存在异常特征或未闭合")
-    expected, walls, ids = holes(v), {}, set()
+    curved = corners(v)
+    expected, walls, ids = {**holes(v), **curved}, {}, set()
     for row in records("cyl83"):
-        require(len(row) == 7 and row[0] not in ids, stage + " 孔壁记录重复或不完整")
+        require(len(row) == 7 and row[0] not in ids, stage + " 圆柱面记录重复或不完整")
         ids.add(row[0])
         x, y, r, lo, hi, zz = map(float, row[1:])
         require(abs(abs(zz)-1) <= 1e-9 and close((lo, hi), (0., v["plateT"]), .002),
-                f"{stage} 孔未贯穿，孔壁 Z={lo:g}…{hi:g}，板厚 {v['plateT']:g}")
+                f"{stage} 圆柱面未贯穿，Z={lo:g}…{hi:g}，板厚 {v['plateT']:g}")
         keys = [k for k, wall in expected.items() if close((x, y, r), wall, .0001)]
-        require(len(keys) == 1, f"{stage} 实测孔心 ({x:g},{y:g}) R{r:g} 与设计不符")
+        require(len(keys) == 1, f"{stage} 实测圆心 ({x:g},{y:g}) R{r:g} 与设计不符")
         wall = walls.setdefault(keys[0], dict(xy_mm=[x, y], radius_mm=r, z_mm=[lo, hi], faces=0))
         wall["faces"] += 1
+    measured = {k: walls.pop(k) for k in curved if k in walls}
     result = dict(features=len(history), templates=[r[1] for r in history], bounds_mm=list(map(float, box)),
                   volume_mm3=float(vol), expected_volume_mm3=volume(v), hole_count=len(walls), cylinders=walls)
+    if curved:
+        result["corners"] = measured
     check_geometry(result, v, stage)
     return result
 
@@ -201,7 +266,14 @@ def measure(rows, stage, v):
 def verify(rows, data):
     if data["action"] == "create":
         states = [r for r in rows if r[0] == "section_constraint"]
-        require(len(states) == 1 + len(holes(data["values"])) and all(
+        v = data["values"]
+        singles = len(independent(v))
+        groups = singles + int("gridCols" in v)
+        if "gridCols" in v:
+            cuts = [r[1:] for r in rows if r[0] == "plate_bore_cut"]
+            require(cuts == [["1"]]*singles + [[str(v["gridCols"]*v["gridRows"])]],
+                    "独立孔或孔阵切除记录不符")
+        require(len(states) == 1 + groups and all(
             s[1] == "1" and int(s[2]) > 0 and s[3:] == ["0", "0"] for s in states),
             "矩形或孔草图未全约束")
     return drive83.verify(rows, data, measure)
@@ -209,7 +281,15 @@ def verify(rows, data):
 
 def describe(v):
     dims = "×".join(f"{v[k]:g}" for k in DIMS)
-    return dims + "".join(f"，孔{i}({x:g},{y:g})D{2*r:g}" for i, (x, y, r) in enumerate(holes(v).values(), 1))
+    if "cornerR" in v:
+        dims += f"，四角R{v['cornerR']:g}"
+    singles = independent(v)
+    dims += "".join(f"，孔{i}({x:g},{y:g})D{2*r:g}" for i, (x, y, r) in enumerate(singles.values(), 1))
+    if "gridCols" in v:
+        span = f"（孔{len(singles)+1}–{len(holes(v))}）" if singles else ""
+        dims += (f"，居中孔阵{v['gridCols']}列{v['gridRows']}行{span}，"
+                 f"X距{v['pitchX']:g} Y距{v['pitchY']:g} D{v[grid_keys(v)[-1]]:g}")
+    return dims
 
 
 def main(argv=None):

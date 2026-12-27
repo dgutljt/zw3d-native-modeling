@@ -46,22 +46,17 @@ def _leaf(name):
 
 def compatible(source, current, kind, tracked=False):
     """Explicit compatibility for known, validated v1 handoff kinds."""
-    if kind == "plate90":
-        return source == current
-    if current == "V9.0" and source != "V9.0":
-        current = "V8.9"
-    if current == "V8.9" and source != "V8.9":
-        current = "V8.8"
-    if current == "V8.8" and source != "V8.8":
-        current = "V8.7"
-    if current == "V8.7" and source != "V8.7":
-        current = "V8.6.1"
-    if current == "V8.6.1":
-        # Same on-disk schema. Accept prior V8.6 bundles, including attached chains.
-        if source == "V8.6":
-            return True
-        if source != "V8.6.1":
-            current = "V8.6"
+    versions = ("V8.6", "V8.6.1", "V8.7", "V8.8", "V8.9", "V9.0", "V9.1")
+    if source not in versions and source not in ("V8.4","V8.5"):
+        return False
+    if current in versions:
+        if kind == "plate90":
+            return source in versions[5:versions.index(current)+1]
+        if source in versions:
+            return versions.index(source) <= versions.index(current)
+        current = "V8.6"
+    elif current not in ("V8.4","V8.5") or kind == "plate90":
+        return False
     if source == current:
         return True
     if tracked:

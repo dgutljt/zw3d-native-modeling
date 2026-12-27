@@ -249,24 +249,25 @@ def build(specs,out=None,execute=False,*,fields=False,quiet=False,step="all",
     write_json(run/"input.json",specs)
     write_json(run/"plan.json",jobs)
     if recovery:recovery.prepare(run)
-    sdk=native.build(run,"feature_batch",body)
-    if recovery:recovery.check_input(run,before_open=True)
-    try:
-        rows=native.execute(run,*sdk)
-        if recovery:rows=recovery.completed(run,rows)
-        result=verify(jobs,run,rows)
-    except (RuntimeError,ValueError,OSError) as exc:
-        if recovery:
-            note=recovery.failure(run)
-            raise ValueError(f"{jobs[0]['name']} 未完成，请勿交付。{note} {exc}") from exc
-        log=run/"read.log"
-        if log.is_file():
-            for line in reversed(log.read_text("mbcs",errors="replace").splitlines()):
-                if line.startswith("make_start\t"):
-                    num=int(line.split("\t")[1])
-                    if 0<=num<len(jobs):
-                        raise ValueError(f"{jobs[num]['name']} 所在批次未完成，请勿交付 {out}。{exc}") from exc
-        raise
+    with native.single_host(run, eligible=not fields and recovery is None):
+        sdk=native.build(run,"feature_batch",body)
+        if recovery:recovery.check_input(run,before_open=True)
+        try:
+            rows=native.execute(run,*sdk)
+            if recovery:rows=recovery.completed(run,rows)
+            result=verify(jobs,run,rows)
+        except (RuntimeError,ValueError,OSError) as exc:
+            if recovery:
+                note=recovery.failure(run)
+                raise ValueError(f"{jobs[0]['name']} 未完成，请勿交付。{note} {exc}") from exc
+            log=run/"read.log"
+            if log.is_file():
+                for line in reversed(log.read_text("mbcs",errors="replace").splitlines()):
+                    if line.startswith("make_start\t"):
+                        num=int(line.split("\t")[1])
+                        if 0<=num<len(jobs):
+                            raise ValueError(f"{jobs[num]['name']} 所在批次未完成，请勿交付 {out}。{exc}") from exc
+            raise
     if recovery:result.update(recovery.receipt())
     write_json(run/"verified.json",result)
     seconds=round(time.monotonic()-t,2)

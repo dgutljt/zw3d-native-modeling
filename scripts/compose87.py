@@ -152,11 +152,11 @@ def plan(args, first):
                 disk = new
                 notes.append(text)
             else:
-                new,_,spec,changes,_ = design.revise(doc,text)
+                new,_,spec,changes,_ = design.revise(doc,text,history=True)
                 require(changes,"原设计尺寸没有改变")
                 model_job.plan([spec])
-                notes.append("、".join(f"{design.cn.label(doc,k)}{doc['parameters'][k]:g}→{v:g}"
-                                      for k,v in changes.items()))
+                notes.append("、".join(f"{design.cn.label(new,k)}{a:g}→{b:g}"
+                                      for k,(a,b) in changes.items()))
                 doc = new
             for item in items:
                 _anchor(item,spec,disk)

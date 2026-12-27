@@ -10,6 +10,7 @@ def describe(spec, doc):
     params = doc["parameters"]
     labels = doc["labels"]
     native = doc.get("native_plate") is True
+    grouped = native and "gridCols" in params
     cards = []
 
     def card(name, note, ids=(), *, kind="part"):
@@ -24,6 +25,21 @@ def describe(spec, doc):
         card("板尺寸","底面中心为原点。局部 U/V 分别对应 X/Y，单位 mm。")
         for key,label in (("plateL","板长"),("plateW","板宽"),("plateT","板厚")):
             field(key,label,label)
+        field("cornerR","四角半径","四角R")
+        if grouped:
+            nx,ny = params["gridCols"], params["gridRows"]
+            singles = int("holeX" in params)+int("hole2X" in params)
+            require(type(nx) is int and type(ny) is int and nx>=2 and ny>=2 and nx*ny==len(rows)-singles<=16
+                    and all(label.startswith("孔") for label,*_ in rows), "居中孔阵数量与图形不符")
+            card("孔阵",f"居中 {nx} 列 × {ny} 行，共 {nx*ny} 个通孔。孔距与直径整组联动。",
+                 range(singles+1,len(rows)+1),kind="grid")
+            cards[-1].update(cols=nx,rows=ny)
+            field("pitchX","X 孔距","X孔距")
+            field("pitchY","Y 孔距","Y孔距")
+            if singles:
+                field("gridD","阵列直径","孔阵孔径")
+            else:
+                field("holeD","通孔直径","孔径")
     else:
         card("板厚","沿局部平面的正法向拉伸。通孔、盲槽和凹腔按现有设计关系联动。")
         field("profileT","厚度","板厚")
@@ -34,6 +50,8 @@ def describe(spec, doc):
                     f"({_n(center[0])}, {_n(center[1])})") if center else "整组共用尺寸"
         note = f"{size}　{extent}　{position}"
         if label.startswith("孔"):
+            if grouped and n>singles:
+                continue
             members[n] = i
             prefix = f"孔组{n}" if len(op["centers"])>1 else label
             card(prefix,note,[i],kind="hole")
@@ -79,12 +97,18 @@ def describe(spec, doc):
     # Crop away the legend area. The picker replaces it with a full, scrollable list.
     svg = svg.replace('width="1120" height="720" viewBox="0 0 1120 720"',
                       'viewBox="0 87 748 565" role="img" aria-label="局部轮廓，点击切口选择"')
-    return svg,dict(cards=cards, stats=stats, thickness=_number(spec["operations"][0]["length"]))
+    from sheet91_ghost import ghost_model
+    from sheet91_points import outlines
+    return svg,dict(cards=cards,native=native,stats=stats,thickness=_number(spec["operations"][0]["length"]),
+                    ghost=ghost_model(spec,doc,cards),**outlines(spec,doc,rows))
 
 
 def render(spec, doc):
     from sheet90_template import PAGE
+    from sheet91_points import STYLE, SCRIPT
+    from sheet91_ghost import GHOST
     svg, info = describe(spec,doc)
     data = json.dumps(info,ensure_ascii=False,separators=(",",":"),allow_nan=False)
     data = data.replace("<",r"\u003c").replace(">",r"\u003e").replace("&",r"\u0026")
-    return PAGE.replace("__FIGURE__",svg).replace("__MODEL__",data).encode("utf8")
+    page=PAGE.replace("__POINT_STYLE__",STYLE).replace("__POINT_SCRIPT__",SCRIPT)
+    return page.replace("__GHOST_SCRIPT__",GHOST).replace("__FIGURE__",svg).replace("__MODEL__",data).encode("utf8")

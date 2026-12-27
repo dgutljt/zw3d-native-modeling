@@ -100,6 +100,31 @@ def inspect(host, require, config=None, *, pair=None):
                 installed=installed, mismatch=mismatch, missing_entries=absent)
 
 
+def welcome(host):
+    """First run uses the local package and a fixed offline example only."""
+    report = inspect(host, "offline")
+    print(f'{report["version"]} | {report["entry"]}')
+    bits = 64 if sys.maxsize > 2**32 else 32
+    print(f'Python {sys.version.split()[0]} {bits} 位 | {report["python"]}')
+    versions = report["installed"]
+    print("用户默认目录", " · ".join(
+        name + " " + ("未发现" if versions[name] == "not found" else versions[name]) for name in HOSTS))
+    for name, path in report["conflicts"].items():
+        print("同名异版", name, versions[name], path)
+    if not report["located"]:
+        print("缺项 " + "、".join(report["missing"]))
+        for fix in report["fixes"]:
+            print("建议", fix)
+        return 2
+    print("本次只用上方入口。客户端实际加载的路径和版本请在会话中核对。", flush=True)
+    import quick
+    status = quick.main(["--brief", "--do", "新建原生止口盘", "--then", "中心孔改为34",
+                         "--then", "盘厚加2，六孔改八孔，沉孔跟随"])
+    if not status:
+        print("离线预览完成。更多例子用 -- --index。生成原生件前先用 --check，缺工具再看 --setup。")
+    return status
+
+
 def setup(args):
     root = HERE.parent
     report = dict(host=args.host, version=entry_version(root), root=str(root),
@@ -138,7 +163,7 @@ def dispatch(cli, args, command, *, pair=None):
     actions = ("--execute", "--compile")
     for token in command:
         opt = token.partition("=")[0]
-        if opt in ("--zw3d-home", "--zig", "--config", "--zig-cache"):
+        if opt in ("--zw3d-home", "--zig", "--config", "--zig-cache", "--fast"):
             cli.error("工具参数请放在分隔符 -- 前")
         if (len(opt) > 2 and opt.startswith("--") and token not in actions
                 and any(action.startswith(opt) for action in actions)):
@@ -159,9 +184,11 @@ def main(argv=None):
     cli.add_argument("--host", choices=("auto", *HOSTS), default="auto",
                      help="仅标记调用来源，不切换安装、启动客户端或证明自动加载")
     mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--welcome", action="store_true", help="查看版本、Python 和三端安装，试一次离线改型")
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--setup", action="store_true", help="预览三端共用配置，只验证文件")
     cli.add_argument("--lean", action="store_true", help="成功退出后仅尝试精简本次会话新建的 SDK 预编译缓存")
+    cli.add_argument("--fast", action="store_true", help="普通建模或参数盘、板使用单次就绪探测，包含 --lean")
     cli.add_argument("--zig-cache", help="仅本次编译使用的既有可信本机专用目录，须为绝对路径")
     cli.add_argument("--config", help="受信私有 JSON 绝对路径，默认 ~/.zw3d-native-modeling/local-tools.json")
     cli.add_argument("--zw3d-home", help="含同版 SDK 的中望 2026 安装目录绝对路径")
@@ -174,14 +201,18 @@ def main(argv=None):
         cli.error("建模命令前需加分隔符 --。示例见 client.py -- --index")
     args = cli.parse_args(argv[:split])
     options = [v.partition("=")[0] for v in argv[:split]]
+    if args.welcome:
+        if split != len(argv) or any(v.startswith("--") and v not in ("--welcome", "--host") for v in options):
+            cli.error("--welcome 只可搭配 --host。检查、配置和建模请分开")
+        return welcome(args.host)
     for flag in ("--zw3d-home", "--zig", "--config", "--zig-cache"):
         if options.count(flag) > 1:
             cli.error(flag + " 只可指定一次")
     if args.zig_cache is not None and (args.setup or not args.check
             and not any(op in argv[split+1:] for op in ("--execute","--compile"))):
         cli.error("--zig-cache 仅用于 --check 或含 --execute / --compile 的原生任务")
-    if args.lean and (args.setup or split == len(argv)):
-        cli.error("--lean 需要分隔符 -- 后的正式建模命令")
+    if (args.lean or args.fast) and (args.setup or split == len(argv)):
+        cli.error(("--fast" if args.fast else "--lean") + " 需要分隔符 -- 后的正式建模命令")
     if args.setup:
         if args.require or split < len(argv):
             cli.error("配置、检查和建模请分开")
@@ -211,9 +242,9 @@ def main(argv=None):
         command = argv[split+1:]
         with (client_config.use_cache(HERE.parent,args.zig_cache,command)
               if args.zig_cache is not None else nullcontext()):
-            if args.lean:
+            if args.lean or args.fast:
                 import lean89
-                return lean89.run(command, lambda: dispatch(cli, args, command, pair=pair))
+                return lean89.run(command, lambda: dispatch(cli, args, command, pair=pair), fast=args.fast)
             return dispatch(cli, args, command, pair=pair)
     report = inspect(args.host, args.require or "native", args.config, pair=pair)
     if args.zig_cache is not None:

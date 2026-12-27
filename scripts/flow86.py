@@ -235,12 +235,12 @@ def _compact_prefix(args, initial, prefix):
             break
         try:
             words = language83_design.expand(doc,text)
-            new,_,spec,changes,_ = design.revise(doc,words,previous)
+            new,_,spec,changes,_ = design.revise(doc,words,previous,history=True)
             require(changes,"尺寸未变，逐轮保存需要实际改动")
             model_job.plan([spec])
         except ValueError as exc:
             raise ValueError(f"第 {step} 步，{exc}") from exc
-        previous = {k:[doc["parameters"][k],v] for k,v in changes.items()}
+        previous = changes
         touched.update(changes)
         doc, done = new, step
     if args.execute or done==1:

@@ -7,25 +7,40 @@
 
 ![中望原生建模导出的三个示例。斜耳支座、偏置方圆过渡件和带端面环槽的止口盘](docs/examples.png)
 
-**[试转双耳定位板](https://dgutljt.github.io/zw3d-native-modeling/#9) · [点选尺寸](https://dgutljt.github.io/zw3d-native-modeling/panel.html) · [下载离线三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.0/ZW3D-examples_v9.0.html)**　保存到本地后用浏览器打开。对比12 个零件的 40 个状态，旋转、缩放，复制对应的建模指令。无需联网或安装 CAD。几何来自实际导出的 STEP。也可按[示例](examples/README.md)从头复现。
+**[拖动窗和外形](https://dgutljt.github.io/zw3d-native-modeling/#14) · [试改 18 孔板](https://dgutljt.github.io/zw3d-native-modeling/#16) · [下载离线三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.1/ZW3D-examples_v9.1.html)**　16 个零件，55 个状态。几何来自中望实际导出的 STEP，其中 47 个状态可以打开平面图改尺寸，生成自己的预览参数。浏览器即可试用。
 
-> **V9.0**　[原生双孔板](https://dgutljt.github.io/zw3d-native-modeling/#11)的长宽厚、孔心和直径可在中望里改变量。复杂板件可以按 DXF 图层切出通窗和盲腔，或在中文轮廓中直接写平底沉孔。已有几项修改时，可在[图上选尺寸](references/sheet90.md)，一次给出全部改动。
+> **V9.1**　[圆角孔板](references/plate90.md)可以把中心孔、独立定位孔和居中孔阵放进同一张孔草图。在中望里直接改变量。复杂板件可[拖动顶点、弧经点和整片窗腔](references/points91.md)，再拿改好的指令在本机预览。网页三维展示原样件，新形状以本机生成结果为准。
 
 ## 先试一条指令
 
-1. 从 [Releases](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) 下载 `zw3d-native-modeling_v9.0.zip` 和同名 `.sha256`。可用 PowerShell 的 `Get-FileHash` 对照校验值。把 ZIP 解压到新目录，进入包含 `SKILL.md` 和 `scripts` 的那一层。使用源码时直接进入仓库根目录。
-2. 准备可信的 64 位 Python 3.11+。把下面的解释器路径改成本机实际值。基础预览只用标准库，无需安装中望或编译器。
-3. 在 PowerShell 运行以下命令。`--host` 可换成 `workbuddy` 或 `dsh`，不传时自动识别。客户端参数放在 `--` 前，建模参数放在后面。
+1. 从 [Releases](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) 下载带版本号的 `zw3d-native-modeling_v*.zip` 和同名 `.sha256`。可用 PowerShell 的 `Get-FileHash` 对照校验值。把 ZIP 解压到新目录，进入包含 `SKILL.md` 和 `scripts` 的那一层。使用源码时直接进入仓库根目录。
+2. 不清楚下载的版本或本机有没有 Python 时，先在 PowerShell 运行下面几行。它们显示技能包标题和常见安装位置，不启动任何候选程序。没有结果可查[宿主自带的解释器和其他路径](references/clients.md#第一次用)。
+
+~~~powershell
+Select-String -LiteralPath .\SKILL.md -Pattern '^# '
+$pyFound = Get-Item -Path "$env:LOCALAPPDATA\Programs\Python\Python3*\python.exe","$env:LOCALAPPDATA\Python\pythoncore-3.*\python.exe","$env:ProgramFiles\Python3*\python.exe" -ErrorAction SilentlyContinue
+if ($pyFound) { $pyFound.FullName } else { '这些目录中未发现 Python' }
+~~~
+
+3. 核实来源，将第一行换成本机可信的 64 位 Python 3.11+ 绝对路径。只用标准库，无需安装中望或编译器。
 
 ~~~powershell
 $Py = 'C:\Tools\Python312\python.exe'
 $S = (Get-Location).Path
 $entry = Join-Path $S 'scripts\client.py'
-& $Py -I -B -X utf8 $entry --host codex --check --require offline
-& $Py -I -B -X utf8 $entry -- --brief --do "新建原生止口盘" --then "中心孔改为34" --then "盘厚加2，六孔改八孔，沉孔跟随"
+& $Py -I -B -X utf8 $entry --welcome
 ~~~
 
-预览应显示末版 **中心孔 Ø34、盘厚 16、8 个 Ø8 孔**。不会启动 CAD 或写入模型。想看支持哪些说法，可用 `-- --index`。
+先看当前入口、Python 和三端安装版号，再看止口盘预览的 **中心孔 Ø34、盘厚 16、8 个 Ø8 孔**。不会启动 CAD 或写入模型。想看支持哪些说法，可将 `--welcome` 换成 `-- --index`。后续示例中客户端参数放在 `--` 前，建模参数放在后面。
+
+## 先试一块带孔阵的圆角板
+
+~~~powershell
+$mix = '原生参数板168×120×14，四角R12，居中孔阵4列4行，孔距42×28，D10，中心孔D30，定位孔(70,0)D8，材料Q235，命名联动孔板'
+& $Py -I -B -X utf8 $entry -- --brief --do $mix --then '中心孔直径改为32，孔2右移3，孔阵孔径加2，孔距不变' --sketch .\孔板.html
+~~~
+
+打开生成的孔板文件，点独立孔改直径和位置，点阵列孔改整组。此处孔 1 和孔 2 独立，孔 3～18 联动。[四次建模示例和实测耗时](examples/interactive.md)提供从初版到末版的完整命令。连续调整优先用 [逐句会话](references/live84.md)。偶尔只做一次，可在分隔符前加 [`--fast`](references/runtime.md) 加速原生启动。
 
 ## 直接在图上选改
 
@@ -80,7 +95,7 @@ $changes = @('--then','厚度改为16，通孔1直径改为24','--then','孔4移
 | 读矢量 PDF、深度分析 STEP、处理 DWG | 按需准备[相应依赖](references/runtime.md)，基础预览和常规原生建模无需全部安装 |
 | 给客户端自动发现 | 将整个 `zw3d-native-modeling` 文件夹放到对应的技能目录。保留旧版备份，并在会话中确认实际读取版本 |
 
-**首次配置**　`--setup` 只读列出候选。先核实程序来源、版本、安装目录和摘要。下列路径仅作示例。配置预览不会运行 Zig。
+**首次配置**　先用 `& $Py -I -B -X utf8 $entry --check`。若文件已定位且来源可信，可跳到下方实际执行。首次缺工具时用 `--setup` 只读列出候选。核实程序来源、版本、安装目录和摘要。下列路径仅作示例。配置预览不会运行 Zig。
 
 ~~~powershell
 & $Py -I -B -X utf8 $entry --setup
@@ -152,7 +167,7 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 ~~~powershell
 & $Py -I -B -X utf8 .\tools\offline_ci.py
 & $Py -I -B -X utf8 .\tools\package_skill.py --audit
-& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v9.0.zip
+& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v9.1.zip
 ~~~
 
 打包只收录[清单](tools/runtime-files.txt)中的运行文件，另写 SHA-256。请勿提交工具配置、SDK、插件、私有模型或日志。详见[隐私与问题反馈](PRIVACY.md)和[发布范围](NOTICE.md)。

@@ -30,6 +30,30 @@ def foreground(controller):
         _session = None
 
 
+@contextmanager
+def single_host(run, *, eligible=True):
+    """Use one authenticated host for a new job or its own batched history.
+
+    Existing controllers own their shutdown. Never use a second path on
+    failure, and finish shutdown before publishing a standalone receipt.
+    """
+    opt = _lean.get()
+    if (not eligible or _session is not None or opt is None or not opt.fast
+            or run not in (opt.root, opt.root/"history")
+            or len(local_bytes(str(run/"_host"))) >= 152):
+        yield
+        return
+    from session_bridge import Session
+    local = Session()
+    try:
+        local.begin(run)
+        with foreground(local):
+            yield
+        local.finish()
+    finally:
+        local.close()
+
+
 def host_environment(run, token, channel):
     # Pass the private MAC key only to the host, never via arguments or files.
     block = child_environment(run, token)[:]

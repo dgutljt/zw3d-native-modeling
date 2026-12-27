@@ -141,6 +141,7 @@ references/modules82.md
 references/pair.md
 references/path83.md
 references/plate90.md
+references/points91.md
 references/profile87.md
 references/quick.md
 references/recess90.md
@@ -254,6 +255,7 @@ scripts/plain_cn.py
 scripts/plate90.py
 scripts/plate_cn.py
 scripts/plate_words90.py
+scripts/point90.py
 scripts/profile87.py
 scripts/profile87_outline.py
 scripts/profile_edges.py
@@ -291,6 +293,9 @@ scripts/session_bridge.py
 scripts/session_host.py
 scripts/sheet90.py
 scripts/sheet90_template.py
+scripts/sheet91_ghost.py
+scripts/sheet91_points.py
+scripts/shift91.py
 scripts/sketch88.py
 scripts/sketch_cli88.py
 scripts/spatial.py

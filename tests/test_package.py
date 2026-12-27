@@ -178,6 +178,14 @@ class ReleaseTests(unittest.TestCase):
             "--holes-layer","HOLES","--window-layer","WINDOWS","--pocket-layer","POCKETS",
             "--pocket-depth","4","--then","腔2深度改为7","--sketch","panel.html")
         self.assertIn("腔2深度",(cwd/"panel.html").read_text("utf-8"))
+        self.assertIn("中心Ø34",run("codex","--welcome"))
+        run("workbuddy","--","--do",'原生参数板168×120×14，四角R12，居中孔阵4列4行，孔距42×28，D10，中心孔D30，定位孔(70,0)D8，材料Q235，命名联动孔板',
+            "--then",'中心孔直径改为32，孔2右移3，孔阵孔径加2，孔距不变',"--sketch","mixed.html")
+        self.assertIn("孔阵孔径",(cwd/"mixed.html").read_text("utf-8"))
+        run("dsh","--","--dxf","panel.dxf","--thickness","14","--outline-layer","OUTLINE",
+            "--holes-layer","HOLES","--window-layer","WINDOWS","--pocket-layer","POCKETS",
+            "--pocket-depth","4","--then","窗1右移2，腔2左移2","--sketch","drag.html")
+        self.assertIn("轮廓点",(cwd/"drag.html").read_text("utf-8"))
         self.assertEqual(sorted(f.relative_to(self.work).as_posix() for f in root.rglob("*") if f.is_file()),
                          names)
         self.assertEqual(pkg.build(root), data)

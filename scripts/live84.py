@@ -158,7 +158,8 @@ def main(argv, host=None):
                     reason="eof" if phrase is None else "close"
                     break
                 phrase=phrase.strip()
-                focus = re.fullmatch(r"(?:查|查看|:i\s+)((?:(?:通)?(?:孔组?|槽)|开?窗|凹?腔)[1-9]?[0-9]?)",phrase)
+                from point90 import FOCUS
+                focus = re.fullmatch(rf"(?:查|查看|:i\s+)({FOCUS})",phrase)
                 if focus or phrase in ("查看上轮","查结构","看结构","索引",":i",":index"):
                     # Keep the editing cursor and STEP preference on the most recent part.
                     try:

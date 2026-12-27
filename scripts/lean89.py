@@ -60,8 +60,9 @@ def _verified(path, identity, digest):
 
 
 class Trial:
-    def __init__(self, root):
+    def __init__(self, root, *, fast=False):
         self.root = root
+        self.fast = fast
         self.entries = []
         self.created = {}
 
@@ -120,14 +121,15 @@ class Trial:
                 remove_pch()
 
 
-def run(argv, invoke):
+def run(argv, invoke, *, fast=False):
+    option = "--fast" if fast else "--lean"
     if (argv.count("--execute") != 1 or "--compile" in argv or argv.count("--out") != 1
             or argv[-1] == "--out" or any(a.startswith("--out=") for a in argv)):
-        raise ValueError("--lean 仅用于 --execute 和显式 --out 新目录")
+        raise ValueError(option + " 仅用于 --execute 和显式 --out 新目录")
     root = client_config._absolute(Path(argv[argv.index("--out")+1]).absolute(), "--out")
     if os.path.lexists(root) or root.resolve() != root or _lean.get() is not None:
-        raise ValueError("--lean 仅用于本次新建的普通目录")
-    trial = Trial(root)
+        raise ValueError(option + " 仅用于本次新建的普通目录")
+    trial = Trial(root, fast=fast)
     token = _lean.set(trial)
     try:
         rc = invoke()

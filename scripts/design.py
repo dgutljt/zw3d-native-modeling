@@ -85,16 +85,27 @@ def resolve(doc):
     return spec
 
 
-def revise(doc,words,previous=()):
+def revise(doc,words,previous=(),*,history=False):
+    """With history=True include source values, even for newly bound points."""
     before=resolve(doc)
+    if isinstance(words,str) and "点" in words and doc["labels"].get("轮廓厚度")=="profileT":
+        from point90 import bind
+        doc=bind(doc,words)
     changes,guards=cn.parse(doc,words,previous) if words else ({},{})
     linked={}
     if "grid1First" in doc["parameters"] and doc["labels"].get("轮廓厚度")=="profileT":
         from grid89 import follow
         linked=follow(doc,changes,words)
+    if doc["labels"].get("轮廓厚度")=="profileT" and any(k.startswith("loopShift") for k in changes):
+        from shift91 import apply
+        doc,moved=apply(doc,changes)
+        linked.update(moved)
     changes={k:v for k,v in changes.items() if v!=doc["parameters"][k]}
     new=dict(doc,parameters={**doc["parameters"],**changes,**linked})
     after=resolve(new)
+    if doc["labels"].get("轮廓厚度")=="profileT" and any(k.startswith("vtx") for k in changes):
+        from point90 import check_closure
+        check_closure(after,changes)
     features=doc.get("features",{})
     touched=[k for k,paths in features.items() if _select(before,paths)!=_select(after,paths)]
     for name,follow in guards.items():
@@ -105,12 +116,17 @@ def revise(doc,words,previous=()):
             moved=k in changes or k in linked
         require(moved==follow,"联动或保持要求未满足 "+name)
     require(not changes or before!=after,"参数变化没有影响建模输入，请检查绑定")
+    if history:
+        changes={k:[doc["parameters"][k],v] for k,v in changes.items()}
     return new,before,after,changes,touched
 
 
 def summarize(doc,spec,round_no,focus=None):
     name=spec["name"]
     if doc["labels"].get("轮廓厚度")=="profileT":
+        if focus and ("顶点" in focus or "经点" in focus):
+            from point90 import summary
+            return summary(doc,spec,focus)
         from profile_edit88 import summary
         text=summary(spec,round_no,focus,doc["parameters"])
         if text is not None:
@@ -199,16 +215,15 @@ def run(args):
         print(summarize(doc,resolve(doc),gen,args.focus))
         return 0
     require(args.say is None or args.say.strip(),"请输入修改要求")
-    new,before,spec,changes,touched=revise(doc,args.say,prev)
-    if args.job and not changes:
+    new,before,spec,edits,touched=revise(doc,args.say,prev,history=True)
+    if args.job and not edits:
         print("尺寸与当前设计相同，未启动中望。")
         return 0
     job=model_job.plan([spec])[0]
-    native=direct_target(doc,before,spec,changes) if state and not args.fields else {}
-    method="原生改值" if native else ("关联重建" if changes else "新建")
-    generation=gen+int(bool(changes))
-    edits={k:[doc["parameters"][k],v] for k,v in changes.items()}
-    words="、".join(f"{cn.label(doc,k)} {a:g}→{b:g}{cn.unit(doc,k)}" for k,(a,b) in edits.items())
+    native=direct_target(doc,before,spec,edits) if state and not args.fields else {}
+    method="原生改值" if native else ("关联重建" if edits else "新建")
+    generation=gen+int(bool(edits))
+    words="、".join(f"{cn.label(new,k)} {a:.12g}→{b:.12g}{cn.unit(new,k)}" for k,(a,b) in edits.items())
     note=("，联动"+"、".join(touched[:4])) if touched else ""
     line=f"{spec['name']} 第{generation}轮{method}  "+(words or f"{len(job['steps'])} 步")+note
     if not args.execute:

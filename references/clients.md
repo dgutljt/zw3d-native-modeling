@@ -6,15 +6,35 @@
 
 ## 第一次用
 
-从当前打开的 `SKILL.md` 取所在目录 `$S`。保留旧版时可直接使用已解压的新版目录。将 `$Py` 指向已确认的 64 位 Python 3.11+，可以使用宿主自带的解释器。不要从 PATH 盲目选取同名程序。命令中的 `workbuddy` 可换为 `dsh` 或 `codex`。
+在 PowerShell 进入刚解压或当前实际加载的技能目录，确认里面有 `SKILL.md` 和 `scripts`。不清楚版本或 Python 路径时，先运行下面几行。只看当前包标题和常见位置，不执行候选程序。
 
 ~~~powershell
+Select-String -LiteralPath .\SKILL.md -Pattern '^# '
+$paths = @(
+    "$env:LOCALAPPDATA\Programs\Python\Python3*\python.exe"
+    "$env:LOCALAPPDATA\Python\pythoncore-3.*\python.exe"
+    "$env:ProgramFiles\Python3*\python.exe"
+    "$env:USERPROFILE\miniconda3\python.exe"
+    "$env:USERPROFILE\anaconda3\python.exe"
+    "$env:USERPROFILE\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe"
+)
+$pyFound = Get-Item -Path $paths -ErrorAction SilentlyContinue
+if ($pyFound) { $pyFound.FullName } else { '这些目录中未发现 Python' }
+~~~
+
+没有候选也可用宿主提供的解释器绝对路径。请先核实来源，选择可信的 64 位 Python 3.11+。跳过 WindowsApps 占位符，不从 PATH 自动选择。将下面第一行换成本机路径。`workbuddy` 可换为 `dsh` 或 `codex`。
+
+~~~powershell
+$Py = 'C:\Tools\Python312\python.exe'
+$S = (Get-Location).Path
 $entry = Join-Path $S 'scripts/client.py'
-& $Py -I -B -X utf8 $entry --host workbuddy --check --require offline
+& $Py -I -B -X utf8 $entry --host workbuddy --welcome
 & $Py -I -B -X utf8 $entry --host workbuddy -- --say "做一个轴套，外径42长30，内径20，材料45钢"
 ~~~
 
-第一条核对实际入口、版号、基础预览环境和同名版本。第二条只预览。两条命令均不需要中望和 Zig。脚本用绝对路径，作业路径相对当前工作目录。Bash 省去 `&`，用双引号保护含空格或中文的参数。
+`--welcome` 核对当前入口、Python、三端用户目录中的版本和同名异版，再离线预览一次止口盘改型。某端未发现时仍可从解压目录使用。旧包不识别该选项时用 `--check --require offline` 核对实际路径。第二条调用只预览轴套。两次预览都无需中望和 Zig。作业路径相对当前工作目录。Bash 省去 `&`，用双引号保护含空格或中文的参数。
+
+**要生成原生件时**，先运行 `& $Py -I -B -X utf8 $entry --check`。已有可信绑定且文件已定位，可直接沿用。首次缺工具时看下方两种用法。若已有配置失效或摘要变了，请先核实工具来源与配置路径，避免重复写入。
 
 ## 首次试做，暂不保存配置
 

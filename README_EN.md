@@ -6,7 +6,9 @@ Build parts from dimensional requests in Chinese, edit a group of holes on a STE
 
 ![Actual STEP geometry of a bracket, a lofted transition and a pilot flange](docs/examples.png)
 
-[Download the interactive examples](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.0/ZW3D-examples_v9.0.html). Open the file locally to orbit 12 STEP-derived parts, switch between 40 design states and copy their preview commands. No installation or network connection is needed to explore the examples.
+[Download the interactive examples](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.1/ZW3D-examples_v9.1.html). Orbit 16 STEP-derived parts in 55 states, all offline. In 47 states you can adjust dimensions on a 2D drawing and copy preview arguments. The 3D viewer shows the original exported geometry. Generate your edited part locally to see the new solid.
+
+Try [a rounded plate with 18 holes](https://dgutljt.github.io/zw3d-native-modeling/#16) or [an irregular plate with windows and pockets](https://dgutljt.github.io/zw3d-native-modeling/#14). The first uses native variables for the two independent bores, the rectangular pattern and the plate itself. The second rebuilds from the saved design, including moved vertices and points on arcs. [Reproduce the edits](examples/interactive.md).
 
 ## Edit a driven plate
 
@@ -28,12 +30,17 @@ This [DXF workflow](references/dxf88.md) accepts one closed planar boundary and 
 
 ## Try a preview
 
-Download the runtime ZIP and its SHA-256 file from Releases. Check the digest and extract into a fresh directory. In PowerShell, open the folder containing `SKILL.md`. Set a trusted absolute path to 64-bit Python 3.11 or later. The following example only needs the standard library.
+Download the runtime ZIP and its SHA-256 file from Releases. Check the digest and extract into a fresh directory. In PowerShell, open the folder containing `SKILL.md`. If you need to [locate Python](references/clients.md#第一次用), the first block there only lists files. Check the source before selecting an absolute path to a trusted 64-bit Python 3.11 or later. The following example only needs the standard library.
 
 ~~~powershell
 $Py = 'C:\Tools\Python312\python.exe'
 $entry = (Resolve-Path '.\scripts\client.py').Path
-& $Py -I -B -X utf8 $entry --host codex --check --require offline
+& $Py -I -B -X utf8 $entry --welcome
+~~~
+
+The welcome command displays the active entry point, Python, package versions in the three default client directories and an offline preview. To change the sample yourself, edit the following commands.
+
+~~~powershell
 $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','盘厚加2，六孔改八孔，沉孔跟随')
 & $Py -I -B -X utf8 $entry -- --brief @job
 ~~~
@@ -42,7 +49,7 @@ This asks for a flange with a 34 mm bore, a plate 2 mm thicker than the original
 
 ## Native run
 
-Use Windows x64, licensed ZW3D 2026, its matching C++ SDK and a trusted Zig 0.13.0 installation. Use [the setup guide](references/clients.md) to check paths and create a local configuration. `--setup` lists possible locations without launching a compiler. Supply explicit verified locations and add `--apply` only after reviewing the preview. Use `--check` to confirm file discovery. Licensing and actual CAD execution require a local test.
+Use Windows x64, licensed ZW3D 2026, its matching C++ SDK and a trusted Zig 0.13.0 installation. Start with `--check`. Reuse an existing trusted setup if the required files are present. For first-time setup, [follow the guide](references/clients.md). `--setup` lists possible locations without launching a compiler. Supply explicit verified locations and add `--apply` only after reviewing the preview. Licensing and actual CAD execution require a local test.
 
 To reuse the Zig runtime cache across jobs, create a private local directory outside the skill and job folders. Pass `--zig-cache <trusted-absolute-path>` before `--` on each native run. All three clients can use the same directory. The option only affects this invocation and rejects a conflicting `ZIG_GLOBAL_CACHE_DIR`. Use `--check` to confirm the path.
 
