@@ -54,10 +54,10 @@ class ExchangeTest(unittest.TestCase):
 
     def test_relative_and_closed_subset(self):
         with tempfile.TemporaryDirectory() as d:
-            p=Path(d)/'a.step'
+            p=Path(d).resolve(strict=True)/'a.step'
             p.write_bytes(DATA)
             self.assertTrue(exchange.index(p))
-            out=Path(d)/'out'
+            out=p.parent/'out'
             got=step_extract.extract(p,out,callback=step_frames.tree)
             spec=exchange.tree_spec(got)
             self.assertEqual(import_assembly.world(spec),[('pin.Z3PRT',[0,-1,0,8,1,0,0,3,0,0,1,0])])
@@ -70,12 +70,12 @@ class ExchangeTest(unittest.TestCase):
 
     def test_unresolved_or_external(self):
         with tempfile.TemporaryDirectory() as d:
-            p=Path(d)/'x.stp'
+            p=Path(d).resolve(strict=True)/'x.stp'
             for before,after in [(b'#34,#35',b'#34,#999'),(b'APPLICATION_CONTEXT',b'DOCUMENT_FILE'),
                                  (b'.MILLI.',b'.UNKNOWN.'),(b'#3,#13',b'#3,#3')]:
                 p.write_bytes(DATA.replace(before,after))
                 with self.subTest(before=before),self.assertRaises(ValueError):
-                    step_extract.extract(p,Path(d)/'out',callback=step_frames.tree)
+                    step_extract.extract(p,p.parent/'out',callback=step_frames.tree)
 
     def test_reuse_without_expansion(self):
         graph={i*2+j:[i,i+1] for i in range(25) for j in range(2)}

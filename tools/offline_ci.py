@@ -17,7 +17,10 @@ def main():
     # intentionally rejected. A source checkout can use the OS temp directory.
     scratch = None if SOURCE == REPO else REPO.parent
     with TemporaryDirectory(dir=scratch, prefix="z") as tmp:
-        work = Path(tmp)
+        # The Windows runner may supply an 8.3 alias for its user profile.
+        # Pass the actual new directory so link checks exercise the fixture.
+        work = Path(tmp).resolve(strict=True)
+        tmp = str(work)
         env = {k: os.environ[k] for k in ("SYSTEMROOT", "WINDIR", "LANG") if k in os.environ}
         env.update(HOME=str(work), USERPROFILE=str(work), TEMP=tmp, TMP=tmp, TMPDIR=tmp,
                    LOCALAPPDATA=str(work / "Local"), APPDATA=str(work / "Roaming"),
