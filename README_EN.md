@@ -2,7 +2,7 @@
 
 Give Codex, WorkBuddy or DeepSeek Harness dimensions in Chinese. It builds a part in your local copy of ZW3D. Describe the next change, keep the previous version and save a new **Z3PRT** or **STEP** file.
 
-**[Try an edit in the browser](https://dgutljt.github.io/zw3d-native-modeling/#18)** · **[Download the V9.9 Starter ZIP](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-Starter_v9.9.zip)** · [Worked examples](examples/README.md) · [简体中文](README.md)
+**[Try an edit in the browser](https://dgutljt.github.io/zw3d-native-modeling/#18)** · **[Download the V9.9 Starter ZIP](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-Starter_v9.9.zip)** · [Worked examples](examples/README.md) · **[Feedback](#feedback)** · [简体中文](README.md)
 
 > **“Tilt the lug to 24°, use four ribs and leave the mounting slots where they are.”**
 
@@ -17,6 +17,12 @@ Open the [guide plate](https://dgutljt.github.io/zw3d-native-modeling/#18), clic
 All 102 versions of 30 parts were built, reopened and exported in ZW3D 2026. For 94 of them you can adjust dimensions on the drawing and download the original STEP. [Get the offline viewer](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-examples_v9.9.html) · [Draw a plate](https://dgutljt.github.io/zw3d-native-modeling/plate.html) · [Sketch a turned part](https://dgutljt.github.io/zw3d-native-modeling/lathe.html)
 
 The starter includes a Chinese start page, the gallery and the runtime. Extract it and open `ZW3D-Starter/START.html`. A preview needs 64-bit Python 3.11+ only. For native output you need Windows x64, licensed ZW3D 2026, its matching C++ SDK and Zig 0.13.0. [Starter checksum](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-Starter_v9.9.zip.sha256) · [Client setup](references/clients.md) · [Runtime notes](references/runtime.md) · [Upgrade or roll back](UPGRADE.md)
+
+## Feedback
+
+[🐛 Bug report](https://github.com/dgutljt/zw3d-native-modeling/issues/new?template=bug.yml) · [💡 Feature request](https://github.com/dgutljt/zw3d-native-modeling/issues/new?template=feature.yml) · [📐 Modeling case](https://github.com/dgutljt/zw3d-native-modeling/issues/new?template=modeling.yml) · [💬 Ask a question](https://github.com/dgutljt/zw3d-native-modeling/issues/new?template=help.yml) · [⭐ User experience](https://github.com/dgutljt/zw3d-native-modeling/issues/new?template=experience.yml)
+
+Choose a form and write one sentence in English or Chinese. [View issues and replies](https://github.com/dgutljt/zw3d-native-modeling/issues). The **反馈** button in the [gallery](https://dgutljt.github.io/zw3d-native-modeling/) includes the example ID. Issues are public. Keep private drawings, models and logs out of your report. Without a GitHub account, [copy a note](https://dgutljt.github.io/zw3d-native-modeling/feedback.html#copy) and send it to the person who shared the project.
 
 ## Pick your starting point
 

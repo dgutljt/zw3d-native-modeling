@@ -1,0 +1,13 @@
+name: "💬 使用交流"
+description: "安装、配置、导入或连续改型，有哪一步不清楚？"
+title: "[使用交流] "
+labels: ["question"]
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: "你想问什么？"
+      description: "一句话就好。内容公开，请隐去路径和授权信息，勿上传私人模型、配置或日志。"
+      placeholder: "例如，在 WorkBuddy 里已经能预览了，下一步怎么保存成中望原生件？"
+    validations:
+      required: true

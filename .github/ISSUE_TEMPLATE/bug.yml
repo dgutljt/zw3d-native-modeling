@@ -1,0 +1,13 @@
+name: "🐛 Bug 反馈"
+description: "预览报错、建模失败，或改出来的尺寸不对。"
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: "你做了什么，结果哪里不对？"
+      description: "一句话就好。内容公开，请隐去路径和授权信息，勿上传私人模型、配置或日志。"
+      placeholder: "例如，把第一个沉孔从 12 改到 14 后，其他沉孔也一起变了。"
+    validations:
+      required: true

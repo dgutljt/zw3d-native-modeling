@@ -56,4 +56,8 @@ checkpoints.json
 !/examples/
 !/examples/*.md
 !/.github/ISSUE_TEMPLATE/
-!/.github/ISSUE_TEMPLATE/*.md
+!/.github/ISSUE_TEMPLATE/bug.yml
+!/.github/ISSUE_TEMPLATE/feature.yml
+!/.github/ISSUE_TEMPLATE/modeling.yml
+!/.github/ISSUE_TEMPLATE/help.yml
+!/.github/ISSUE_TEMPLATE/experience.yml

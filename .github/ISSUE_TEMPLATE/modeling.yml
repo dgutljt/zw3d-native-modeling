@@ -1,0 +1,13 @@
+name: "📐 建模案例"
+description: "有个零件做不出来，或想看某种结构的完整做法。"
+title: "[建模案例] "
+labels: ["modeling"]
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: "想做什么零件，卡在哪个结构？"
+      description: "用一句话描述即可。内容公开，尺寸可以举例，请勿上传私人模型或图纸。"
+      placeholder: "例如，想做一个带斜油孔的轴承座，不知道怎么让油孔刚好通到内孔。"
+    validations:
+      required: true

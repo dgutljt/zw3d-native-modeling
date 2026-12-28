@@ -2,7 +2,7 @@
 
 用中文给尺寸，让 Codex、WorkBuddy 或 DeepSeek Harness（DSH）在本机中望 3D 里建模。你可以接着改 **Z3PRT 原生件**，也可以导出 **STEP**。
 
-**[在线试改零件](https://dgutljt.github.io/zw3d-native-modeling/#18)**　·　**[下载 V9.9 一体包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-Starter_v9.9.zip)**　·　[看完整建模过程](examples/README.md)　·　[English](README_EN.md)
+**[在线试改零件](https://dgutljt.github.io/zw3d-native-modeling/#18)**　·　**[下载 V9.9 一体包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-Starter_v9.9.zip)**　·　[看完整建模过程](examples/README.md)　·　**[反馈与建议](#反馈与建议)**　·　[English](README_EN.md)
 
 > **“倾角改为 24 度，筋数改为 4，安装槽位置不动。”**
 
@@ -26,6 +26,12 @@
 四版法兰的计时包含生成、重开和 STEP 导出，使用本机中望 3D 2026，编译缓存已预热。
 
 示例库的 **30 个零件、102 个版本**全部完成了原生建模实测。其中 94 版可以在图上改尺寸，也能下载原版 STEP。[离线示例库](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-examples_v9.9.html) · [从零画孔板](https://dgutljt.github.io/zw3d-native-modeling/plate.html) · [画回转剖面](https://dgutljt.github.io/zw3d-native-modeling/lathe.html)
+
+## 反馈与建议
+
+[🐛 Bug 反馈](https://github.com/dgutljt/zw3d-native-modeling/issues/new?template=bug.yml)　·　[💡 功能建议](https://github.com/dgutljt/zw3d-native-modeling/issues/new?template=feature.yml)　·　[📐 建模案例](https://github.com/dgutljt/zw3d-native-modeling/issues/new?template=modeling.yml)　·　[💬 使用交流](https://github.com/dgutljt/zw3d-native-modeling/issues/new?template=help.yml)　·　[⭐ 体验评价](https://github.com/dgutljt/zw3d-native-modeling/issues/new?template=experience.yml)
+
+选一类，写一句话就能提交。[看已有反馈和回复](https://github.com/dgutljt/zw3d-native-modeling/issues)。在[在线示例库](https://dgutljt.github.io/zw3d-native-modeling/)点「反馈」可带上当前示例编号。GitHub 留言公开，请勿提交私人图纸、模型或日志。[没有 GitHub 账号？复制反馈文字](https://dgutljt.github.io/zw3d-native-modeling/feedback.html#copy) 给分享者。
 
 ## 在本机试一次
 

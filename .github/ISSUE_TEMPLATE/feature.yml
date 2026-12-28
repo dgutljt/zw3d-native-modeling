@@ -1,0 +1,13 @@
+name: "💡 功能建议"
+description: "希望增加一种建模能力，或少做几步重复操作。"
+title: "[功能建议] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: "你最想让助手替你做哪一步？"
+      description: "一句话就好。内容公开，请勿上传私人模型、图纸或配置。"
+      placeholder: "例如，希望能把一列轴径直接粘贴进来，一次生成不同规格的轴套。"
+    validations:
+      required: true
