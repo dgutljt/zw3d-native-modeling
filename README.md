@@ -1,27 +1,47 @@
-# 中望 3D 原生建模 · ZW3D Native Modeling
+# 中望 3D 原生建模助手
 
-[![Windows 离线检查](https://github.com/dgutljt/zw3d-native-modeling/actions/workflows/offline.yml/badge.svg)](https://github.com/dgutljt/zw3d-native-modeling/actions/workflows/offline.yml)
-[在线旋转模型](https://dgutljt.github.io/zw3d-native-modeling/) · [下载运行包](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) · [English](README_EN.md) · [实做示例](examples/README.md) · [更新记录](CHANGELOG.md) · [三端配置](references/clients.md)
+用中文给尺寸，让 Codex、WorkBuddy 或 DeepSeek Harness（DSH）在本机中望 3D 里建模。你可以接着改 **Z3PRT 原生件**，也可以导出 **STEP**。
 
-**用中文给出尺寸，在本机中望 3D 建件，再接着改。** 可以从一句话、一份 STEP、一个原生单件或上轮作业开始。适用于 Codex、WorkBuddy 和 DeepSeek Harness（DSH），也可以直接从终端运行。
+**[在线试改零件](https://dgutljt.github.io/zw3d-native-modeling/#18)**　·　**[下载 V9.9 一体包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-Starter_v9.9.zip)**　·　[看完整建模过程](examples/README.md)　·　[English](README_EN.md)
 
-![中望原生建模导出的三个示例。斜耳支座、偏置方圆过渡件和带端面环槽的止口盘](docs/examples.png)
+> **“倾角改为 24 度，筋数改为 4，安装槽位置不动。”**
 
-**[画回转件](https://dgutljt.github.io/zw3d-native-modeling/lathe.html) · [画孔板](https://dgutljt.github.io/zw3d-native-modeling/plate.html) · [试改导向底座](https://dgutljt.github.io/zw3d-native-modeling/#18) · [下载离线三维示例](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-examples_v9.9.html)**　30 个零件，102 个状态，其中 94 个可以在图上改尺寸并下载 STEP。示例三维几何来自实际导出的 STEP，编辑后可复制参数到本机生成新版。
+[![同一支座改型前后同步旋转。左侧为 17°、三根加强筋，右侧为 24°、四根加强筋，底板安装槽位置不变。点击查看三版模型。](docs/bracket.gif)](https://dgutljt.github.io/zw3d-native-modeling/#1)
 
-> **初次使用**　[下载 V9.9 一体包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-Starter_v9.9.zip) · [校验文件](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-Starter_v9.9.zip.sha256)。完整解压到新目录，打开 **ZW3D-Starter/START.html**。可先浏览离线示例、画零件，再切换到自己的客户端，复制一次试改请求。运行目录是其中的 `zw3d-native-modeling` 子目录。已有环境只需[精简运行包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/zw3d-native-modeling_v9.9.zip)。
->
-> [沉孔板](https://dgutljt.github.io/zw3d-native-modeling/#10) · [双耳定位板](https://dgutljt.github.io/zw3d-native-modeling/#9) · [倾斜板](https://dgutljt.github.io/zw3d-native-modeling/#7) · [六孔法兰](https://dgutljt.github.io/zw3d-native-modeling/#30) · [导向底座](https://dgutljt.github.io/zw3d-native-modeling/#18)　手头只有 STEP 时，可[重建单件](references/from_step95.md)，改[单侧沉孔和盲腔](references/recess97.md)、[法兰分布圆](references/flange96.md)、回转剖面或通槽。读取 STEP 需要本地 OCP。
->
-> **V9.9**　[一次做多种规格](references/batch98.md)。打开[六孔法兰](https://dgutljt.github.io/zw3d-native-modeling/#30)，点“多件试做”再点“只选本件各原版”，也可加入图上修改的版本。2 至 12 件共用一次后台启动，分别保存。用 `--example 10.2 --then "孔1沉孔直径改为14"` 可[单独试改](references/examples97.md)。
+耳板倾角从 17° 改到 24°，三根筋变四根。**斜面上的工艺孔跟着耳板走，底板上的四个安装槽留在原位。** 工艺孔以耳孔圆心为基准，下一轮只要说“工艺孔深度改为 6”，不用再报坐标。
 
-## 先试一条指令
+[对比三版支座 ↗](https://dgutljt.github.io/zw3d-native-modeling/#1)　动图由两版实测 STEP 渲染，着色标出改动部位。
+
+## 不装中望也能先试
+
+打开[导向底座](https://dgutljt.github.io/zw3d-native-modeling/#18)，点 **拖动修改这版**，把上方的长圆槽往右拖一点，再点 **带入预览指令**。你会看到一条类似“槽中心 X 改为 19”的中文指令。网页保留原版三维图，改后的实体在本机生成。
+
+| 手上的活 | 可以这样改 | 试一试 |
+| --- | --- | --- |
+| 画好的止口盘要换规格 | “盘厚加 2，六孔改八孔，沉孔跟随” | [看孔阵怎么变](https://dgutljt.github.io/zw3d-native-modeling/#3) |
+| 只有一份六孔法兰 STEP | “分布圆直径改为 90，端面孔直径改为 10” | [选「均布六孔」下载](https://dgutljt.github.io/zw3d-native-modeling/#30) · [重建](references/flange96.md) |
+| 拿到一张 DXF，想先做个样件 | 按外轮廓和孔层做一件 12 mm 厚的摇臂，再移动第 4 个孔 | [从图纸到零件](https://dgutljt.github.io/zw3d-native-modeling/#6) |
+| 同一零件要交四种规格 | 一次启动中望，分别生成四版法兰。每版都能单独接着改 | [本机实测 23.38 秒](https://github.com/dgutljt/zw3d-native-modeling/releases/tag/v9.9) · [复现](references/batch98.md) |
+
+四版法兰的计时包含生成、重开和 STEP 导出，使用本机中望 3D 2026，编译缓存已预热。
+
+示例库的 **30 个零件、102 个版本**全部完成了原生建模实测。其中 94 版可以在图上改尺寸，也能下载原版 STEP。[离线示例库](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-examples_v9.9.html) · [从零画孔板](https://dgutljt.github.io/zw3d-native-modeling/plate.html) · [画回转剖面](https://dgutljt.github.io/zw3d-native-modeling/lathe.html)
+
+## 在本机试一次
+
+[下载一体包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-Starter_v9.9.zip)，完整解压，打开 `ZW3D-Starter/START.html`。选你的客户端，复制试改请求，把解压位置告诉它。**第一次只预览**，你会看到定位板的第一个沉孔从 Ø12 改到 Ø14，板厚保持 15 mm。
+
+- 预览只需可信的 64 位 Python 3.11+。生成原生件需 Windows x64、已授权的中望 3D 2026、配套 C++ SDK 和 Zig 0.13.0。[三端设置](references/clients.md) · [运行条件](references/runtime.md)
+- [一体包校验值](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-Starter_v9.9.zip.sha256) · [精简运行包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/zw3d-native-modeling_v9.9.zip) · [升级与回滚](UPGRADE.md) · [更新记录](CHANGELOG.md)
+
+<details>
+<summary><strong>用 PowerShell 预览第一个零件，或让助手检查环境</strong></summary>
 
 **交给本机助手做首次检查**　将解压目录告诉 Codex、WorkBuddy 或 DSH，附上这句话。
 
 > 从我指定的目录读取 SKILL.md，使用你当前可信的本地 64 位 Python 3.11+，通过该包的 scripts/client.py 运行 --welcome --require native。只做本机文件检查和离线预览，告诉我当前版本、能否定位中望和 Zig，有缺项只说下一步。不安装、不启动 CAD。
 
-自己运行时，在 PowerShell 进入含 `SKILL.md` 的目录，然后进行以下步骤。
+如果选择直接运行以下命令，请先在 PowerShell 进入含 `SKILL.md` 的目录，然后进行以下步骤。
 
 1. 从 [Releases](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) 下载带版本号的 `zw3d-native-modeling_v*.zip` 和同名 `.sha256`。可用 PowerShell 的 `Get-FileHash` 对照校验值。把 ZIP 解压到新目录，进入包含 `SKILL.md` 和 `scripts` 的那一层。使用源码时直接进入仓库根目录。
 2. 不清楚下载的版本或本机有没有 Python 时，先在 PowerShell 运行下面几行。它们显示技能包标题和常见安装位置，不启动任何候选程序。没有结果可查[宿主自带的解释器和其他路径](references/clients.md#第一次用)。
@@ -60,6 +80,13 @@ $jobs = Join-Path $env:LOCALAPPDATA 'ZwJobs'
 [System.IO.Directory]::CreateDirectory($jobs) | Out-Null
 Set-Location -LiteralPath $jobs -ErrorAction Stop
 ~~~
+
+</details>
+
+<details>
+<summary><strong>试做孔板、画轮廓，或从自己的 DXF 开始</strong></summary>
+
+以下示例使用上一步设置的 `$Py`、`$S` 和 `$entry`。
 
 ## 用画布设计，选一版接着改
 
@@ -114,6 +141,13 @@ $changes = @('--then','厚度改为16，通孔1直径改为24','--then','孔4移
 ~~~
 
 自己的图纸需为毫米制单外形文本 DXF。没有注明单位时先确认比例。只钻明确指定的通孔层。SVG 仅供核对，不含工程图公差。要做出原生件，请先按下文准备本机环境，在 `@rocker @changes` 后接 `--final-only --step --out .\摇臂末版 --execute`。要保留中间版本就去掉 `--final-only`。[查看完整例子](examples/README.md#6三角摇臂)
+
+</details>
+
+<details>
+<summary><strong>配置本机中望 3D，保存原生件和 STEP</strong></summary>
+
+以下命令使用上面 PowerShell 示例设置的 `$Py` 和 `$entry`。
 
 ## 保留旧版或逐端升级
 
@@ -170,7 +204,9 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 
 对比两版时加 `--before 旧作业目录`，保持同一视角切换。HTML 内嵌几何数据，只分享给有权查看模型的人。
 
-## 选一个适合的入口
+</details>
+
+## 更多建模示例
 
 | 当前需要 | 入口 |
 |---|---|
@@ -193,6 +229,8 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 - 本地脚本可以离线工作。使用聊天客户端前请核实模型、附件和回执的共享范围。`--host` 用来标记来源。三端本机运行结果不代表每一台电脑都能自动发现技能或启动中望。
 
 ## 从源码测试与打包
+
+[![Windows 离线检查](https://github.com/dgutljt/zw3d-native-modeling/actions/workflows/offline.yml/badge.svg)](https://github.com/dgutljt/zw3d-native-modeling/actions/workflows/offline.yml)
 
 在完整源码根目录执行下列命令。完整源码包含自动发现的离线测试。Windows 上可用以下命令验证，不需要 CAD。可选库缺失的测试会标明跳过。CI 不调用真实中望。
 

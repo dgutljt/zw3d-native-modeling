@@ -50,6 +50,7 @@ checkpoints.json
 !/UPGRADE.md
 !/docs/
 !/docs/examples.png
+!/docs/bracket.gif
 !/docs/rocker.svg
 !/docs/start.html
 !/examples/

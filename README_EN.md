@@ -1,18 +1,28 @@
 # ZW3D Native Modeling
 
-[简体中文](README.md) · [Live 3D examples](https://dgutljt.github.io/zw3d-native-modeling/) · [Download](https://github.com/dgutljt/zw3d-native-modeling/releases/latest) · [Reproducible examples](examples/README.md) · [Runtime notes](references/runtime.md)
+Give Codex, WorkBuddy or DeepSeek Harness dimensions in Chinese. It builds a part in your local copy of ZW3D. Describe the next change, keep the previous version and save a new **Z3PRT** or **STEP** file.
 
-Build parts from dimensional requests in Chinese, edit a group of holes on a STEP file, or continue from a previous job. Codex, WorkBuddy, DeepSeek Harness (DSH) and a local terminal can use the same scripts. Native runs use a licensed, local copy of ZW3D.
+**[Try an edit in the browser](https://dgutljt.github.io/zw3d-native-modeling/#18)** · **[Download the V9.9 Starter ZIP](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-Starter_v9.9.zip)** · [Worked examples](examples/README.md) · [简体中文](README.md)
 
-![Actual STEP geometry of a bracket, a lofted transition and a pilot flange](docs/examples.png)
+> **“Tilt the lug to 24°, use four ribs and leave the mounting slots where they are.”**
 
-[Download the interactive examples](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-examples_v9.9.html). Orbit 30 STEP-derived parts in 102 states, all offline. In 94 states you can adjust dimensions on a 2D drawing and copy preview arguments. The 3D viewer shows the original exported geometry. Generate your edited part locally to see the new solid.
+[![Two actual STEP exports of a bracket, rotating together. The angle changes from 17 to 24 degrees and three ribs become four. The mounting slots stay put.](docs/bracket.gif)](https://dgutljt.github.io/zw3d-native-modeling/#1)
 
-**First time here?** [Download the V9.9 Starter ZIP](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-Starter_v9.9.zip), check its [SHA-256](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-Starter_v9.9.zip.sha256), extract the entire folder and open `ZW3D-Starter/START.html`. The Chinese start page includes the offline gallery, terminal previews and an optional per-client upgrade preview. The runtime itself is in the `zw3d-native-modeling` subfolder. No browser-based CAD execution.
+The small blind hole on the sloping face moves with the lug because its position is defined relative to the bore. The next request can be as short as `工艺孔深度改为6` (make that hole 6 mm deep). [Inspect all three versions](https://dgutljt.github.io/zw3d-native-modeling/#1) or [see the Chinese instructions](examples/README.md). The colors highlight the changes.
+
+## Try it without CAD
+
+Open the [guide plate](https://dgutljt.github.io/zw3d-native-modeling/#18), click **拖动修改这版**, drag the slot near the top of the drawing to the right and select **带入预览指令** to see the generated edit. The 3D view shows the original STEP export. Build the edited solid locally.
+
+All 102 versions of 30 parts were built, reopened and exported in ZW3D 2026. For 94 of them you can adjust dimensions on the drawing and download the original STEP. [Get the offline viewer](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-examples_v9.9.html) · [Draw a plate](https://dgutljt.github.io/zw3d-native-modeling/plate.html) · [Sketch a turned part](https://dgutljt.github.io/zw3d-native-modeling/lathe.html)
+
+The starter includes a Chinese start page, the gallery and the runtime. Extract it and open `ZW3D-Starter/START.html`. A preview needs 64-bit Python 3.11+ only. For native output you need Windows x64, licensed ZW3D 2026, its matching C++ SDK and Zig 0.13.0. [Starter checksum](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-Starter_v9.9.zip.sha256) · [Client setup](references/clients.md) · [Runtime notes](references/runtime.md) · [Upgrade or roll back](UPGRADE.md)
+
+## Pick your starting point
 
 **Build independent parts together.** Try `-- --brief --batch --example 10 --also --example 9 --also --example 30`. Review the preview. For authorized execution, place `--out jobs --execute --step` directly after `--batch`. One local ZW3D session processes 2–12 parts in order. Each has its own directory. Add one or more --then edits to a part before the next --also. The batch builds the final state of each item. The gallery can queue several sizes of the same design. [Batch examples and timings](references/batch98.md).
 
-**Use a short example ID.** Run `-- --brief --example 10.2` through the local client to preview the [counterbored plate](https://dgutljt.github.io/zw3d-native-modeling/#10) in its second state. Add `--then "孔1沉孔直径改为14"` to change the first counterbore to 14 mm. All 102 designs are included. No STEP reader is needed for the recipes. The 94 interactive designs also have downloadable STEP files. [Example IDs](references/examples97.md).
+**Use a short example ID.** Run `-- --brief --example 10.2` through the local client to preview the [counterbored plate](https://dgutljt.github.io/zw3d-native-modeling/#10) in its second state. Add `--then "孔1沉孔直径改为14"` to change the first counterbore to 14 mm. All 102 designs are included. No STEP reader is needed for the recipes. [Example IDs](references/examples97.md).
 
 **Edit a flange or a hub.** Choose the first state of the [six-hole flange](https://dgutljt.github.io/zw3d-native-modeling/#30). Download its STEP, then try `--from-step ZW3D-30-1.stp --then "PCD改为90，端面孔直径改为10" --sketch edit.html`. Axial holes track the two edited faces. Select individual holes in the end view. Only a complete regular circle supports a PCD edit. This reconstructs an editable design, without recovering the original CAD history. [Limits and examples](references/flange96.md).
 
