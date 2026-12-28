@@ -250,6 +250,14 @@ dialog code{font:14px var(--mono);padding:.08em .2em;background:#eaf4f5}
   .modeBtns{gap:4px}.orbitBar button{padding-inline:5px}}
 @media(max-width:375px){.orbitBar button{font-size:12px;min-width:30px}.orbitBar{padding-inline:8px}#volume{font-size:11px}.draw-head .ico{display:none}}
 </style>
+<style>
+header a.give-feedback{display:inline-flex;gap:5px;align-items:center;justify-content:center;white-space:nowrap;text-decoration:none;font-weight:600;font-size:14px;padding:6px 9px;line-height:1.4;color:#e6fcf8;border-radius:7px;border:1px solid #75afa9}
+header a.give-feedback:hover{background:#23546a}
+header a.give-feedback:focus-visible{outline:2px solid #eaae52;outline-offset:2px}
+header .bar,header .top,header .actions{flex-wrap:wrap}
+@media(max-width:760px){header .bar,header .top{row-gap:5px;padding-block:7px}header a.give-feedback{font-size:13px;padding:6px 7px}a.give-feedback svg{display:none}}
+@media(max-width:440px){header .bar,header .top{gap:4px}header a.give-feedback{font-size:12px;padding:6px 5px}header .top small{display:none}header h1 .logo{display:none}}
+</style>
 </head>
 <body>
 <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
@@ -280,6 +288,7 @@ dialog code{font:14px var(--mono);padding:.08em .2em;background:#eaf4f5}
       <button id="undo" title="撤销 Ctrl+Z" aria-label="撤销" disabled><svg class="ico"><use href="#i-undo"/></svg><span>撤销</span></button>
       <button id="redo" title="重做 Ctrl+Y" aria-label="重做" disabled><svg class="ico"><use href="#i-redo"/></svg><span>重做</span></button>
       <button id="help" aria-label="操作说明" aria-haspopup="dialog"><svg class="ico"><use href="#i-help"/></svg><span>操作说明</span></button>
+      <a class="give-feedback" href="feedback.html#plate" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z M8 9h8m-8 4h5"/></svg>反馈</a>
       <button id="quickCopy" aria-label="复制当前中文草案">复制草案</button>
     </div>
   </div>

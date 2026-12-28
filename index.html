@@ -186,16 +186,35 @@ body:has(dialog[open]){overflow:hidden}
 #retry94{font-weight:600;color:var(--teal);background:var(--soft);border:1px solid var(--edge)}
 #viewport.wait94 canvas,#viewport.wait94 img{visibility:hidden}
 </style>
+<style>
+/* Public gallery only. Keep this control reachable on narrow screens. */
+a.give-feedback{display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;font-size:14px;font-weight:600;color:#006960;text-decoration:none;padding:5px 8px;border-radius:6px}
+a.give-feedback:hover{text-decoration:underline}
+a.give-feedback:focus-visible,#feedbackClose:focus-visible{outline:2px solid #e3a34c;outline-offset:2px}
+header .controls>a.give-feedback{font-size:13px;color:#e4f9f5;border:1px solid #79bdae;padding:5px 9px}
+header .controls>a.give-feedback:hover{background:#22506a}
+header .controls{gap:9px}
+#feedbackDialog{width:min(520px,96vw);max-width:96vw;padding:0;border:none;border-radius:16px;overflow:hidden;box-shadow:0 20px 64px #071d3566}
+#feedbackDialog::backdrop{background:#0b243ac2}
+#feedbackDialog iframe{display:block;width:100%;height:590px;max-height:90vh;max-height:90dvh;border:0;background:white}
+#feedbackClose{position:absolute;top:11px;right:13px;width:35px;height:35px;padding:0;font-size:24px;line-height:1;border-radius:50%;color:#30516a;background:#edf4f6;border:1px solid #d6e5e8}
+#feedbackClose:hover{background:#d9eeed}
+#batchBox98 .feedback-pair{display:flex;align-items:center;gap:8px}
+@media(max-width:1110px){#total{display:none}}
+@media(max-width:790px){.head{flex-wrap:wrap;gap:6px;padding:9px 0}.head .controls{flex-wrap:wrap;gap:6px}}
+@media(max-width:550px){.head .controls{gap:5px}header .controls>a.give-feedback{padding:5px 7px}.give-feedback svg{display:none}#batchBox98 .feedback-pair{gap:3px}#batchBox98 .line{flex-wrap:wrap}}
+@media(max-width:390px){header .controls>a.give-feedback{font-size:12px;padding:5px}.head .controls{gap:4px}}
+</style>
 </head>
 <body>
 <header>
 <div class="head"><div class="logo">
 <svg width="33" height="33" viewBox="0 0 32 32" fill="none" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M16 2 30 9 16 16 2 9Z" stroke="#7ce1cf"/><path d="M2 9V23L16 30V16M30 9V23L16 30" stroke="#cee2ef"/><ellipse cx="16" cy="9" rx="4.5" ry="2.2" stroke="#7ce1cf"/></svg>
 中望 3D 原生建模 <small>V9.9</small></div>
-<div class="controls"><span id="total"></span><button id="batchBtn98" type="button" aria-haspopup="dialog">多件试做</button><div class="links"><a href="https://github.com/dgutljt/zw3d-native-modeling">GitHub</a><a href="plate.html">画孔板</a><a href="lathe.html">画法兰</a><a href="https://github.com/dgutljt/zw3d-native-modeling/releases/latest">下载运行包</a></div></div></div>
+<div class="controls"><span id="total"></span><a class="give-feedback" href="feedback.html" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z M8 9h8m-8 4h5"/></svg>反馈</a><button id="batchBtn98" type="button" aria-haspopup="dialog">多件试做</button><div class="links"><a href="https://github.com/dgutljt/zw3d-native-modeling">GitHub</a><a href="plate.html">画孔板</a><a href="lathe.html">画法兰</a><a href="https://github.com/dgutljt/zw3d-native-modeling/releases/latest">下载运行包</a></div></div></div>
 </header>
 <dialog id="batchBox98" aria-labelledby="title98">
- <div class="line"><h2 id="title98">一次试做多件</h2><button class="copy" id="exit98" type="button">关闭</button></div>
+ <div class="line"><h2 id="title98">一次试做多件</h2><div class="feedback-pair"><a class="give-feedback" data-batch href="feedback.html" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog">反馈</a><button class="copy" id="exit98" type="button">关闭</button></div></div>
  <p>选 2 至 12 件。下方按钮选首版，也可加入当前版和图上改动。输出按选择顺序排列。</p>
  <div class="pick99"><button id="add99" class="copy" type="button"></button><button id="family99" class="copy" type="button">只选本件各原版</button></div>
  <div id="set98" aria-label="可选零件"></div>
@@ -243,10 +262,10 @@ body:has(dialog[open]){overflow:hidden}
 <div id="edited" hidden>指令已加入修改。三维图显示原版，请在本机预览新尺寸。 <button id="undoEdit">还原指令</button></div><p class="note">“复制给助手”用本地运行包内置示例，无需另下文件。完整参数接在 <code>client.py --</code> 后，含 DXF 时先保存示例图。</p>
 </aside>
 </div>
-<footer><span>网格由中望 3D 导出的 STEP 生成。尺寸取自设计参数，网格仅供查看。</span><span>单位 mm　·　可离线浏览</span></footer>
+<footer><span>网格由中望 3D 导出的 STEP 生成。尺寸取自设计参数，网格仅供查看。</span><span>单位 mm　·　可离线浏览</span><a class="give-feedback" href="feedback.html" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog">反馈这个示例 ↗</a></footer>
 </main>
 <dialog id="editBox" aria-label="修改当前示例">
-<div class="editorBar"><strong id="editing"></strong><div class="ops">
+<div class="editorBar"><strong id="editing"></strong><a class="give-feedback" data-edit href="feedback.html" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog">反馈</a><div class="ops">
 <a download="sketch.html" id="exportPage">另存选改页</a>
 <button id="exitEdit">返回模型</button><button id="useEdit" disabled>带入预览指令</button></div></div>
 <iframe id="board" title="当前零件的局部尺寸" allow="clipboard-write"></iframe></dialog>
@@ -382,6 +401,10 @@ function staticImage(m){
 function loadPart(i,r,keep=false){
  keep=keep&&i===idx;
  idx=i;rev=r;pointer=null;
+ for(const link of document.querySelectorAll("a.give-feedback")){
+  const key=link.hasAttribute("data-batch")?"batch":(link.hasAttribute("data-edit")?"edit-":"")+id97();
+  link.href="feedback.html#"+key;
+ }
  const group=data[i],doc=group.states[r],m=meshes[i][r],last=group.states.length-1;
  buttons("parts",data.map(g=>g.short||g.name.replace("偏置方圆过渡件","方圆过渡")),idx,j=>{
   if(j!==idx)location.hash=String(j+1);
@@ -643,6 +666,31 @@ route();
   try{await navigator.clipboard.writeText(text);if(text===out.value)send.textContent='已复制'}
   catch{if(text===out.value){out.focus();out.select();send.textContent='已选中，请复制'}}
  };
+})();
+</script>
+<dialog id="feedbackDialog" aria-label="反馈与建议">
+  <button id="feedbackClose" type="button" aria-label="关闭反馈" autofocus>×</button>
+</dialog>
+<script>
+(()=>{
+  const box=document.getElementById('feedbackDialog');
+  if(typeof box.showModal!=='function')return;
+  for(const link of document.querySelectorAll('a.give-feedback')){
+    link.addEventListener('click',e=>{
+      if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;
+      e.preventDefault();
+      if(box.open)return;
+      const frame=document.createElement('iframe');
+      frame.title='选择反馈类型';
+      frame.referrerPolicy='no-referrer';
+      frame.src=link.href;
+      box.append(frame);
+      box.showModal();
+    });
+  }
+  document.getElementById('feedbackClose').onclick=()=>box.close();
+  box.addEventListener('close',()=>box.querySelector('iframe')?.remove());
+  box.addEventListener('click',e=>{if(e.target===box)box.close()});
 })();
 </script>
 </body>

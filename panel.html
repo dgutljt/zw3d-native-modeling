@@ -98,8 +98,16 @@ figure g[data-part]:hover :is(path,circle){stroke:var(--blue);stroke-width:3}
 svg .pin:hover .dot,svg .pin:focus-visible .dot{stroke:#123048;stroke-width:2.8}
 @media(max-width:760px){#trace{padding:0 15px 12px}.legend{gap:8px}.legend span{font-size:12px}}
 
-</style></head><body>
-<header><div class="top"><h1><svg viewBox="0 0 32 32" width="29" height="29" aria-hidden="true"><path d="M6 5H26Q29 5 29 8V24Q29 27 26 27H6Q3 27 3 24V8Q3 5 6 5Z" fill="none" stroke="#8ce8db" stroke-width="2"/><circle cx="10" cy="11" r="2.2" fill="#fff"/><circle cx="22" cy="21" r="2.2" fill="#fff"/><path d="M16 8V24M7 16H25" stroke="#8ce8db" stroke-dasharray="2 2"/></svg>中望 3D　轮廓选改</h1><small>局部 U / V　 ·　毫米</small><span class="tag">离线预览</span></div></header>
+</style><style>
+header a.give-feedback{display:inline-flex;gap:5px;align-items:center;justify-content:center;white-space:nowrap;text-decoration:none;font-weight:600;font-size:14px;padding:6px 9px;line-height:1.4;color:#e6fcf8;border-radius:7px;border:1px solid #75afa9}
+header a.give-feedback:hover{background:#23546a}
+header a.give-feedback:focus-visible{outline:2px solid #eaae52;outline-offset:2px}
+header .bar,header .top,header .actions{flex-wrap:wrap}
+@media(max-width:760px){header .bar,header .top{row-gap:5px;padding-block:7px}header a.give-feedback{font-size:13px;padding:6px 7px}a.give-feedback svg{display:none}}
+@media(max-width:440px){header .bar,header .top{gap:4px}header a.give-feedback{font-size:12px;padding:6px 5px}header .top small{display:none}header h1 .logo{display:none}}
+</style>
+</head><body>
+<header><div class="top"><h1><svg viewBox="0 0 32 32" width="29" height="29" aria-hidden="true"><path d="M6 5H26Q29 5 29 8V24Q29 27 26 27H6Q3 27 3 24V8Q3 5 6 5Z" fill="none" stroke="#8ce8db" stroke-width="2"/><circle cx="10" cy="11" r="2.2" fill="#fff"/><circle cx="22" cy="21" r="2.2" fill="#fff"/><path d="M16 8V24M7 16H25" stroke="#8ce8db" stroke-dasharray="2 2"/></svg>中望 3D　轮廓选改</h1><small>局部 U / V　 ·　毫米</small><span class="tag">离线预览</span><a class="give-feedback" href="feedback.html#panel" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z M8 9h8m-8 4h5"/></svg>反馈</a></div></header>
 <main>
 <div class="layout"><section aria-label="几何预览">
 <div class="tools"><div id="info"></div>

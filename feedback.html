@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>反馈与建议 · 中望 3D 原生建模助手</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#102f42;--fg:#4b6776;--teal:#006b64;--edge:#d5e3e9}
+body{margin:0;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif;color:var(--ink);background:#eef4f7}
+main{margin:5vh auto;background:white;padding:26px 28px;width:min(560px,96vw);border-radius:18px;box-shadow:0 7px 32px #15364810}
+.embedded body{background:white}.embedded main{margin:0;width:100%;padding:22px 24px;box-shadow:none;border-radius:0}
+.embedded #back{display:none}
+h1{font-size:23px;line-height:1.35;margin:0 38px 4px 0;font-weight:700}
+p{margin:0}#context{font-size:14px;color:var(--teal);font-weight:650;margin-bottom:10px}
+small,.tip,.foot,summary,#status{font-size:13px;color:var(--fg)}
+nav{display:grid;gap:6px;margin:14px 0}
+a,summary,button{color:var(--teal);cursor:pointer;text-decoration:none;font-weight:600}
+a:hover,summary:hover{text-decoration:underline}
+nav a{display:flex;align-items:center;gap:12px;min-height:66px;padding:9px 12px;border:1px solid var(--edge);border-radius:11px;color:var(--ink)}
+nav a:hover{background:#f1faf9;border-color:#28958a;text-decoration:none}
+a:focus-visible,button:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid #eaa450;outline-offset:2px}
+nav a>span:nth-child(2){flex:1;line-height:1.4}
+nav small{display:block;margin-top:2px;line-height:1.4;font-weight:400}
+nav svg{display:block;width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;color:#066a64;background:#ddf4ef;flex:none}
+#bug .icon{color:#b04630;background:#ffede6}#feature .icon{color:#976007;background:#fff3d3}
+#help .icon{color:#2c609d;background:#e7f1fd}#experience .icon{color:#754da1;background:#f0eaf9}
+nav a::after{content:"↗";color:#607d8b;font-size:18px;font-weight:400}
+.foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+details{margin-top:12px;padding-top:10px;border-top:1px solid var(--edge)}
+summary{color:var(--teal);padding:4px 0;font-size:14px}
+details p{margin:5px 0 8px;color:var(--fg);font-size:13px}
+textarea{display:block;font:inherit;width:100%;padding:10px;border-radius:8px;border:1px solid #9fb7c4;resize:vertical;min-height:92px}
+button{border:0;background:var(--teal);color:white;font:inherit;font-weight:600;border-radius:8px;padding:7px 14px;margin:10px 10px 0 0}
+button:hover{background:#005450}
+#status{display:inline-block;padding:5px 0 0}
+@media(max-width:495px){main,.embedded main{padding:17px 15px}main{margin:2vw auto}nav a{gap:10px;padding:9px 10px}h1{font-size:21px}nav small{font-size:12.5px}.icon{width:32px;height:32px}}
+</style>
+</head>
+<body>
+<main>
+<h1>你想反馈什么？</h1>
+<p id="context">中望 3D 原生建模助手 · V9.9</p>
+<p class="tip">选一类，登录 GitHub 后写一句话即可。提交后公开可见，请勿附上私人图纸、模型或日志。</p>
+<nav aria-label="选择一种反馈，在新标签页填写">
+<a id="bug" data-prefix="[Bug]" href="https://github.com/dgutljt/zw3d-native-modeling/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h8a2 2 0 0 1 2 2v5a6 6 0 0 1-12 0v-5a2 2 0 0 1 2-2ZM9 8V6a3 3 0 0 1 6 0v2M12 14v7M3 6l3 3m12 0 3-3M2 13h4m12 0h4M3 20l4-3m10 0 4 3"/></svg></span><span>Bug 反馈<small>报错、没生成零件，或尺寸和预期不同</small></span></a>
+<a id="feature" data-prefix="[功能建议]" href="https://github.com/dgutljt/zw3d-native-modeling/issues/new?template=feature.yml" target="_blank" rel="noopener noreferrer"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM9 20h6m-5 3h4M10 9l2 2 2-2m-2 2v6"/></svg></span><span>功能建议<small>想加一个功能，或省掉几步重复操作</small></span></a>
+<a id="modeling" data-prefix="[建模案例]" href="https://github.com/dgutljt/zw3d-native-modeling/issues/new?template=modeling.yml" target="_blank" rel="noopener noreferrer"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5m-9 5v10M8 5l9 5"/></svg></span><span>建模案例<small>有个结构做不出来，想看具体做法</small></span></a>
+<a id="help" data-prefix="[使用交流]" href="https://github.com/dgutljt/zw3d-native-modeling/issues/new?template=help.yml" target="_blank" rel="noopener noreferrer"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a6 6 0 0 1-6 6H9l-6 3V9a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6ZM10 9a2 2 0 1 1 3.5 1.3L12 12m0 3h.01"/></svg></span><span>使用交流<small>安装、导入、建模或改型，哪一步卡住了</small></span></a>
+<a id="experience" data-prefix="[体验评价]" href="https://github.com/dgutljt/zw3d-native-modeling/issues/new?template=experience.yml" target="_blank" rel="noopener noreferrer"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.2 6.8 1-4.9 4.8 1.2 6.8-6.1-3.2-6.1 3.2L7.1 14 2.2 9.2l6.8-1Z"/></svg></span><span>体验评价<small>哪一步好用，哪里还不顺手</small></span></a>
+</nav>
+<div class="foot"><a id="issues" href="https://github.com/dgutljt/zw3d-native-modeling/issues" target="_blank" rel="noopener noreferrer">查看已有反馈和回复 ↗</a><a id="back" href="./">回到示例库</a></div>
+<details id="local">
+<summary>没有 GitHub 账号？复制反馈给分享者</summary>
+<p>写下想说的话，复制后自行发给分享者。文字只留在当前页面，不会自动提交。</p>
+<textarea id="note" rows="3" maxlength="2000" aria-label="要复制的反馈文字" placeholder="例如，想给一组孔同时改直径，找不到从哪里改。"></textarea>
+<button type="button" id="copy">复制反馈</button><span id="status" role="status"></span>
+<textarea hidden id="manual" aria-label="手动复制以下完整文字" readonly rows="4" style="display:none"></textarea>
+</details>
+</main>
+<script>
+'use strict';
+const embedded=window.self!==window.top;
+if(embedded)document.documentElement.classList.add('embedded');
+const byId=id=>document.getElementById(id);
+const labels=[["斜耳支座",3],["偏置方圆过渡件",2],["止口盘",3],["双孔连杆",3],["斜面弯臂",3],["三角摇臂",3],["三支点斜板",4],["矩形多孔板",4],["双耳定位板",3],["双阶定位板",4],["原生双孔板",4],["多层开窗板",4],["圆角阵列板",3],["弧窗折角板",4],["倾斜弧端片",4],["中心孔定位板",4],["竖槽滑块",3],["导向底座",4],["三段轴",3],["带缘轴套",3],["扩口管",4],["导向轮",4],["弧套",4],["带弧凸缘",2],["斜轴套",3],["斜扩口管",4],["倾斜轮毂",3],["圆弧法兰",3],["水平轴盖",3],["六孔法兰",4]];
+const pages=new Map([['plate','孔板画布'],['lathe','回转剖面'],['panel','轮廓选改'],['batch','多件试做']]);
+const forms=Array.from(document.querySelectorAll('nav a'));
+const note=byId('note'),statusLine=byId('status'),manual=byId('manual');
+function resetCopy(){
+  manual.hidden=true;manual.style.display='none';manual.value='';statusLine.textContent='';
+}
+function refresh(){
+  resetCopy();
+  const key=location.hash.slice(1);
+  // Only built-in public example IDs and page names can enter a GitHub link.
+  const match=/^(edit-)?([1-9][0-9]?)\.([1-9][0-9]?)$/.exec(key);
+  let source=pages.get(key)||'';
+  if(match){
+    const [,edit,i,r]=match,item=labels[Number(i)-1];
+    if(item&&Number(r)<=item[1]){
+      source='示例 '+i+'.'+r+' '+item[0]+(edit?' · 图上改型':'');
+    }
+  }
+  byId('context').textContent=(source||'中望 3D 原生建模助手')+' · V9.9';
+  for(const link of forms){
+    const url=new URL('https://github.com/dgutljt/zw3d-native-modeling/issues/new');
+    url.searchParams.set('template',link.id+'.yml');
+    if(source)url.searchParams.set('title',link.dataset.prefix+' '+byId('context').textContent);
+    link.href=url.href;
+  }
+  if(key==='copy'){
+    byId('local').open=true;
+    requestAnimationFrame(()=>note.focus());
+  }
+}
+refresh();
+window.addEventListener('hashchange',refresh);
+note.addEventListener('input',resetCopy);
+byId('copy').onclick=async()=>{
+  resetCopy();
+  const context=byId('context').textContent,raw=note.value.trim();
+  if(!raw){note.focus();statusLine.textContent='先写一句想反馈的内容。';return;}
+  const text='【中望 3D】'+context+'\n'+raw;
+  const unchanged=()=>context===byId('context').textContent&&raw===note.value.trim();
+  try{
+    await navigator.clipboard.writeText(text);
+    if(unchanged())statusLine.textContent='已复制，请自行发送。';
+  }catch{
+    if(!unchanged())return;
+    manual.hidden=false;manual.style.display='block';manual.value=text;
+    manual.focus();manual.select();statusLine.textContent='已选中文字，请手动复制。';
+  }
+};
+if(embedded){
+  // Keep the dialog no taller than its contents, including mobile line wraps.
+  const host=window.frameElement;
+  if(host){
+    const fit=()=>{host.style.height=Math.ceil(document.querySelector('main').getBoundingClientRect().height)+'px';};
+    new ResizeObserver(fit).observe(document.querySelector('main'));fit();
+    document.addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&!e.isComposing){e.preventDefault();host.closest('dialog')?.close();}
+    });
+  }
+}
+</script>
+</body>
+</html>
