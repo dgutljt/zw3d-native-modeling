@@ -2,7 +2,7 @@
 
 用 `quick.py --family` 管理一个零件内的多个尺寸规格。只接受无外部引用、单实体的原生零件副本和独立的毫米变量。先核对变量实际驱动的几何，尤其是经过直接编辑的零件。半径变量按半径填写。换特征数量、抑制、公式或修改已有装配请另选相应功能。
 
-下面按本机 PowerShell 演示。把 `$q` 指向当前目录下的 `scripts/quick.py`。省略 `--execute` 只预览数据，无法确认驱动是否存在。三端也可通过[本地入口](clients.md)在 `--` 后传入从 `--family` 开始的同一组参数。
+下面按本机 PowerShell 演示。把 `$q` 指向当前目录下的 `scripts/quick.py`。省略 `--execute` 只预览数据，无法确认驱动是否存在。各端也可通过[本地入口](clients.md)在 `--` 后传入从 `--family` 开始的同一组参数。
 
 ~~~powershell
 python -B $q --family --source .\止口盘.Z3PRT --rows "D32:centerD=32;D34:centerD=34;D36:centerD=36" --active D34 --place "D32@0;D36@160" --out 盘1 --execute

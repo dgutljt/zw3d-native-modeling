@@ -147,9 +147,10 @@ def _history(saved, current):
 
 
 def main(argv, host=None):
+    from client_config import HOSTS
     cli=argparse.ArgumentParser(allow_abbrev=False,prog="quick.py --live",
         description="--out 新目录 --execute -- 首条指令。用 --next 作业目录打开基版，:try 试改，:apply 应用，:help 帮助，:q 结束。")
-    cli.add_argument("--host",choices=("codex","dsh","workbuddy"))
+    cli.add_argument("--host",choices=HOSTS)
     cli.add_argument("--idle",type=int,default=120)
     cli.add_argument("--brief",action="store_true",help="每轮一行 UTF-8 纯文本回执")
     cli.add_argument("--out",type=Path)

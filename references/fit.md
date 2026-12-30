@@ -2,7 +2,7 @@
 
 拿到一份没装好的 STEP，直接用 `--fit` 试装，无需先执行导入。大部分已装好时用默认模式，确认全部散放才加 `--mode named`。仅需保留原位、层级或原生拆件时用[导入](exchange.md)。
 
-按[三端配置](clients.md)选定 `$Py` 和 `$S`。在同一解释器检查 NumPy 和 OCP，再预览原文件。检查只定位依赖，实际能否载入以预览为准。
+按[各端配置](clients.md)选定 `$Py` 和 `$S`。在同一解释器检查 NumPy 和 OCP，再预览原文件。检查只定位依赖，实际能否载入以预览为准。
 
 ~~~powershell
 $entry = "$S/scripts/client.py"

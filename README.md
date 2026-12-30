@@ -1,8 +1,10 @@
 # 中望 3D 原生建模助手
 
-用中文给尺寸，让 Codex、WorkBuddy 或 DeepSeek Harness（DSH）在本机中望 3D 里建模。你可以接着改 **Z3PRT 原生件**，也可以导出 **STEP**。
+这个 **ZW3D Agent Skill** 让你用中文给尺寸，在本机中望 3D 里画零件、连续改型，保存 **Z3PRT 原生件** 和 **STEP**。
 
-**[在线试改零件](https://dgutljt.github.io/zw3d-native-modeling/#18)**　·　**[下载 V9.9 一体包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-Starter_v9.9.zip)**　·　[看完整建模过程](examples/README.md)　·　**[反馈与建议](#反馈与建议)**　·　[English](README_EN.md)
+**[在线试改零件](https://dgutljt.github.io/zw3d-native-modeling/#18)**　·　**[下载 V10.0 一体包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.0/ZW3D-Starter_v10.0.zip)**　·　[看完整建模过程](examples/README.md)　·　**[反馈与建议](#反馈与建议)**　·　[English](README_EN.md)
+
+**一体包里有什么？** 包含技能、离线示例、绘图页面、环境检查和安装工具。解压后打开 `ZW3D-Starter/START.html`，用浏览器就能看模型。脚本预览需自备 64 位 Python 3.11+。生成原生件还需 Windows x64、已授权的中望 3D 2026、同版 C++ SDK 和 Zig 0.13.0，这些环境均不随包分发。[检查本机环境](references/setup100.md)
 
 > **“倾角改为 24 度，筋数改为 4，安装槽位置不动。”**
 
@@ -25,7 +27,7 @@
 
 四版法兰的计时包含生成、重开和 STEP 导出，使用本机中望 3D 2026，编译缓存已预热。
 
-示例库的 **30 个零件、102 个版本**全部完成了原生建模实测。其中 94 版可以在图上改尺寸，也能下载原版 STEP。[离线示例库](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-examples_v9.9.html) · [从零画孔板](https://dgutljt.github.io/zw3d-native-modeling/plate.html) · [画回转剖面](https://dgutljt.github.io/zw3d-native-modeling/lathe.html)
+示例库的 **30 个零件、102 个版本**全部完成了原生建模实测。其中 94 版可以在图上改尺寸，也能下载原版 STEP。[离线示例库](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.0/ZW3D-examples_v10.0.html) · [从零画孔板](https://dgutljt.github.io/zw3d-native-modeling/plate.html) · [画回转剖面](https://dgutljt.github.io/zw3d-native-modeling/lathe.html)
 
 ## 反馈与建议
 
@@ -35,15 +37,15 @@
 
 ## 在本机试一次
 
-[下载一体包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-Starter_v9.9.zip)，完整解压，打开 `ZW3D-Starter/START.html`。选你的客户端，复制试改请求，把解压位置告诉它。**第一次只预览**，你会看到定位板的第一个沉孔从 Ø12 改到 Ø14，板厚保持 15 mm。
+[下载一体包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.0/ZW3D-Starter_v10.0.zip)，完整解压，打开 `ZW3D-Starter/START.html`。选择 Codex、WorkBuddy、DeepSeek Harness（DSH）、Claude Code 或 Cursor，复制试改请求，把解压位置告诉它。后两端已验证目录安装与本地命令，客户端自动发现和实际对话待验证。**第一次只预览**，你会看到定位板的第一个沉孔从 Ø12 改到 Ø14，板厚保持 15 mm。
 
-- 预览只需可信的 64 位 Python 3.11+。生成原生件需 Windows x64、已授权的中望 3D 2026、配套 C++ SDK 和 Zig 0.13.0。[三端设置](references/clients.md) · [运行条件](references/runtime.md)
-- [一体包校验值](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/ZW3D-Starter_v9.9.zip.sha256) · [精简运行包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v9.9/zw3d-native-modeling_v9.9.zip) · [升级与回滚](UPGRADE.md) · [更新记录](CHANGELOG.md)
+- 首次使用可在解压后的 `ZW3D-Starter` 目录运行 `.\tools\setup_windows.ps1`，选定可信 Python 后检查本机工具。默认不改配置。[客户端设置](references/clients.md) · [运行条件](references/runtime.md)
+- [一体包校验值](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.0/ZW3D-Starter_v10.0.zip.sha256) · [精简运行包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.0/zw3d-native-modeling_v10.0.zip) · [升级与回滚](UPGRADE.md) · [更新记录](CHANGELOG.md)
 
 <details>
 <summary><strong>用 PowerShell 预览第一个零件，或让助手检查环境</strong></summary>
 
-**交给本机助手做首次检查**　将解压目录告诉 Codex、WorkBuddy 或 DSH，附上这句话。
+**交给本机助手做首次检查**　将解压目录告诉本机助手，附上这句话。
 
 > 从我指定的目录读取 SKILL.md，使用你当前可信的本地 64 位 Python 3.11+，通过该包的 scripts/client.py 运行 --welcome --require native。只做本机文件检查和离线预览，告诉我当前版本、能否定位中望和 Zig，有缺项只说下一步。不安装、不启动 CAD。
 
@@ -77,7 +79,7 @@ $entry = Join-Path $S 'scripts\client.py'
 & $Py -I -B -X utf8 $entry --welcome
 ~~~
 
-先看当前入口、Python 和三端安装版号，再看止口盘预览的 **中心孔 Ø34、盘厚 16、8 个 Ø8 孔**。不会启动 CAD 或写入模型。想看支持哪些说法，可将 `--welcome` 换成 `-- --index`。后续示例中客户端参数放在 `--` 前，建模参数放在后面。
+先看当前入口、Python 和各端安装版号，再看止口盘预览的 **中心孔 Ø34、盘厚 16、8 个 Ø8 孔**。不会启动 CAD 或写入模型。想看支持哪些说法，可将 `--welcome` 换成 `-- --index`。后续示例中客户端参数放在 `--` 前，建模参数放在后面。
 
 **写文件前先换目录**　`$S` 与 `$entry` 已记录绝对路径。下面用一个独立的本机目录存放输出，避免作业文件混进安装目录，影响升级。也可换成与 APPDATA 同盘的自选短路径。
 
@@ -185,7 +187,7 @@ $Zig = 'C:\Tools\zig-0.13.0\zig.exe'
 & $Py -I -B -X utf8 $entry --check
 ~~~
 
-**可选，减少重复编译**　首次编译可能需要生成 Zig 运行库。频繁换作业目录时，可在技能和作业目录之外新建一个本人专用的可信缓存目录。将 `$ZwCache` 设为该目录的本机绝对路径，在 `--` 前加 `--zig-cache $ZwCache`。三端分别指定同一路径即可复用，参数仅本次生效。[查看设置和示例](references/runtime83.md#跨作业复用-zig-缓存)。
+**可选，减少重复编译**　首次编译可能需要生成 Zig 运行库。频繁换作业目录时，可在技能和作业目录之外新建一个本人专用的可信缓存目录。将 `$ZwCache` 设为该目录的本机绝对路径，在 `--` 前加 `--zig-cache $ZwCache`。各端分别指定同一路径即可复用，参数仅本次生效。[查看设置和示例](references/runtime83.md#跨作业复用-zig-缓存)。
 
 **实际执行**　确认有权启动本机程序、编译并临时加载插件。请先阅读[运行与隔离](references/runtime.md#每次原生执行)。在技能目录外、与 `APPDATA` 同盘的可写短路径运行。已有中望进程或 8000 端口被占用时应停止，程序不会操作现有窗口或键鼠。只用可信输入副本，输出目录必须尚未存在。
 
@@ -243,7 +245,7 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 ~~~powershell
 & $Py -I -B -X utf8 .\tools\offline_ci.py
 & $Py -I -B -X utf8 .\tools\package_skill.py --audit
-& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v9.9.zip
+& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v10.0.zip
 ~~~
 
 打包只收录[清单](tools/runtime-files.txt)中的运行文件，另写 SHA-256。请勿提交工具配置、SDK、插件、私有模型或日志。详见[隐私与问题反馈](PRIVACY.md)和[发布范围](NOTICE.md)。

@@ -1,4 +1,4 @@
-"""Offline runtime probe shared by Codex, DSH and WorkBuddy. Never starts ZW3D."""
+"""Shared offline runtime probe. Never starts ZW3D."""
 from pathlib import Path
 import os
 import re
@@ -118,8 +118,8 @@ def inspect(args):
                 errors["step"]="Incomplete STEP package"
         return result
     package_check(folder)
-    result["hosts"]={name:entry_version(Path.home()/name/"skills"/"zw3d-native-modeling")
-                     for name in (".codex",".dsh",".workbuddy")}
+    result["hosts"]={"."+host:entry_version(Path.home()/("."+host)/"skills"/client_config.NAME)
+                     for host in client_config.HOSTS}
     result["candidates_not_executed"]=runtime.candidates()
     result["free_mib"]=shutil.disk_usage(Path.cwd()).free//1048576
     modules=result["modules"]={k:runtime.located(k) for k in ("pymupdf","ezdxf","win32com","numpy","PIL")}

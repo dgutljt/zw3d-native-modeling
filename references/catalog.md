@@ -14,7 +14,7 @@
 | 单件 STEP 或已完成作业转 PNG 或 HTML，同视角对比改型 | quick.py --view | [看图与棱线](view86.md) |
 | 新建与续改 | quick.py --do / --on / --next | [统一入口](do85.md) · [短回执](brief85.md) |
 | 单件追加孔槽、凸台、环槽、圆角 | quick.py --append | [定位和阵列](append85.md) |
-| Codex、WorkBuddy、DSH 本地检查与调用 | `client.py --check`、`client.py --` | [三端用法](clients.md) |
+| Codex、WorkBuddy、DSH 本地检查与调用 | `client.py --check`、`client.py --` | [各端用法](clients.md) |
 | 单次建模启动加速，成功后尝试精简预编译缓存 | `client.py --fast --` | [运行选项](runtime.md) |
 | 已知多步或仅建末版 | quick.py --do … --then … | [多步改型](batches86.md) |
 | 逐句连续改型与复用后台 | quick.py --live、session.py | [短会话](live84.md) · [请求接口](session.md) |

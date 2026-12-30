@@ -10,7 +10,7 @@ import stat
 _ACTIVE = ContextVar("configured_tools", default=None)
 _CACHE = ContextVar("zig_cache", default=None)
 NAME = "zw3d-native-modeling"
-HOSTS = ("codex", "workbuddy", "dsh")
+HOSTS = ("codex", "workbuddy", "dsh", "claude", "cursor")
 SDK = ("zw3d.exe", "ZW3D.lib", "ZW3D_Remote.dll", "api/inc/VxApi.h")
 KEYS = ("ZW3D_HOME", "ZW3D_ZIG")
 SETUP = "--setup --zw3d-home <中望2026目录> --zig <可信zig.exe> [--config <私有JSON>]"
@@ -146,9 +146,9 @@ def validated(home, zig, expected=None):
     return dict(home=str(home), zig=str(zig), zig_sha256=digest)
 
 
-def setup(root, home, zig, config=None, apply=False):
+def setup(root, home, zig, config=None, apply=False, *, expected=None):
     path = location(root, config)
-    data = validated(home, zig)
+    data = validated(home, zig, expected)
     exists = os.path.lexists(path)
     if apply:
         if exists:
@@ -322,7 +322,8 @@ def suggestions(*, include_partial=False):
     add(os.getenv(KEYS[0]))
     add(os.getenv(KEYS[1]), compiler=True)
     programs = home/"AppData/Local/Programs"
-    bases = [home/"tools", home/"scoop/apps/zig/0.13.0", programs/"Zig", programs]
+    bases = [home/"tools", home/"scoop/apps/zig/0.13.0", programs/"Zig", programs,
+             home/"AppData/Local"/NAME/"tools"]
     for disk in _fixed_roots():
         add(disk/"Program Files/ZWSOFT/ZW3D 2026")
         bases.extend((disk/"tools", disk/"Zig", disk/"Program Files/Zig"))

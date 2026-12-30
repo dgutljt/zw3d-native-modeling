@@ -67,7 +67,8 @@ class FirstRun(unittest.TestCase):
              redirect_stdout(StringIO()) as buf:
             self.assertEqual(client.main(["--host", "workbuddy", "--welcome"]), 0)
         for token in (str(client.HERE / "client.py"), sys.executable, "codex 未发现", "workbuddy 未发现",
-                      "dsh V1.2", str(other), "未启动中望", "中心Ø34", "Ø120×16", "8×Ø8", "--check"):
+                      "dsh V1.2", "claude 未发现", "cursor 未发现", str(other),
+                      "未启动中望", "中心Ø34", "Ø120×16", "8×Ø8", "--check"):
             self.assertIn(token, buf.getvalue())
         self.assertFalse(self.config.exists())
 
@@ -262,13 +263,14 @@ class FirstRun(unittest.TestCase):
             "zig_sha256": hashlib.sha256(self.zig.read_bytes()).hexdigest()})
         self.report(*self.flags, "--apply", status=2)
         self.assertEqual(self.config.read_bytes(), original)
-        for host in ("codex", "workbuddy", "dsh"):
+        for host in client.HOSTS:
             info = self.report("--check", host=host)
             self.assertTrue(info["located"])
             self.assertEqual(info["tools"]["source"], "user")
             self.assertEqual(Path(info["entry"]), ROOT / "scripts/client.py")
             self.assertEqual(info["version"], doctor.entry_version(ROOT))
         data = self.report("--require", "native", command=doctor.main)
+        self.assertEqual(set(data["hosts"]), {"."+h for h in client.HOSTS})
         self.assertEqual(data["native_paths"]["ZW3D_ZIG"], str(self.zig))
         self.assertNotIn("ZW3D_ZIG", os.environ)
         self.assertNotIn("ZW3D_HOME", os.environ)
@@ -436,14 +438,24 @@ class FirstRun(unittest.TestCase):
         self.assertFalse(self.user.exists())
 
     def test_conflict_is_diagnosed_without_loading_other_installation(self):
-        other = self.project / ".dsh/skills/zw3d-native-modeling"
-        other.mkdir(parents=True)
-        (other / "SKILL.md").write_text("# Old V1.0\n", encoding="utf-8")
-        (other / "client.py").write_text("raise AssertionError", encoding="utf-8")
-        info = self.report("--check", "--require", "offline", host="dsh")
-        self.assertIn("project-dsh", info["mismatch"])
-        self.assertIn("V1.0", info["installed"].values())
-        self.assertTrue(info["fixes"])
+        for host in client.HOSTS:
+            with self.subTest(host=host):
+                skill = Path("."+host)/"skills"/client.NAME
+                other = self.project/skill
+                other.mkdir(parents=True)
+                (other/"SKILL.md").write_text("# Old V1.0\n", encoding="utf-8")
+                (other/"client.py").write_text("raise AssertionError", encoding="utf-8")
+                current = self.user/skill
+                (current/"scripts").mkdir(parents=True)
+                (current/"SKILL.md").write_text("# Current V2.0\n", encoding="utf-8")
+                (current/"scripts/quick.py").touch()
+                with patch.object(client, "HERE", current/"scripts"):
+                    info = self.report("--check", "--require", "offline", host="auto")
+                self.assertEqual(info["host"], host)
+                self.assertEqual(info["installed"][host], "V2.0")
+                self.assertIn("project-"+host, info["mismatch"])
+                self.assertEqual(info["installed"]["project-"+host], "V1.0")
+                self.assertTrue(info["fixes"])
 
 
 if __name__ == "__main__":

@@ -18,19 +18,21 @@
 
 ## 首次使用或换机
 
-Codex、DeepSeek Harness（DSH）与 WorkBuddy 共用一套文件。`$S` 取实际读取的 `SKILL.md` 所在目录，旁边应有 `scripts`、`assets`、`references`。若收到发布包，先核对应版本摘要，再解压到新目录，保留原安装。宿主未发现时检查实际技能目录和多套一层的问题，也可从可信解压目录读入口并直接调用脚本。默认位置如下。
+五端共用一套文件。`$S` 取实际读取的 `SKILL.md` 所在目录，旁边应有 `scripts`、`assets`、`references`。若收到发布包，先核对应版本摘要，再解压到新目录，保留原安装。宿主未发现时检查实际技能目录和多套一层的问题，也可从可信解压目录读入口并直接调用脚本。默认位置如下。
 
 | 宿主 | 技能目录 |
 |---|---|
 | Codex | `$HOME\.codex\skills\zw3d-native-modeling` |
 | DSH | `$HOME\.dsh\skills\zw3d-native-modeling` |
 | WorkBuddy | `$HOME\.workbuddy\skills\zw3d-native-modeling` |
+| Claude Code | `$HOME\.claude\skills\zw3d-native-modeling` |
+| Cursor | `$HOME\.cursor\skills\zw3d-native-modeling` |
 
 记录当前宿主是否自动发现、是否手动读取、是否能在目标机执行命令、实测了哪些操作。仅有聊天或云端权限时可提供计划，标明本机步骤未测。本机多目录测试不能证明 DeepSeek 异机可用。
 
 - 核实 64 位 Python 3.11+。若 `python` 指向 WindowsApps 占位符，先查用户目录 `AppData\Local\Programs\Python` 和已知安装目录，核实后用解释器绝对路径。示例中的 `python` 均替换为同一可信解释器。
 - 原生目标为 Windows x64、有效许可的中望 **3D** 2026、同版 C++ SDK、Zig 0.13.0。安装根目录应含 `zw3d.exe`、`ZW3D.lib`、`ZW3D_Remote.dll`、`api/inc/VxApi.h`。其他版本须另核 SDK。
-- 使用[三端配置助手](clients.md#配置一次三端共用)预览。仅在核实工具来源和版本后加 `--apply` 新建私有配置。只用本机绝对路径，不用链接、重定向或 `..`。同一用户可从多个解压目录共用配置。文件仅含 `home`、`zig`、`zig_sha256`。摘要用于比对编译器文件，不能验证首次选择的程序或整个工具链。
+- 使用[配置助手](clients.md#配置一次多端共用)预览。仅在核实工具来源和版本后加 `--apply` 新建私有配置。只用本机绝对路径，不用链接、重定向或 `..`。同一用户可从多个解压目录共用配置。文件仅含 `home`、`zig`、`zig_sha256`。摘要用于比对编译器文件，不能验证首次选择的程序或整个工具链。
 - `client.py` 的原生调用按顺序选用显式 `--config`、`$HOME\.zw3d-native-modeling\local-tools.json`、成对设置的 `ZW3D_HOME` 和 `ZW3D_ZIG`、当前标准安装目录内的旧版 `local-tools.json`。不自动采用项目配置或 PATH 中的 Zig。已选配置无效、摘要变化或环境变量不完整时停止。核实原因后可在用户私有目录另选新文件重新配置。
 - 配置只在本次调用时为原生运行器设置工具变量，退出后恢复。直接运行 `quick.py`、`zw3d.py` 或 `session.py` 也使用同一套配置优先级，不搜索 PATH。自选配置路径时请通过 `client.py` 或 `session.py` 指定 `--config`。无需修改系统 PATH 或全局设置。不打包本机配置、许可、SDK、编译器、编码器或私有项目。脚本不会自动安装依赖。
 
@@ -63,7 +65,7 @@ $Check.candidates_not_executed
 
 ### 初次回归与实机小样
 
-完整源码仓库可运行 `selftest.py`。轻量运行 ZIP 不含开发测试，使用[三端调用](clients.md)的离线预览和上面的分项检查即可。下列第二条对两种版本均适用。
+完整源码仓库可运行 `selftest.py`。轻量运行 ZIP 不含开发测试，使用[客户端调用](clients.md)的离线预览和上面的分项检查即可。下列第二条对两种版本均适用。
 
 ~~~powershell
 & $Py -I -B -X utf8 "$S/scripts/runtime_check.py" --ocp-dir $Ocp selftest.py -v

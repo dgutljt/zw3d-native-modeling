@@ -1,6 +1,6 @@
-# WorkBuddy、DeepSeek Harness（DSH）和 Codex
+# Codex、WorkBuddy、DeepSeek Harness（DSH）、Claude Code 与 Cursor
 
-三端共用同一套本地脚本。已有模型只用可信副本。原生建模需要装有中望 3D 的 Windows 电脑。
+五端共用同一套本地脚本。已有模型只用可信副本。原生建模需要装有中望 3D 的 Windows 电脑。初次配置可先用[一键环境检查](setup100.md)。
 
 检查结果中的版号属于实际调用的脚本。指定 `--host` 只选择适配方式。要确认客户端自动加载的是哪份，请在会话中核对读取的文件路径和版号。
 
@@ -24,7 +24,7 @@ $pyFound = Get-Item -Path $paths -ErrorAction SilentlyContinue
 if ($pyFound) { $pyFound.FullName } else { '这些目录中未发现 Python' }
 ~~~
 
-没有候选也可用宿主提供的解释器绝对路径。请先核实来源，选择可信的 64 位 Python 3.11+。跳过 WindowsApps 占位符，不从 PATH 自动选择。将下面第一行换成本机路径。`workbuddy` 可换为 `dsh` 或 `codex`。
+没有候选也可用宿主提供的解释器绝对路径。请先核实来源，选择可信的 64 位 Python 3.11+。跳过 WindowsApps 占位符，不从 PATH 自动选择。将下面第一行换成本机路径。`workbuddy` 可换为 `dsh`、`codex`、`claude` 或 `cursor`。
 
 ~~~powershell
 $Py = 'C:\Tools\Python312\python.exe'
@@ -34,7 +34,7 @@ $entry = Join-Path $S 'scripts/client.py'
 & $Py -I -B -X utf8 $entry --host workbuddy -- --say "做一个轴套，外径42长30，内径20，材料45钢"
 ~~~
 
-`--welcome` 核对当前入口、Python、三端用户目录中的版本和同名异版，再离线预览一次止口盘改型。某端未发现时仍可从解压目录使用。旧包不识别该选项时用 `--check --require offline` 核对实际路径。第二条调用只预览轴套。两次预览都无需中望和 Zig。作业路径相对当前工作目录。写入任何模型、选改页或导出文件之前，先用 `Set-Location -LiteralPath` 切换到技能目录以外的工作目录，保留上方的绝对入口。Bash 省去 `&`，用双引号保护含空格或中文的参数。
+`--welcome` 核对当前入口、Python、五端用户目录中的版本和同名异版，再离线预览一次止口盘改型。某端未发现时仍可从解压目录使用。旧包不识别该选项时用 `--check --require offline` 核对实际路径。第二条调用只预览轴套。两次预览都无需中望和 Zig。作业路径相对当前工作目录。写入任何模型、选改页或导出文件之前，先用 `Set-Location -LiteralPath` 切换到技能目录以外的工作目录，保留上方的绝对入口。Bash 省去 `&`，用双引号保护含空格或中文的参数。
 
 **要生成原生件时**，第一次就可运行 `& $Py -I -B -X utf8 $entry --welcome --require native`，在离线示例之后一起核对中望和 Zig。能定位到中望但缺 SDK 时会列出缺项。未绑定工具时返回 2 并提示下一步。若只找到一对完整候选，先确认工具来源，再沿用 $Py、$entry 复制末行临时检查命令。路径仅本次有效。程序不会运行候选或改动设置。已跑过欢迎示例时，直接用 `--check`。已有可信绑定且文件已定位，可直接沿用。首次缺工具时看下方两种用法。若已有配置失效或摘要变了，请先核实工具来源与配置路径，避免重复写入。
 
@@ -57,7 +57,7 @@ $trial = @('--zw3d-home', $Zw, '--zig', $Zig)
 
 本次调用不创建工具配置。已有相同绑定时沿用原校验。若与已有绑定或工具环境冲突，或原摘要失效，程序会停止。临时指定与 --config 互斥。试用后如需保存，按下节操作。
 
-## 配置一次，三端共用
+## 配置一次，多端共用
 
 可先用 `& $Py -I -B -X utf8 $entry --setup` 查看候选位置。只读候选限已有用户配置、工具环境变量和常见安装路径。自动探测最多查看八个本机固定磁盘的指定位置，跳过链接。不会递归搜索、从 PATH 选取或自动执行候选。未发现时请直接指定已确认的路径。原生工具需先满足[运行要求](runtime.md#首次使用或换机)。将示例路径换成已核实的中望 3D 2026 安装根目录和可信 Zig 0.13.0 编译器。无需预设环境变量。先预览配置位置、SDK 文件和编译器 SHA-256。
 
@@ -107,7 +107,9 @@ $Cfg = Join-Path $HOME '.zw3d-native-modeling\tools-2026.json'
 
 - WorkBuddy 选择本机任务。可从[技能管理](https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Skills-Market)导入单独的技能包并确认启用。核对 `SKILL.md` 旁有 `scripts`、`assets`、`references`。含任务、模型及报告的外层交付包只作本地解压使用。
 - DSH 支持项目级 `.dsh/skills/zw3d-native-modeling/SKILL.md` 与用户级技能目录。按[发现顺序](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/skills)检查项目里的 `.dsh`、`.agents` 同名包和解压多套一层的情况。
-- Codex、DSH 和 WorkBuddy 常用用户安装位置见[运行说明](runtime.md)。出现“同名异版”时核对实际入口路径与版本，在宿主中停用冲突副本后重新加载。脚本不改动旧安装。直接运行 `quick.py`、`zw3d.py` 或 `session.py` 同样读取用户私有配置。需要指定 `--config` 时用 `client.py` 或 `session.py`，逐句操作可接 `-- --live`。
+- [Claude Code](https://code.claude.com/docs/en/skills) 在本机用 `~/.claude/skills/zw3d-native-modeling/SKILL.md`，项目内可用 `.claude/skills/`。在 `/skills` 核对列表，再用 `/zw3d-native-modeling 只预览新建原生止口盘，报告入口和尺寸` 试用。
+- [Cursor](https://cursor.com/docs/context/skills) 本机用 `~/.cursor/skills/zw3d-native-modeling/SKILL.md`，项目内可用 `.cursor/skills/`。在本地 Agent 的 `/` 菜单查找技能。已有 `.agents`、`.claude` 或 `.codex` 副本时先查实际加载路径，避免重复安装。
+- 各端安装位置见[运行说明](runtime.md)。出现“同名异版”时核对入口路径与版本，停用冲突副本后重新加载。直接运行 `quick.py`、`zw3d.py` 或 `session.py` 同样读取用户私有配置。需要指定 `--config` 时用 `client.py` 或 `session.py`，逐句操作可接 `-- --live`。
 - `--host` 只标记来源。文件检查、宿主自带 Python 运行、客户端真实会话中自动发现及调用要分别记录。仅宿主 Python 成功，尚不能确认对话端工具权限或模型使用效果。
 
 ## 同机换端续改
@@ -124,6 +126,6 @@ $Cfg = Join-Path $HOME '.zw3d-native-modeling\tools-2026.json'
 ## 兼容原有流程
 
 - 单次调用可接 [--hybrid](hybrid.md)、[--family](config82.md)、[--module](modules82.md)。多轮已知才用 `--then`。变截面件与原生配置可用 `--next` 续改。查单个配置用 `--next 上轮 --focus S25`。
-- 三端只需建模包。动画扩展仅给 Codex，勿在此入口转发。切勿跨机加载旧作业 DLL。
+- 各端只需建模包。动画扩展仅给 Codex，勿在此入口转发。切勿跨机加载旧作业 DLL。
 
-要做几件独立零件时，可用 [--batch](batch98.md)。三端只需传入一次参数，无需保持交互连接。
+要做几件独立零件时，可用 [--batch](batch98.md)。各端只需传入一次参数，无需保持交互连接。

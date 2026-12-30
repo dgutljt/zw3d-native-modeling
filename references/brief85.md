@@ -1,6 +1,6 @@
 # 单轮和连续改型的短回执
 
-只需当前结果时选用 --brief。旧命令默认输出保持不变。三端共用同一脚本，$Py 指向可信 Python，$entry 为 scripts/client.py 的绝对路径。首次配置见[三端说明](clients.md)。
+只需当前结果时选用 --brief。旧命令默认输出保持不变。各端共用同一脚本，$Py 指向可信 Python，$entry 为 scripts/client.py 的绝对路径。首次配置见[各端说明](clients.md)。
 
 ## 单轮
 

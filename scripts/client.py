@@ -1,4 +1,4 @@
-"""Short local entry for Codex, WorkBuddy and DeepSeek Harness. No client RPC."""
+"""Shared local entry for supported skill hosts. No client RPC."""
 import argparse
 from contextlib import nullcontext
 import json
@@ -208,7 +208,7 @@ def setup(args):
         print("配置未完成。" + "、".join(report["missing"]))
         print(client_config.SETUP)
     else:
-        print(("已新建" if report["applied"] else "仅预览，未写入") + " 三端共用配置 " + report["config"])
+        print(("已新建" if report["applied"] else "仅预览，未写入") + " 本机共用配置 " + report["config"])
         print("中望 SDK", report["home"])
         print("Zig", report["zig"], "SHA-256", report["zig_sha256"])
         for fix in report.get("fixes", ()):
@@ -248,9 +248,9 @@ def main(argv=None):
     cli.add_argument("--host", choices=("auto", *HOSTS), default="auto",
                      help="仅标记调用来源，不切换安装、启动客户端或证明自动加载")
     mode = cli.add_mutually_exclusive_group()
-    mode.add_argument("--welcome", action="store_true", help="查看版本、Python 和三端安装，试一次离线改型。加 --require native 可核对本机中望与 Zig")
+    mode.add_argument("--welcome", action="store_true", help="查看版本、Python 和各端安装，试一次离线改型。加 --require native 可核对本机中望与 Zig")
     mode.add_argument("--check", action="store_true")
-    mode.add_argument("--setup", action="store_true", help="预览三端共用配置，只验证文件")
+    mode.add_argument("--setup", action="store_true", help="预览本机共用配置，只验证文件")
     cli.add_argument("--lean", action="store_true", help="成功退出后仅尝试精简本次会话新建的 SDK 预编译缓存")
     cli.add_argument("--fast", action="store_true", help="普通建模或参数盘、板使用单次就绪探测，包含 --lean")
     cli.add_argument("--zig-cache", help="仅本次编译使用的既有可信本机专用目录，须为绝对路径")

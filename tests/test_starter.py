@@ -50,6 +50,7 @@ class StarterTests(TestCase):
             (root/name).write_bytes(b"{}\n")
         (root/"SKILL.md").write_bytes("# 技能 V12.3.4\n\nPrevious V2\n".encode())
         (root/"tools/runtime-files.txt").write_bytes(("\n".join(names)+"\n").encode())
+        (root/"tools/setup_windows.ps1").write_bytes(b"# dry check\n")
         (root/"tools/manage_skill.py").write_bytes(b"raise AssertionError('must only copy')\n")
         (root/"docs/start.html").write_bytes(b"<!doctype html><title>__VERSION__</title>__VERSION__")
         (root/"UPGRADE.md").write_bytes(
@@ -67,14 +68,14 @@ class StarterTests(TestCase):
         runtime = kit.runtime.build(self.root, self.root/"tools/runtime-files.txt")
         prefix = "ZW3D-Starter/"
         extras = {"START.html", "UPGRADE.md", "NOTICE.md", "ZW3D-examples.html",
-                  "tools/manage_skill.py", "tools/runtime-files.txt"}
+                  "tools/manage_skill.py", "tools/runtime-files.txt", "tools/setup_windows.ps1"}
         with zipfile.ZipFile(io.BytesIO(data)) as archive, zipfile.ZipFile(io.BytesIO(runtime)) as base:
             self.assertEqual(archive.namelist(), sorted(prefix+p for p in extras|set(base.namelist())))
             self.assertTrue(all(i.date_time==(1980,1,1,0,0,0) and i.compress_type==zipfile.ZIP_STORED
                                 for i in archive.infolist()))
             for name in base.namelist():
                 self.assertEqual(archive.read(prefix+name), base.read(name))
-            for name in ("tools/manage_skill.py", "tools/runtime-files.txt"):
+            for name in ("tools/manage_skill.py", "tools/runtime-files.txt", "tools/setup_windows.ps1"):
                 self.assertEqual(archive.read(prefix+name), (self.root/name).read_bytes())
             self.assertEqual(archive.read(prefix+"ZW3D-examples.html"), self.gallery.read_bytes())
             self.assertEqual(archive.read(prefix+"START.html").count(b"V12.3.4"), 2)

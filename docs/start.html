@@ -43,7 +43,7 @@ h2{font-size:25px;line-height:1.42;letter-spacing:-.015em}
 .guidance .result strong{display:block;font-size:17px}
 .guidance .result span{white-space:nowrap}
 .controls{gap:12px;flex-wrap:wrap}
-.tabs{background:#ecf2f6;border-radius:9px;padding:4px;gap:2px}
+.tabs{flex-wrap:wrap;background:#ecf2f6;border-radius:9px;padding:4px;gap:2px}
 .tabs button{font-size:15px;padding:7px 16px;min-height:38px;border-radius:6px;line-height:1.4;color:#476273;font-weight:600}
 .tabs [aria-pressed=true]{background:white;box-shadow:0 1px 4px #14374721;color:var(--strong)}
 .copy{font-size:15px;padding:8px 15px;min-height:44px;color:var(--accent)}
@@ -116,7 +116,7 @@ pre{font:14px/1.8 var(--mono);color:#123e54;tab-size:2}
  .assignment .controls{display:contents}
  .tabs{width:100%}
  .tabs button{padding:8px 4px;min-height:42px;flex:1;font-size:14px}
- .tabs button:nth-child(2){flex:1.4}
+ .tabs button{flex:1 0 27%;white-space:nowrap}
  .request{padding:13px 15px;margin:12px 0;font-size:15px}
  .request code,pre{font-size:14px}
  .assignment .copy{order:2;width:100%;font-size:16px;min-height:46px}
@@ -209,14 +209,25 @@ pre{font:14px/1.8 var(--mono);color:#123e54;tab-size:2}
             <button type="button" data-host="codex" aria-pressed="true">Codex</button>
             <button type="button" data-host="workbuddy" aria-pressed="false">WorkBuddy</button>
             <button type="button" data-host="dsh" aria-pressed="false" title="DeepSeek Harness">DSH</button>
+            <button type="button" data-host="claude" aria-pressed="false">Claude Code</button>
+            <button type="button" data-host="cursor" aria-pressed="false">Cursor</button>
           </div>
           <button class="copy primary" type="button" data-copy="request"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="14" rx="2"/><path d="M4 16H3V4a2 2 0 0 1 2-2h10v2"/></svg><span id="label">复制给 Codex</span></button>
         </div>
         <p class="request" id="request">请在解压目录用可信的 64 位 Python 3.11+ 做离线预览，参数为 <code>-I -B -X utf8 .\zw3d-native-modeling\scripts\client.py --host <span data-id>codex</span> -- --brief --example 10.2 --then "孔1沉孔直径改为14"</code>。只报末版板厚和孔 1 沉孔直径。不安装、不启动 CAD、不写文件。</p>
       </div>
     </section>
-    <noscript><p>浏览器未启用脚本。可以手动选取文字，按需要将 codex 换为 workbuddy 或 dsh。</p></noscript>
+    <noscript><p>浏览器未启用脚本。可以手动选取文字，按需要将 codex 换为 workbuddy、dsh、claude 或 cursor。</p></noscript>
     <div class="tools">
+      <details>
+        <summary>检查这台电脑能不能建模 <small>默认只读</small></summary>
+        <div class="body">
+          <p>浏览示例只需浏览器。用助手预览尺寸需要自备 64 位 Python 3.11+。生成原生零件还需 Windows x64、已授权的中望 3D 2026、配套 C++ SDK 和 Zig 0.13.0。以上环境均未包含在压缩包内。</p>
+          <p>确认包来源后，在 START.html 所在文件夹打开 PowerShell，运行以下命令并选择可信解释器。检查不会启动中望或更改配置。</p>
+          <pre id="setup">.\tools\setup_windows.ps1</pre>
+          <div class="controls"><a href="./zw3d-native-modeling/references/setup100.md">手动检查与配置</a><button type="button" class="copy" data-copy="setup">复制检查命令</button></div>
+        </div>
+      </details>
       <details>
         <summary>直接用 PowerShell 预览 <small>无需安装技能</small></summary>
         <div class="body">
@@ -238,7 +249,7 @@ $entry = '.\zw3d-native-modeling\scripts\client.py'
         </div>
       </details>
     </div>
-    <p class="note"><strong>预览和出件有什么区别？</strong>离线预览只核对建模步骤和尺寸。生成可编辑的 Z3PRT 零件，需在 Windows 上配置中望 3D 和 Zig，再单独确认建模。</p>
+    <p class="note"><strong>预览和出件有什么区别？</strong>离线预览只核对建模步骤和尺寸。确认环境和尺寸后，再授权助手在本机生成 Z3PRT 零件。</p>
   </div>
 </main>
 <footer class="wrap end">
@@ -271,7 +282,7 @@ for (const button of document.querySelectorAll("[data-copy]")) {
     const label=document.querySelector('[aria-pressed="true"]').textContent;
     try {
       await navigator.clipboard.writeText(content.textContent);
-      report(button.dataset.copy==="request"?"请求已复制，请粘贴到 "+label:"预览命令已复制，记得替换 Python 路径");
+      report(button.dataset.copy==="request"?"请求已复制，请粘贴到 "+label:button.dataset.copy==="setup"?"已复制检查命令，请在本目录运行":"预览命令已复制，记得替换 Python 路径");
     } catch {
       const selection=window.getSelection();
       if(selection) {

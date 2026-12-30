@@ -61,3 +61,5 @@ checkpoints.json
 !/.github/ISSUE_TEMPLATE/modeling.yml
 !/.github/ISSUE_TEMPLATE/help.yml
 !/.github/ISSUE_TEMPLATE/experience.yml
+
+!/tools/setup_windows.ps1

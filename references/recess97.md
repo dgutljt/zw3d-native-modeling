@@ -4,7 +4,7 @@
 
 ## 两分钟试用
 
-选[沉孔板](https://dgutljt.github.io/zw3d-native-modeling/#10)的第一版，保存示例 STEP。在[三端入口](clients.md)设好 $entry 和 $Py，备好[本地 OCP](from_step95.md)，进入文件夹后预览。
+选[沉孔板](https://dgutljt.github.io/zw3d-native-modeling/#10)的第一版，保存示例 STEP。在[各端入口](clients.md)设好 $entry 和 $Py，备好[本地 OCP](from_step95.md)，进入文件夹后预览。
 
 ~~~powershell
 $c = @('-I','-B','-X','utf8',$entry,'--','--brief')

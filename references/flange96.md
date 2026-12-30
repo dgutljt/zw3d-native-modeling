@@ -2,7 +2,7 @@
 
 ## 没有图纸也能试
 
-打开[六孔法兰](https://dgutljt.github.io/zw3d-native-modeling/#30)，选第一版“均布六孔”，点“保存示例 STEP”。末版已经挪过一只孔，适合试单孔修改。先按[客户端说明](clients.md)设置 $Py、$entry 和[本地 OCP](from_step95.md)。三端可共用同一个 OCP 读取环境。
+打开[六孔法兰](https://dgutljt.github.io/zw3d-native-modeling/#30)，选第一版“均布六孔”，点“保存示例 STEP”。末版已经挪过一只孔，适合试单孔修改。先按[客户端说明](clients.md)设置 $Py、$entry 和[本地 OCP](from_step95.md)。各端可共用同一个 OCP 读取环境。
 
 ~~~powershell
 $c = @('-I','-B','-X','utf8',$entry,'--','--brief')

@@ -1,6 +1,6 @@
 # 一次建多版，复用已有工序
 
-用 [运行与隔离](runtime.md) 所述本机环境。以下 $q 指向 scripts/quick.py，示例中的新作业需指定不同目录。没有 --execute 时只预览，显式 --save 会写一份新模块文件。三端在 client.py 的 -- 之后使用相同参数。
+用 [运行与隔离](runtime.md) 所述本机环境。以下 $q 指向 scripts/quick.py，示例中的新作业需指定不同目录。没有 --execute 时只预览，显式 --save 会写一份新模块文件。各端在 client.py 的 -- 之后使用相同参数。
 
 ## 连改
 

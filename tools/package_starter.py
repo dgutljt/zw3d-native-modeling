@@ -87,7 +87,7 @@ def build(examples, sha256):
     files[GALLERY] = gallery
     for name in ("UPGRADE.md", "NOTICE.md"):
         files[name] = _guide(_read(repo/name))
-    for name in ("manage_skill.py", "runtime-files.txt"):
+    for name in ("manage_skill.py", "runtime-files.txt", "setup_windows.ps1"):
         files["tools/"+name] = _read(repo/"tools"/name)
 
     output = io.BytesIO()

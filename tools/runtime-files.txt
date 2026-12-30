@@ -164,6 +164,7 @@ references/scene.md
 references/select84.md
 references/semantic_edges.md
 references/session.md
+references/setup100.md
 references/sheet90.md
 references/slot92.md
 references/spatial.md
@@ -321,6 +322,7 @@ scripts/series82.py
 scripts/session.py
 scripts/session_bridge.py
 scripts/session_host.py
+scripts/setup100.py
 scripts/sheet90.py
 scripts/sheet90_template.py
 scripts/sheet91_ghost.py

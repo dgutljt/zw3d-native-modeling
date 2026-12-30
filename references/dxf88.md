@@ -1,6 +1,6 @@
 # 从 DXF 按层建厚板、开窗和挖腔
 
-如果只有一个外形，直接给文件和厚度。以下命令沿用[三端入口](clients.md)的 `$Py` 和 `$entry`。预览只读本地文件，无需中望、插件或额外的 DXF 库。
+如果只有一个外形，直接给文件和厚度。以下命令沿用[各端入口](clients.md)的 `$Py` 和 `$entry`。预览只读本地文件，无需中望、插件或额外的 DXF 库。
 
 ~~~powershell
 & $Py -I -B -X utf8 $entry -- --dxf 外形.dxf --thickness 12

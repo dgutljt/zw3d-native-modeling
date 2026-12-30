@@ -1,6 +1,6 @@
 # 把一个 STEP 变回可继续改的板或回转件
 
-打开[示例库](https://dgutljt.github.io/zw3d-native-modeling/#18)即可试用。网页使用独立演示件，实际零件留在本地工作目录。请先看[三端用法](clients.md)，设置可信解释器 $Py 和绝对入口 $entry。
+打开[示例库](https://dgutljt.github.io/zw3d-native-modeling/#18)即可试用。网页使用独立演示件，实际零件留在本地工作目录。请先看[各端用法](clients.md)，设置可信解释器 $Py 和绝对入口 $entry。
 
 | 手头有什么 | 用什么入口 |
 | --- | --- |

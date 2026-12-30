@@ -1,6 +1,6 @@
 # 曲面放样与实体法兰
 
-用三端共通的 `quick.py --hybrid`。以下示例先预览，执行时按[运行环境](runtime.md)加 `--out 新目录 --execute`。独立入口 `scripts/hybrid.py` 还可用 `--compile` 离线编译。
+用各端共通的 `quick.py --hybrid`。以下示例先预览，执行时按[运行环境](runtime.md)加 `--out 新目录 --execute`。独立入口 `scripts/hybrid.py` 还可用 `--compile` 离线编译。
 
 ~~~powershell
 $q = Join-Path $S 'scripts/quick.py'

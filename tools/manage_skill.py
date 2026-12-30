@@ -11,12 +11,13 @@ import sys
 from contextlib import contextmanager
 
 NAME = "zw3d-native-modeling"
-HOSTS = ("codex", "workbuddy", "dsh")
+HOSTS = ("codex", "workbuddy", "dsh", "claude", "cursor")
 PIN = "local-tools.json"
 MANIFEST = Path(__file__).absolute().with_name("runtime-files.txt")
 # Update only when reviewing a new release. SHA-256 over sorted "digest  relative/path\n".
-CURRENT = "84064102dab65ed73b1af530d85ba5ae070b658caacd982ccfbc3c7318703710"
-KNOWN = {CURRENT: "V9.9",
+CURRENT = "016173e89abfa62a8820d0043cc5f27bfb77795d25846cab6b6c7e9a1f7b40fa"
+KNOWN = {CURRENT: "V10.0",
+         "84064102dab65ed73b1af530d85ba5ae070b658caacd982ccfbc3c7318703710": "V9.9",
          "847262246e1dc9bad891b0237d03de7fe77aa1a55a2c97784ad0132c72e50c33": "V9.8",
          "faac2a800b6b0b87b9121b7b9130025df487dbab84c3cfe50029b080992dd0c7": "V9.7",
          "02379c2fb6e932c2606e0dc82210fc8b03a4f29c32c63da79c9803afd3e04468": "V9.6",
@@ -196,9 +197,15 @@ def manage(opts):
         incoming, saved = job/"old", job/"retired"
         record = json.loads(read(job/"rollback.json", 4096).decode("utf8"))
         after = inventory(incoming, files)
-        need(before and before[0] == CURRENT and not plain(saved).exists()
+        # Restoring an uninstalled skill requires a vacant target and the exact backup.
+        need((before[0] == CURRENT if before else after is not None) and not plain(saved).exists()
              and record == dict(host=opts.host, code=opts.rollback, old=after, new=before),
              "回滚记录与当前版本、配置或备份不符")
+    elif opts.uninstall:
+        if not before:
+            print("该端未安装，未改动。")
+            return
+        after = None
     else:
         src = plain(opts.source.absolute())
         need(not (src.is_relative_to(target) or target.is_relative_to(src)
@@ -220,23 +227,27 @@ def manage(opts):
             job = archive/secrets.token_hex(8)
             job.mkdir()
             incoming, saved = job/"new", job/"old"
-            incoming.mkdir()
-            for name in sorted(files):
-                out = incoming/name
-                out.parent.mkdir(exist_ok=True)
-                with out.open("xb") as f:
-                    f.write(read(src/name))
-            if before and before[1]:
-                with (incoming/PIN).open("xb") as f:
-                    f.write(pin(target/PIN))
+            if not opts.uninstall:
+                incoming.mkdir()
+                for name in sorted(files):
+                    out = incoming/name
+                    out.parent.mkdir(exist_ok=True)
+                    with out.open("xb") as f:
+                        f.write(read(src/name))
+                if before and before[1]:
+                    with (incoming/PIN).open("xb") as f:
+                        f.write(pin(target/PIN))
             record = dict(host=opts.host, code=job.name, old=before, new=after)
             with (job/"rollback.json").open("x", encoding="utf8") as f:
                 json.dump(record, f)
         need(inventory(incoming, files) == after, "准备目录已变化")
         plain(target.parent).mkdir(parents=True, exist_ok=True)
         swap(target, incoming, saved, before, after, files)
-    print("回滚完成，原文件保留在备份目录。" if opts.rollback else
-          f"已换版。回滚预览参数 --host {opts.host} --rollback {job.name}")
+    if opts.rollback:
+        print("回滚完成。")
+    else:
+        action = "已移至备份目录" if opts.uninstall else "已换版"
+        print(f"{action}。回滚预览参数 --host {opts.host} --rollback {job.name}")
     print("请重新加载该端技能并核对实际版本。")
 
 
@@ -246,6 +257,7 @@ def main(argv=None):
     op = cli.add_mutually_exclusive_group(required=True)
     op.add_argument("--source", type=Path, help="已解压的技能根目录或完整源码根目录")
     op.add_argument("--rollback", help="该端的备份编号")
+    op.add_argument("--uninstall", action="store_true", help="将该端已识别的技能移至备份目录，可回滚")
     cli.add_argument("--apply", choices=HOSTS, help="重复同一宿主名才执行，默认只预览")
     args = cli.parse_args(argv)
     if args.apply and args.apply != args.host:

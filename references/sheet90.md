@@ -1,6 +1,6 @@
 # 离线改尺寸、拖轮廓点，复制中文改型请求
 
-按[三端入口](clients.md)设置 `$Py` 和 `$entry`。只需 Python 标准库和本地浏览器。`--sketch` 可从[中文轮廓](profile87.md)、[原生参数板](plate90.md)、[分层 DXF](dxf88.md) 或这几类的完整作业生成局部平面图。只有 STEP 时用 [--view](view86.md)。
+按[各端入口](clients.md)设置 `$Py` 和 `$entry`。只需 Python 标准库和本地浏览器。`--sketch` 可从[中文轮廓](profile87.md)、[原生参数板](plate90.md)、[分层 DXF](dxf88.md) 或这几类的完整作业生成局部平面图。只有 STEP 时用 [--view](view86.md)。
 
 ## 试改一块带孔和凹腔的板
 

@@ -117,7 +117,7 @@ def emit(event, **fields):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--host", choices=client.HOSTS, default="codex")
-    parser.add_argument("--config", type=Path, help="三端私有配置绝对路径")
+    parser.add_argument("--config", type=Path, help="本机私有配置绝对路径")
     parser.add_argument("--idle", type=int, default=180)
     parser.add_argument("--brief", action="store_true", help="UTF-8 逐行短回执，输入仍为 JSON 行")
     opts = parser.parse_args(argv)

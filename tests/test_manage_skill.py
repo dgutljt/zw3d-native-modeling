@@ -97,6 +97,49 @@ class ManageTests(unittest.TestCase):
         self.command(*undo, *self.apply)
         self.assertFalse(self.target.exists())
 
+    def test_all_five_hosts_install_uninstall_and_restore_independently(self):
+        expected = {"codex", "workbuddy", "dsh", "claude", "cursor"}
+        self.assertEqual(set(manager.HOSTS), expected)
+        for host in manager.HOSTS:
+            self.command("--host", host, *self.src[2:], "--apply", host)
+        shared = self.home/("."+manager.NAME)/manager.PIN
+        shared.write_bytes(self.cfg)
+        for host in manager.HOSTS:
+            with self.subTest(host=host):
+                target = self.home/("."+host)/"skills"/manager.NAME
+                (target/manager.PIN).write_bytes(self.cfg)
+                args = ["--host", host, "--uninstall"]
+                self.command(*args)
+                self.assertTrue(target.exists())
+                self.command(*args, "--apply", host)
+                self.assertFalse(target.exists())
+                self.assertEqual(shared.read_bytes(), self.cfg)
+                backup, = (self.archive.parent/host).glob("*/old")
+                self.assertEqual((backup/manager.PIN).read_bytes(), self.cfg)
+                undo = ["--host", host, "--rollback", backup.parent.name]
+                self.command(*undo)
+                self.assertFalse(target.exists())
+                self.command(*undo, "--apply", host)
+                self.assertEqual((target/manager.PIN).read_bytes(), self.cfg)
+                self.assertEqual((target/"SKILL.md").read_bytes(), b"new")
+                self.command(*undo, "--apply", host, rc=2)
+
+    def test_uninstall_rejects_modified_or_replaced_install(self):
+        remove = ["--host", self.host, "--uninstall", *self.apply]
+        self.command(*remove)
+        self.assertFalse(self.home.exists())
+        self.old()
+        title = self.target/"SKILL.md"
+        title.write_bytes(b"changed")
+        self.command(*remove, rc=2)
+        self.assertEqual(title.read_bytes(), b"changed")
+        title.write_bytes(b"old")
+        self.command(*remove)
+        undo = self.rollback()
+        self.command(*self.src, *self.apply)
+        self.command(*undo, *self.apply, rc=2)
+        self.assertEqual(title.read_bytes(), b"new")
+
     def test_known_upgrade_keeps_pin_byte_for_byte_and_reverts(self):
         self.old()
         self.command(*self.src)
