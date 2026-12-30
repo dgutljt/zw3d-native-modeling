@@ -84,6 +84,7 @@ def build(examples, sha256):
     if len(versions) != 1 or "__VERSION__" not in page:
         raise ValueError("Check the SKILL.md version heading and start.html version placeholder")
     files["START.html"] = page.replace("__VERSION__", versions[0]).encode("utf-8")
+    files["LICENSE"] = files[f"{runtime.NAME}/LICENSE"]
     files[GALLERY] = gallery
     for name in ("UPGRADE.md", "NOTICE.md"):
         files[name] = _guide(_read(repo/name))

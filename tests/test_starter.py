@@ -27,6 +27,9 @@ class StarterLayout(TestCase):
             prefix = "ZW3D-Starter/"
             start = archive.read(prefix+"START.html").decode("utf-8")
             self.assertNotIn("__VERSION__", start)
+            license_text = (kit.runtime.SOURCE / "LICENSE").read_bytes()
+            self.assertEqual(archive.read(prefix+"LICENSE"), license_text)
+            self.assertEqual(archive.read(prefix+kit.runtime.NAME+"/LICENSE"), license_text)
             links = re.findall(r'href="\./([^"#]+)', start)
             self.assertIn("ZW3D-examples.html", links)
             for name in ("NOTICE.md", "UPGRADE.md"):
@@ -67,7 +70,7 @@ class StarterTests(TestCase):
         self.assertEqual(data, kit.build(self.gallery, self.digest.upper()))
         runtime = kit.runtime.build(self.root, self.root/"tools/runtime-files.txt")
         prefix = "ZW3D-Starter/"
-        extras = {"START.html", "UPGRADE.md", "NOTICE.md", "ZW3D-examples.html",
+        extras = {"LICENSE", "START.html", "UPGRADE.md", "NOTICE.md", "ZW3D-examples.html",
                   "tools/manage_skill.py", "tools/runtime-files.txt", "tools/setup_windows.ps1"}
         with zipfile.ZipFile(io.BytesIO(data)) as archive, zipfile.ZipFile(io.BytesIO(runtime)) as base:
             self.assertEqual(archive.namelist(), sorted(prefix+p for p in extras|set(base.namelist())))

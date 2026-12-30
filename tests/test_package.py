@@ -32,6 +32,16 @@ class ReleaseTests(unittest.TestCase):
         manifest.write_text("\n".join(paths) + "\n", encoding="utf8")
         return root, manifest
 
+    def test_license_required_in_runtime(self):
+        root, manifest = self.fixture()
+        with zipfile.ZipFile(io.BytesIO(pkg.build(root, manifest))) as archive:
+            self.assertEqual(archive.read(f"{pkg.NAME}/LICENSE"), (root / "LICENSE").read_bytes())
+        names = manifest.read_text("utf8").splitlines()
+        names.remove("LICENSE")
+        manifest.write_text("\n".join(names) + "\n", encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "LICENSE"):
+            pkg.build(root, manifest)
+
     def test_metadata_and_private_files_do_not_change_package(self):
         root, manifest = self.fixture()
         archive = pkg.build(root, manifest)

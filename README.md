@@ -2,7 +2,7 @@
 
 这个 **ZW3D Agent Skill** 让你用中文给尺寸，在本机中望 3D 里画零件、连续改型，保存 **Z3PRT 原生件** 和 **STEP**。
 
-**[在线试改零件](https://dgutljt.github.io/zw3d-native-modeling/#18)**　·　**[下载 V10.1 一体包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.1/ZW3D-Starter_v10.1.zip)**　·　[看完整建模过程](examples/README.md)　·　**[反馈与建议](#反馈与建议)**　·　[English](README_EN.md)
+**[在线试改零件](https://dgutljt.github.io/zw3d-native-modeling/#18)**　·　**[下载 V10.1.1 一体包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.1.1/ZW3D-Starter_v10.1.1.zip)**　·　[看完整建模过程](examples/README.md)　·　**[反馈与建议](#反馈与建议)**　·　[MIT 许可](LICENSE)　·　[English](README_EN.md)
 
 **一体包里有什么？** 包含技能、离线示例、绘图页面、环境检查和安装工具。解压后打开 `ZW3D-Starter/START.html`，用浏览器就能看模型。脚本预览需自备 64 位 Python 3.11+。生成原生件还需 Windows x64、已授权的中望 3D 2026、同版 C++ SDK 和 Zig 0.13.0，这些环境均不随包分发。[检查本机环境](references/setup100.md)
 
@@ -27,7 +27,7 @@
 
 四版法兰的计时包含生成、重开和 STEP 导出，使用本机中望 3D 2026，编译缓存已预热。
 
-示例库的 **30 个零件、102 个版本**全部完成了原生建模实测。其中 94 版可以在图上改尺寸，也能下载原版 STEP。[离线示例库](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.1/ZW3D-examples_v10.1.html) · [从零画孔板](https://dgutljt.github.io/zw3d-native-modeling/plate.html) · [画回转剖面](https://dgutljt.github.io/zw3d-native-modeling/lathe.html)
+示例库的 **30 个零件、102 个版本**全部完成了原生建模实测。其中 94 版可以在图上改尺寸，也能下载原版 STEP。[离线示例库](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.1.1/ZW3D-examples_v10.1.1.html) · [从零画孔板](https://dgutljt.github.io/zw3d-native-modeling/plate.html) · [画回转剖面](https://dgutljt.github.io/zw3d-native-modeling/lathe.html)
 
 ## 反馈与建议
 
@@ -44,10 +44,10 @@
 
 ## 在本机试一次
 
-[下载一体包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.1/ZW3D-Starter_v10.1.zip)，完整解压，打开 `ZW3D-Starter/START.html`。选择 Codex、WorkBuddy、DeepSeek Harness（DSH）、Claude Code 或 Cursor，复制试改请求，把解压位置告诉它。后两端已验证目录安装与本地命令，客户端自动发现和实际对话待验证。**第一次只预览**，你会看到定位板的第一个沉孔从 Ø12 改到 Ø14，板厚保持 15 mm。
+[下载一体包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.1.1/ZW3D-Starter_v10.1.1.zip)，完整解压，打开 `ZW3D-Starter/START.html`。选择 Codex、WorkBuddy、DeepSeek Harness（DSH）、Claude Code 或 Cursor，复制试改请求，把解压位置告诉它。后两端已验证目录安装与本地命令，客户端自动发现和实际对话待验证。**第一次只预览**，你会看到定位板的第一个沉孔从 Ø12 改到 Ø14，板厚保持 15 mm。
 
 - 首次使用可在解压后的 `ZW3D-Starter` 目录运行 `.\tools\setup_windows.ps1`，选定可信 Python 后检查本机工具。默认不改配置。[客户端设置](references/clients.md) · [运行条件](references/runtime.md)
-- [一体包校验值](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.1/ZW3D-Starter_v10.1.zip.sha256) · [精简运行包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.1/zw3d-native-modeling_v10.1.zip) · [升级与回滚](UPGRADE.md) · [更新记录](CHANGELOG.md)
+- [一体包校验值](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.1.1/ZW3D-Starter_v10.1.1.zip.sha256) · [精简运行包](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.1.1/zw3d-native-modeling_v10.1.1.zip) · [升级与回滚](UPGRADE.md) · [更新记录](CHANGELOG.md)
 
 <details>
 <summary><strong>用 PowerShell 预览第一个零件，或让助手检查环境</strong></summary>
@@ -252,9 +252,9 @@ $job = @('--do','新建原生止口盘','--then','中心孔改为34','--then','�
 ~~~powershell
 & $Py -I -B -X utf8 .\tools\offline_ci.py
 & $Py -I -B -X utf8 .\tools\package_skill.py --audit
-& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v10.1.zip
+& $Py -I -B -X utf8 .\tools\package_skill.py --output ..\zw3d-native-modeling_v10.1.1.zip
 ~~~
 
-打包只收录[清单](tools/runtime-files.txt)中的运行文件，另写 SHA-256。请勿提交工具配置、SDK、插件、私有模型或日志。详见[隐私与问题反馈](PRIVACY.md)和[发布范围](NOTICE.md)。
+打包只收录[清单](tools/runtime-files.txt)中的运行文件，另写 SHA-256。请勿提交工具配置、SDK、插件、私有模型或日志。本项目采用 [MIT 许可证](LICENSE)。分发副本或实质性部分时请保留版权和许可声明。中望软件、SDK 及第三方依赖遵循各自许可。详见[第三方说明](NOTICE.md)和[隐私与问题反馈](PRIVACY.md)。
 
 本项目独立开发，与中望软件及各客户端厂商无隶属关系。

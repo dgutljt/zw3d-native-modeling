@@ -15,7 +15,7 @@ REPO = TOOLS.parent
 SOURCE = (REPO.parent / NAME if REPO.name == "public" and not (REPO / "SKILL.md").is_file()
           else REPO)
 MANIFEST = TOOLS / "runtime-files.txt"
-REQUIRED = {"SKILL.md", "agents/openai.yaml", "scripts/client.py", "scripts/quick.py",
+REQUIRED = {"LICENSE", "SKILL.md", "agents/openai.yaml", "scripts/client.py", "scripts/quick.py",
             "scripts/doctor.py", "scripts/native.py", "scripts/runtime_check.py",
             "scripts/client_config.py"}
 TYPES = {"assets": {".json", ".cpp", ".inc", ".cs", ".hlsl"},
@@ -23,7 +23,7 @@ TYPES = {"assets": {".json", ".cpp", ".inc", ".cs", ".hlsl"},
 
 
 def eligible(name):
-    if name in {"SKILL.md", "agents/openai.yaml", "assets/plate.html", "assets/lathe.html"}:
+    if name in {"LICENSE", "SKILL.md", "agents/openai.yaml", "assets/plate.html", "assets/lathe.html"}:
         return True
     if not re.fullmatch(r"(assets|references|scripts)/[A-Za-z0-9_][A-Za-z0-9_-]*\.[a-z]+", name):
         return False

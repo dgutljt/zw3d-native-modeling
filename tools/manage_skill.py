@@ -15,8 +15,9 @@ HOSTS = ("codex", "workbuddy", "dsh", "claude", "cursor")
 PIN = "local-tools.json"
 MANIFEST = Path(__file__).absolute().with_name("runtime-files.txt")
 # Update only when reviewing a new release. SHA-256 over sorted "digest  relative/path\n".
-CURRENT = "990ddd8b7db96254fe79292cddb22c02b3c66888cbd732a8a1ea01237b5b73d8"
-KNOWN = {CURRENT: "V10.1",
+CURRENT = "38b65a856fa54fa5b3f8b74720e4ecf47548f4f564b8592275c0d5ae670f1501"
+KNOWN = {CURRENT: "V10.1.1",
+         "990ddd8b7db96254fe79292cddb22c02b3c66888cbd732a8a1ea01237b5b73d8": "V10.1",
          "016173e89abfa62a8820d0043cc5f27bfb77795d25846cab6b6c7e9a1f7b40fa": "V10.0",
          "84064102dab65ed73b1af530d85ba5ae070b658caacd982ccfbc3c7318703710": "V9.9",
          "847262246e1dc9bad891b0237d03de7fe77aa1a55a2c97784ad0132c72e50c33": "V9.8",
@@ -36,7 +37,7 @@ KNOWN = {CURRENT: "V10.1",
          "fad672d88059e7b9db49898ae1d59020aec12e19c1273e2c3cd62399838a47b5": "V5"}
 DIRS = {"scripts", "assets", "agents", "references"}
 DEV = {".git", ".github", "tools", "tests", "docs", "examples", ".gitignore", ".gitattributes",
-       "README.md", "README_EN.md", "UPGRADE.md", "PRIVACY.md", "NOTICE.md", "CHANGELOG.md", "LICENSE", "LICENSE.md", "LICENSE.txt"}
+       "README.md", "README_EN.md", "UPGRADE.md", "PRIVACY.md", "NOTICE.md", "CHANGELOG.md", "LICENSE.md", "LICENSE.txt"}
 
 
 def need(ok, message):
@@ -131,7 +132,7 @@ def inventory(root, manifest, source=False):
                     continue
                 need(k in manifest or test and not source, "存在额外文件，停止操作")
                 items[k] = digest(read(f, exclusive=not source))
-        elif p.name == "SKILL.md":
+        elif p.name in {"SKILL.md", "LICENSE"}:
             items[p.name] = digest(read(p, exclusive=not source))
         elif full and p.name in DEV:
             plain(p, p.name in {".git", ".github", "tools", "tests", "docs", "examples"})
@@ -188,7 +189,7 @@ def manage(opts):
     need(not os.path.lexists(archive/".busy"), "该端有操作锁，请先检查上次操作")
     names = read(MANIFEST).decode("utf-8-sig").splitlines()
     need(names and len(names) == len(set(n.casefold() for n in names)) and
-         all(re.fullmatch(r"SKILL\.md|agents/openai\.yaml|(?:scripts|assets|references)/[a-zA-Z0-9_-]+\.[a-z]+", n)
+         all(re.fullmatch(r"LICENSE|SKILL\.md|agents/openai\.yaml|(?:scripts|assets|references)/[a-zA-Z0-9_-]+\.[a-z]+", n)
              for n in names), "清单无效")
     files = set(names)
     before = inventory(target, files)

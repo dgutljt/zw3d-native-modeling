@@ -24,7 +24,7 @@ class ReleaseFingerprint(unittest.TestCase):
         self.assertEqual(len(names), len({n.casefold() for n in names}))
         items = {}
         for name in names:
-            self.assertRegex(name, r"^(?:SKILL\.md|agents/openai\.yaml|(?:scripts|assets|references)/[a-zA-Z0-9_-]+\.[a-z]+)\Z")
+            self.assertRegex(name, r"^(?:LICENSE|SKILL\.md|agents/openai\.yaml|(?:scripts|assets|references)/[a-zA-Z0-9_-]+\.[a-z]+)\Z")
             items[name] = manager.digest(manager.read(root/name))
         self.assertEqual(manager.fingerprint(items), manager.CURRENT,
                          "Review the runtime changes and manifest before updating tools/manage_skill.py CURRENT.")
