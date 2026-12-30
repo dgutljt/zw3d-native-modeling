@@ -210,7 +210,7 @@ header .controls{gap:9px}
 <header>
 <div class="head"><div class="logo">
 <svg width="33" height="33" viewBox="0 0 32 32" fill="none" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M16 2 30 9 16 16 2 9Z" stroke="#7ce1cf"/><path d="M2 9V23L16 30V16M30 9V23L16 30" stroke="#cee2ef"/><ellipse cx="16" cy="9" rx="4.5" ry="2.2" stroke="#7ce1cf"/></svg>
-中望 3D 原生建模 <small>V9.9</small></div>
+中望 3D 原生建模 <small>V10.1</small></div>
 <div class="controls"><span id="total"></span><a class="give-feedback" href="feedback.html" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z M8 9h8m-8 4h5"/></svg>反馈</a><button id="batchBtn98" type="button" aria-haspopup="dialog">多件试做</button><div class="links"><a href="https://github.com/dgutljt/zw3d-native-modeling">GitHub</a><a href="plate.html">画孔板</a><a href="lathe.html">画法兰</a><a href="https://github.com/dgutljt/zw3d-native-modeling/releases/latest">下载运行包</a></div></div></div>
 </header>
 <dialog id="batchBox98" aria-labelledby="title98">
@@ -221,7 +221,7 @@ header .controls{gap:9px}
  <div class="line bar98"><strong id="count98" aria-live="polite"></strong><button id="clear98" class="copy" type="button">清空</button><button id="reset98" class="copy" type="button">试用这三件</button></div>
  <div id="list99" aria-label="已选版本，点击移除"></div>
  <textarea id="input98" readonly rows="4" aria-label="多件预览请求"></textarea>
- <div class="line bar98"><span>在本机使用 V9.9 或更新版。实际出件时共用一次后台启动，每件单独保存。</span><button id="send98" type="button">复制给助手</button></div>
+ <div class="line bar98"><span>在本机使用 V10.1 或更新版。实际出件时共用一次后台启动，每件单独保存。</span><button id="send98" type="button">复制给助手</button></div>
 </dialog>
 <main>
 <nav id="parts" aria-label="选择零件"></nav>
@@ -545,7 +545,7 @@ function short97(){
  return "--brief --example "+id97()+(mod?' --then "'+mod+'"':"")+(el("cmd").value.endsWith(" --final-only")?" --final-only":"");
 }
 function text97(){
- return "请用本机 zw3d-native-modeling V9.9 或更新版预览"+data[idx].name+"。用 scripts/client.py -- "+short97()+" 。只返回主要尺寸或缺项，不执行建模，不写入。";
+ return "请用本机 zw3d-native-modeling V10.1 或更新版预览"+data[idx].name+"。用 scripts/client.py -- "+short97()+" 。只返回主要尺寸或缺项，不执行建模，不写入。";
 }
 el("assistant97").onclick=async()=>{
  const text=text97(),box=el("paste97"),button=el("assistant97");
@@ -646,7 +646,7 @@ route();
   el('count98').textContent=n<2?'再选 '+(2-n)+' 件':('已选 '+n+' / 12 件');
   send.disabled=n<2;send.textContent='复制给助手';
   out.value=n<2?'选够两件后，这里会生成预览请求。':
-    '请用本机 zw3d-native-modeling V9.9 或更新版预览这 '+n+' 件。只报告各件主要尺寸或缺项，不执行建模，不写入。'+String.fromCharCode(10)+'scripts/client.py -- --brief --batch '+Array.from(selected.keys()).join(' --also ');
+    '请用本机 zw3d-native-modeling V10.1 或更新版预览这 '+n+' 件。只报告各件主要尺寸或缺项，不执行建模，不写入。'+String.fromCharCode(10)+'scripts/client.py -- --brief --batch '+Array.from(selected.keys()).join(' --also ');
  };
  data.forEach((d,i)=>{
   const b=document.createElement('button'),code=document.createElement('small');
