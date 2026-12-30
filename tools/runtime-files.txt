@@ -143,6 +143,8 @@ references/local83.md
 references/local_edit.md
 references/locate83.md
 references/mass.md
+references/mcp.md
+references/mcp_clients.md
 references/mechanism.md
 references/migration.md
 references/modeling.md
@@ -268,6 +270,9 @@ scripts/make_panel.py
 scripts/make_rocker.py
 scripts/mass_input.py
 scripts/mass_properties.py
+scripts/mcp_config.py
+scripts/mcp_server.py
+scripts/mcp_stdio.py
 scripts/mechanism.py
 scripts/meridian93.py
 scripts/model_job.py

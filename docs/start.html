@@ -240,6 +240,15 @@ $entry = '.\zw3d-native-modeling\scripts\client.py'
         </div>
       </details>
       <details>
+        <summary>可选，接入本地 MCP <small>只打印配置</small></summary>
+        <div class="body">
+          <p>直接使用技能可跳过这一步。用可信 Python 的完整路径替换示例，在本目录运行。把结果中的 zw3d 条目合并到 <b data-name>Codex</b>，保留其他设置。默认开放环境检查和尺寸预览。</p>
+          <pre id="mcp">$Py = 'C:\Tools\Python312\python.exe'
+&amp; $Py -I -B -X utf8 .\zw3d-native-modeling\scripts\mcp_config.py --host <span data-id>codex</span></pre>
+          <div class="controls"><a href="./zw3d-native-modeling/references/mcp_clients.md">连接说明和原生模式</a><button type="button" class="copy" data-copy="mcp">复制配置命令</button></div>
+        </div>
+      </details>
+      <details>
         <summary>预览安装或升级范围 <small>当前选择　<span data-name>Codex</span></small></summary>
         <div class="body">
           <p>只想试用可以跳过。若希望 <b data-name>Codex</b> 长期识别这份技能，先核对目标目录和新旧版本。在 START.html 所在文件夹打开 PowerShell，替换为可信的 64 位 Python 3.11+ 路径。以下命令只查看计划，不改动安装目录。</p>
@@ -282,7 +291,7 @@ for (const button of document.querySelectorAll("[data-copy]")) {
     const label=document.querySelector('[aria-pressed="true"]').textContent;
     try {
       await navigator.clipboard.writeText(content.textContent);
-      report(button.dataset.copy==="request"?"请求已复制，请粘贴到 "+label:button.dataset.copy==="setup"?"已复制检查命令，请在本目录运行":"预览命令已复制，记得替换 Python 路径");
+      report(button.dataset.copy==="request"?"请求已复制，请粘贴到 "+label:button.dataset.copy==="setup"?"已复制检查命令，请在本目录运行":button.dataset.copy==="mcp"?"已复制配置命令，记得替换 Python 路径":"预览命令已复制，记得替换 Python 路径");
     } catch {
       const selection=window.getSelection();
       if(selection) {

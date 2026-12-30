@@ -49,7 +49,7 @@ def create(text):
         return ["--compact",text]
     if re.search("入口|进口",text) and "出口" in text and "壁厚" in text:
         return ["--hybrid","--say",text]
-    if re.fullmatch(r"(?:请)?(?:画|做|创建|新建|生成)?(?:一个|一件)?(?:默认|标准|示例|参数化|原生)*止口盘",text):
+    if re.fullmatch(r"(?:请)?(?:画|做|试做|试画|创建|新建|生成)?(?:一个|一件)?(?:默认|标准|示例|参数化|原生)*止口盘",text):
         return ["--parametric"]
     if text in ("示例弯管","双弯管示例"):
         return ["--path","--demo"]

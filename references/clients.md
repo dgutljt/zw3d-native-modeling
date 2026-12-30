@@ -129,3 +129,5 @@ $Cfg = Join-Path $HOME '.zw3d-native-modeling\tools-2026.json'
 - 各端只需建模包。动画扩展仅给 Codex，勿在此入口转发。切勿跨机加载旧作业 DLL。
 
 要做几件独立零件时，可用 [--batch](batch98.md)。各端只需传入一次参数，无需保持交互连接。
+
+需要本机 MCP 工具时，[生成所选客户端的连接片段](mcp_clients.md)。未配置 MCP 也能直接运行以上命令。

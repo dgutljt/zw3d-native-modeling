@@ -2,7 +2,7 @@
 
 Use this **ZW3D Agent Skill** to give dimensions in Chinese and build a part in a local ZW3D session. Describe the next change, keep the previous version and save a new **Z3PRT** or **STEP** file.
 
-**[Try an edit in the browser](https://dgutljt.github.io/zw3d-native-modeling/#18)** · **[Download the V10.0 Starter ZIP](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.0/ZW3D-Starter_v10.0.zip)** · [Worked examples](examples/README.md) · **[Feedback](#feedback)** · [简体中文](README.md)
+**[Try an edit in the browser](https://dgutljt.github.io/zw3d-native-modeling/#18)** · **[Download the V10.1 Starter ZIP](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.1/ZW3D-Starter_v10.1.zip)** · [Worked examples](examples/README.md) · **[Feedback](#feedback)** · [简体中文](README.md)
 
 The ZIP includes the skill, offline gallery, drawing pages, setup check and installer. Browse in a web browser. Bring 64-bit Python 3.11+ for script previews. Native builds also require Windows x64, licensed ZW3D 2026, its C++ SDK and Zig 0.13.0. [Check your setup](references/setup100.md).
 
@@ -12,13 +12,17 @@ The ZIP includes the skill, offline gallery, drawing pages, setup check and inst
 
 The small blind hole on the sloping face moves with the lug because its position is defined relative to the bore. The next request can be as short as `工艺孔深度改为6` (make that hole 6 mm deep). [Inspect all three versions](https://dgutljt.github.io/zw3d-native-modeling/#1) or [see the Chinese instructions](examples/README.md). The colors highlight the changes.
 
+## Optional local MCP
+
+Use the [local scripting interface](references/clients.md) directly or use [MCP over stdio](references/mcp.md). Both call the same ZW3D engine. Generate a [client snippet](references/mcp_clients.md) for Codex, WorkBuddy, DSH, Claude Code or Cursor. The default connection only checks setup and previews dimensions. Native work requires an explicit workspace, native mode and user approval. No MCP package is required. [Compare local benchmarks and context costs](examples/benchmark101.md).
+
 ## Try it without CAD
 
 Open the [guide plate](https://dgutljt.github.io/zw3d-native-modeling/#18), click **拖动修改这版**, drag the slot near the top of the drawing to the right and select **带入预览指令** to see the generated edit. The 3D view shows the original STEP export. Build the edited solid locally.
 
-All 102 versions of 30 parts were built, reopened and exported in ZW3D 2026. For 94 of them you can adjust dimensions on the drawing and download the original STEP. [Get the offline viewer](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.0/ZW3D-examples_v10.0.html) · [Draw a plate](https://dgutljt.github.io/zw3d-native-modeling/plate.html) · [Sketch a turned part](https://dgutljt.github.io/zw3d-native-modeling/lathe.html)
+All 102 versions of 30 parts were built, reopened and exported in ZW3D 2026. For 94 of them you can adjust dimensions on the drawing and download the original STEP. [Get the offline viewer](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.1/ZW3D-examples_v10.1.html) · [Draw a plate](https://dgutljt.github.io/zw3d-native-modeling/plate.html) · [Sketch a turned part](https://dgutljt.github.io/zw3d-native-modeling/lathe.html)
 
-Extract the starter and open `ZW3D-Starter/START.html`. Choose Codex, WorkBuddy, DeepSeek Harness, Claude Code or Cursor. Tests for Claude Code and Cursor cover local folder installation and script execution only. [Client guide](references/clients.md). [Starter checksum](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.0/ZW3D-Starter_v10.0.zip.sha256) · [Client setup](references/clients.md) · [Runtime notes](references/runtime.md) · [Upgrade or roll back](UPGRADE.md)
+Extract the starter and open `ZW3D-Starter/START.html`. Choose Codex, WorkBuddy, DeepSeek Harness, Claude Code or Cursor. Tests for Claude Code and Cursor cover local folder installation and script execution only. [Client guide](references/clients.md). [Starter checksum](https://github.com/dgutljt/zw3d-native-modeling/releases/download/v10.1/ZW3D-Starter_v10.1.zip.sha256) · [Client setup](references/clients.md) · [Runtime notes](references/runtime.md) · [Upgrade or roll back](UPGRADE.md)
 
 ## Feedback
 
